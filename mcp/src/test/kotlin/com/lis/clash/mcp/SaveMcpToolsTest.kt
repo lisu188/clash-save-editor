@@ -1,12 +1,19 @@
 package com.lis.clash.mcp
 
 import com.lis.clash.SaveFormat
+import com.lis.clash.editor.SaveSlotIO
 import com.lis.clash.objects.Save
 import java.io.File
+import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.assertContentEquals
@@ -152,8 +159,8 @@ class SaveMcpToolsTest {
 
     @Test
     fun `raw byte writes preserve length and input`() {
-        val input = writeSyntheticSave()
-        val output = File(input.parentFile, "raw-edited.dat")
+        val input = writeSyntheticSave("original.bin")
+        val output = File(input.parentFile, "raw-edited.bin")
         val tools = SaveMcpTools()
 
         val result = tools.call(
@@ -252,6 +259,64 @@ class SaveMcpToolsTest {
     }
 
     @Test
+    fun `pending desktop recovery blocks reads and writes to either slot`() {
+        val input = writeSyntheticSave()
+        val output = File(input.parentFile, "copy.dat").apply { writeBytes(input.readBytes()) }
+        val original = input.readBytes()
+        val tools = SaveMcpTools()
+        val rawEdit = mapOf("path" to input.path, "offset" to 0, "values" to "41", "inPlace" to true)
+        val propertyEdit = mapOf("path" to input.path, "objectPath" to "save", "property" to "name",
+            "value" to "Changed", "outputPath" to output.path, "overwrite" to true)
+
+        for (slot in listOf(input, output)) {
+            val journal = SaveSlotIO.journalPath(slot.toPath()).toFile()
+            journal.writeText("interrupted export")
+            try {
+                if (slot == input) {
+                    val read = tools.call("save_read_bytes", mapOf("path" to input.path, "offset" to 0, "length" to 1))
+                    assertTrue(read.isError, read.text)
+                    val inPlace = tools.call("save_write_bytes", rawEdit)
+                    assertTrue(inPlace.isError, inPlace.text)
+                    assertFalse(File(input.path + ".bak").exists())
+                }
+                val copy = tools.call("save_set_property", propertyEdit)
+                assertTrue(copy.isError, copy.text)
+                assertContentEquals(original, input.readBytes())
+                assertContentEquals(original, output.readBytes())
+                assertEquals("interrupted export", journal.readText())
+            } finally {
+                Files.delete(journal.toPath())
+            }
+        }
+    }
+
+    @Test
+    fun `in place edit reads the bytes committed by the preceding slot writer`() {
+        val input = writeSyntheticSave()
+        val executor = Executors.newSingleThreadExecutor()
+        val started = CountDownLatch(1)
+        try {
+            val edit = SaveSlotIO.withAvailableSlots(input.toPath()) {
+                val pending = executor.submit<ToolCallResult> {
+                    started.countDown()
+                    SaveMcpTools().call("save_write_bytes", mapOf("path" to input.path, "offset" to 1,
+                        "values" to "42", "inPlace" to true))
+                }
+                assertTrue(started.await(5, TimeUnit.SECONDS))
+                assertFailsWith<TimeoutException> { pending.get(250, TimeUnit.MILLISECONDS) }
+                input.writeBytes(input.readBytes().also { it[0] = 0x41 })
+                pending
+            }
+            val result = edit.get(30, TimeUnit.SECONDS)
+            assertFalse(result.isError, result.text)
+            assertEquals(listOf<Byte>(0x41, 0x42), input.readBytes().take(2))
+            assertEquals(0x41.toByte(), File(input.path + ".bak").readBytes()[0])
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
     fun `protocol errors and notifications retain JSON RPC behavior`() {
         val server = McpStdioServer()
         assertNull(server.handleMessage("""{"jsonrpc":"2.0","method":"notifications/initialized"}"""))
@@ -261,9 +326,9 @@ class SaveMcpToolsTest {
         assertEquals(-32600L, (invalid["error"].asMap()["code"] as Number).toLong())
     }
 
-    private fun writeSyntheticSave(): File {
+    private fun writeSyntheticSave(name: String = "save.dat"): File {
         val directory = createTempDirectory("clash-save-mcp").toFile()
-        val file = File(directory, "save.dat")
+        val file = File(directory, name)
         file.writeBytes(buildSyntheticSave())
         return file
     }

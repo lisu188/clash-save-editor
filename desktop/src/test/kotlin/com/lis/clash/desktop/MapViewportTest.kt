@@ -1,5 +1,6 @@
 package com.lis.clash.desktop
 
+import androidx.compose.ui.geometry.Offset
 import com.lis.clash.editor.*
 import kotlin.test.*
 
@@ -18,6 +19,19 @@ class MapViewportTest {
         val zoomed = viewport.zoom(2f, 95f, 55f)
         assertEquals(slot, zoomed.tileAt(95f, 55f))
         assertEquals(slot, zoomed.pan(200f, -20f).tileAt(295f, 35f))
+    }
+
+    @Test fun `brush segments follow tile boundaries and clip to the active rectangle`() {
+        val viewport = MapViewport(10f, 20f, 30f)
+        // The line from column 0 row 0 to column 3 row 1 crosses the row boundary inside column 2.
+        val start = Offset(21f, 31f)
+        val end = Offset(59f, 48f)
+        val crossed = listOf(0, 1, 2, 102, 103)
+        assertEquals(crossed, viewport.tilesAlong(start, end, rows = 2, columns = 4).toList())
+        assertEquals(crossed.reversed(), viewport.tilesAlong(end, start, rows = 2, columns = 4).toList())
+        assertEquals(setOf(100, 101, 102, 103), viewport.tilesAlong(Offset(-30f, 45f), Offset(80f, 45f), 2, 4))
+        assertEquals(emptySet(), viewport.tilesAlong(Offset(-30f, 50f), Offset(80f, 50f), 2, 4))
+        assertEquals(setOf(0, 101), viewport.tilesAlong(Offset(25f, 35f), Offset(35f, 45f), 2, 4))
     }
 
     @Test fun `fit is centered and zoom bounds are enforced`() {

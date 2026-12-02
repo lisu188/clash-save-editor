@@ -149,16 +149,21 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
             active.filter { assets[it] == 0 }.forEach { error("Player $it needs an army or qualifying building", RecordId(RecordKind.PLAYER, it)) }
             if (b.int(F.TURN_OWNER_FILE_OFFSET) !in active || b.int(F.VIEWED_PLAYER_FILE_OFFSET) !in active) error("Turn owner and viewed player must be active")
             if (fac != null && b.int(F.ACTIVE_MISSION_FILE_OFFSET) == -1) {
+                val playerFacts = fac.forms.map { it.atoms }.filter { it.size == 9 && it[0] == "gameinfo" }
+                    .groupBy { it[2].toIntOrNull() }
                 active.forEach { slot ->
                     val p = playerOffset(slot)
                     val expectedFact = listOf("gameinfo", "gracz", "$slot", "komputer", "${1 - b.int(p + 27)}", "inteligencja", "${b.int(p + 31)}", "chrzesc", "${b.int(p + 39)}")
-                    if (fac.forms.count { it.atoms == expectedFact } != 1) error("FAC gameinfo does not match player $slot")
+                    val facts = playerFacts[slot].orEmpty()
+                    val player = RecordId(RecordKind.PLAYER, slot)
+                    if (facts.size != 1) error("Player $slot requires one FAC gameinfo entry, found ${facts.size}", player)
+                    else if (facts.single() != expectedFact) error("FAC gameinfo does not match player $slot", player)
                 }
+                if (playerFacts.keys.any { it !in active }) error("FAC gameinfo references an inactive player")
                 if (fac.forms.count { it.atoms == listOf("misja", "-1") } != 1) error("FAC requires one free-game mission fact")
                 if (fac.forms.count { it.atoms == listOf("initial-fact") } != 1) error("FAC requires one initial-fact")
                 for (form in fac.forms) {
                     val a = form.atoms
-                    if (a.size == 9 && a[0] == "gameinfo" && a[2].toIntOrNull() !in active) error("FAC gameinfo references an inactive player")
                     val building = when {
                         a.size == 4 && a.take(3) == listOf("zamek", "w", "budowie") -> a[3].toIntOrNull()
                         a.size == 3 && a.take(2) == listOf("zbudowano", "zamek") -> a[2].toIntOrNull()
@@ -375,9 +380,15 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
                 command.road?.let { require(it in TileEditingPolicy.roadIds) { "Road editing supports 866–876, 949–952 or 65535 to clear" } }
                 val slots = command.slots.distinct(); require(slots.all { it in 0 until 10000 })
                 require(slots.all { it / 100 < dat.int(F.MAP_WIDTH_FILE_OFFSET) && it % 100 < dat.int(F.MAP_HEIGHT_FILE_OFFSET) }) { "Brush cells must be inside active map bounds" }
-                if (command.terrain in setOf(752, 755) || command.overlay in 728..739) require(slots.all { dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * it) == 65535 }) { "A site cannot overlap an entity" }
-                if (command.terrain in setOf(707, 711, 752, 755) || command.overlay in 728..739) require(slots.all { dat.u8(F.TRAP_MASK_RECORDS_FILE_OFFSET + it) == 0 }) { "A site cannot overlap a trap" }
-                slots.forEach { slot ->
+                val changedSlots = slots.filter { slot ->
+                    val p = F.TILE_RECORDS_FILE_OFFSET + slot * F.TILE_RECORD_SIZE
+                    (command.terrain != null && command.terrain != dat.u16(p)) ||
+                        (command.overlay != null && command.overlay != dat.u16(p + 2)) ||
+                        (command.road != null && command.road != dat.u16(p + 4))
+                }
+                if (command.terrain in setOf(752, 755) || command.overlay in 728..739) require(changedSlots.all { dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * it) == 65535 }) { "A site cannot overlap an entity" }
+                if (command.terrain in setOf(707, 711, 752, 755) || command.overlay in 728..739) require(changedSlots.all { dat.u8(F.TRAP_MASK_RECORDS_FILE_OFFSET + it) == 0 }) { "A site cannot overlap a trap" }
+                changedSlots.forEach { slot ->
                     val p = F.TILE_RECORDS_FILE_OFFSET + slot * 14
                     val oldTerrain = dat.u16(p); val oldOverlay = dat.u16(p + 2)
                     command.terrain?.let { dat.put(p, 2, it) }; command.overlay?.let { dat.put(p + 2, 2, it) }; command.road?.let { dat.put(p + 4, 2, it) }
@@ -390,7 +401,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
                         if (old != new) updateRules { it.site(kind, slot / 100, slot % 100, new) }
                     }
                 }
-                if (slots.isNotEmpty()) for (army in 0 until 500) if (armyActive(dat, army)) dat.fill(0, armyOffset(army) + 316, armyOffset(army) + 720)
+                if (changedSlots.isNotEmpty()) for (army in 0 until 500) if (armyActive(dat, army)) dat.fill(0, armyOffset(army) + 316, armyOffset(army) + 720)
                 slots.firstOrNull()?.let { RecordId(RecordKind.TILE, it) }
             }
             is EditCommand.SetTrap -> {

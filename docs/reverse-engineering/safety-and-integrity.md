@@ -25,7 +25,8 @@ facts. DAT-only inputs remain inspectable and permit independent scalar edits,
 but rules-dependent operations require the companion file.
 
 Playable export validates the roster, ownership, footprints, packed units,
-occupancy, terrain range, and supported free-game FAC dependencies. Drafts can
+occupancy, terrain range, and supported free-game FAC dependencies. Each active
+free-game player needs exactly one matching `gameinfo` entry. Drafts can
 always be saved as versioned `.clashproj` archives before they become playable.
 Exact file size and successful validation do not prove original-game acceptance.
 
@@ -35,6 +36,12 @@ exports are detected through a sidecar journal; recovery restores the previous
 pair. This is recoverable two-file replacement, not a filesystem transaction
 that makes both filenames change simultaneously. Keep both resulting save files
 together when copying them into the game's numbered save slots.
+
+The desktop editor and MCP server serialize access to a slot across processes
+running under the same OS account. Opening a slot waits for an active export
+to finish before reading the pair. If an interrupted export left a journal,
+recover the slot before editing it. The game and other file utilities access
+the files independently.
 
 MCP retains its established single-DAT write and default `.bak`, `.bak.1`, ... behavior
 for in-place writes (see the [`createBackup` option](../mcp.md#writes-and-recovery)).
@@ -47,8 +54,10 @@ Tile dwords at `+6/+10`, unit auxiliary state at `+18`, army fact handle at `+72
 and building fact handle at `+463` are runtime state. Handles are read-only
 metadata rather than stable identities. Newly allocated records use recovered
 initialization, cloning clears fact handles, and affected movement paths/tile
-caches are invalidated by supported structural commands. Browsing a save does
-not clear any of these bytes.
+caches are invalidated by supported structural commands. A brush stroke that
+repaints existing terrain, roads or overlays preserves tile data and queued
+orders. A stroke that changes a surface clears queued army routes and
+invalidates the path cache on the changed cells.
 
 The original format has no embedded version, checksum, compression, or
 relocation table. Different executable variants cannot be identified by a DAT

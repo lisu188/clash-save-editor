@@ -77,6 +77,8 @@ output requires `overwrite=true`. In-place writes create non-clobbering `.bak`, 
 only DAT and leaves FAC untouched, including when writing a separate output
 file; keep the matching FAC when transferring an edited save.
 
-These writes are distinct from the desktop's journalled DAT/FAC export. See
-[safety and integrity](reverse-engineering/safety-and-integrity.md) before using
-raw writes or recovering an interrupted pair export.
+File operations wait for other editor or MCP processes using the same slot under
+the same OS account. A write holds both source and destination locks from the
+initial read through backup and replacement. If either slot has a pending
+export journal, recover it in the desktop editor before retrying.
+See [safety and integrity](reverse-engineering/safety-and-integrity.md).

@@ -77,6 +77,29 @@ class DocumentIOTest {
         assertFalse(Files.exists(SaveSlotIO.journalPath(dat)))
     }
 
+    @Test fun exportOnlyReplacesFilesConfirmedByTheChooser() {
+        val doc = SaveDocument.newScenario()
+        doc.execute(EditCommand.ConfigurePlayer(0, true, true)); doc.execute(EditCommand.ConfigurePlayer(1, true, false))
+        doc.execute(EditCommand.CreateArmy(2, 2, 0)); doc.execute(EditCommand.CreateArmy(8, 8, 1))
+        val dat = directory.resolve("0.dat")
+        val fac = SaveSlotIO.companionPath(dat)
+        Files.write(fac, byteArrayOf(91))
+
+        assertFailsWith<IllegalArgumentException> { SaveSlotIO.export(doc, dat, emptySet()) }
+        assertContentEquals(byteArrayOf(91), Files.readAllBytes(fac))
+        assertEquals(setOf(fac), Files.list(directory).use { it.toList().toSet() })
+
+        Files.write(dat, byteArrayOf(92))
+        assertFailsWith<IllegalArgumentException> { SaveSlotIO.export(doc, dat, setOf(fac)) }
+        assertContentEquals(byteArrayOf(92), Files.readAllBytes(dat))
+        assertEquals(setOf(dat, fac), Files.list(directory).use { it.toList().toSet() })
+
+        val result = SaveSlotIO.export(doc, dat, setOf(dat, fac))
+        assertEquals(2, result.backups.size)
+        assertContentEquals(doc.datBytes(), Files.readAllBytes(dat))
+        assertContentEquals(doc.facBytes(), Files.readAllBytes(fac))
+    }
+
     @Test fun interruptedFirstExportRecoversAbsenceOfOriginalFiles() {
         val dat = directory.resolve("2.dat")
         assertFailsWith<IllegalStateException> {
@@ -94,7 +117,11 @@ class DocumentIOTest {
             setProperty("oldDat", "true"); setProperty("oldFac", "true")
         }
         Files.newOutputStream(SaveSlotIO.journalPath(dat)).use { properties.store(it, "recovery fixture") }
-        assertTrue(SaveSlotIO.recover(dat)); assertContentEquals(byteArrayOf(1), Files.readAllBytes(dat)); assertContentEquals(byteArrayOf(2), Files.readAllBytes(fac))
+        val alternate = directory.resolve("3.DAT")
+        val opened = if (alternate == dat) alternate else dat
+        val interrupted = assertFailsWith<PendingSaveSlotRecoveryException> { SaveSlotIO.load(opened) }
+        assertTrue(Files.isSameFile(dat, interrupted.slotPath))
+        assertTrue(SaveSlotIO.recover(interrupted.slotPath)); assertContentEquals(byteArrayOf(1), Files.readAllBytes(dat)); assertContentEquals(byteArrayOf(2), Files.readAllBytes(fac))
         assertFalse(SaveSlotIO.recover(dat))
     }
 

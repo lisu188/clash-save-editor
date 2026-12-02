@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.lis.clash.editor.PendingSaveSlotRecoveryException
 import com.lis.clash.editor.ProjectIO
 import com.lis.clash.editor.SaveDocument
 import com.lis.clash.editor.SaveSlotIO
@@ -56,8 +57,8 @@ fun main(args: Array<String>) = application {
                 }
                 state.install(document, path, if (isProject) path else null, snapshot)
             } catch (failure: Exception) {
-                if (path.toString().endsWith(".dat", true) && Files.exists(SaveSlotIO.journalPath(path.toAbsolutePath()))) {
-                    state.recoveryPath = path
+                if (failure is PendingSaveSlotRecoveryException) {
+                    state.recoveryPath = failure.slotPath
                     state.notice = "Interrupted game save detected · Recovery is available"
                 } else error(failure)
             }
@@ -71,7 +72,7 @@ fun main(args: Array<String>) = application {
             var completed = false
             try {
                 val path = state.projectPath ?: withContext(Dispatchers.IO) {
-                    choosePath(true, "Save editor project", "clashproj", suggestedName(state.snapshot.name, "clashproj"), state.sourcePath)
+                    chooseFile(true, "Save editor project", "clashproj", suggestedName(state.snapshot.name, "clashproj"), state.sourcePath)?.path
                 } ?: return@launch
                 val document = state.document
                 withContext(Dispatchers.IO) { ProjectIO.save(document, path) }
@@ -92,7 +93,7 @@ fun main(args: Array<String>) = application {
                 scope.launch {
                     state.busy = true
                     var path: Path? = null
-                    try { path = withContext(Dispatchers.IO) { choosePath(false, "Open Clash save or project", null, null, state.sourcePath) } }
+                    try { path = withContext(Dispatchers.IO) { chooseFile(false, "Open Clash save or project", null, null, state.sourcePath)?.path } }
                     catch (failure: Exception) { error(failure) }
                     finally { state.busy = false }
                     path?.let { load(it) }
@@ -116,9 +117,9 @@ fun main(args: Array<String>) = application {
                     }
                     val exportName = state.sourcePath?.fileName?.toString()?.takeIf { it.endsWith(".dat", true) }
                         ?.substringBeforeLast('.')?.let { "$it-edited.dat" } ?: "0.dat"
-                    val path = withContext(Dispatchers.IO) { choosePath(true, "Export game save slot (DAT + FAC)", "dat", exportName, state.sourcePath) } ?: return@launch
-                    val result = withContext(Dispatchers.IO) { SaveSlotIO.export(state.document, path) }
-                    state.refresh("Game save exported · ${path.fileName} + FAC${if (result.backups.isNotEmpty()) " · ${result.backups.size} recovery backup(s) kept" else ""}")
+                    val choice = withContext(Dispatchers.IO) { chooseFile(true, "Export game save slot (DAT + FAC)", "dat", exportName, state.sourcePath) } ?: return@launch
+                    val result = withContext(Dispatchers.IO) { SaveSlotIO.export(state.document, choice.path, choice.approvedReplacements) }
+                    state.refresh("Game save exported · ${result.datPath.fileName} + FAC${if (result.backups.isNotEmpty()) " · ${result.backups.size} recovery backup(s) kept" else ""}")
                 } catch (failure: Exception) { error(failure) }
                 finally { state.busy = false }
                 }
@@ -210,8 +211,10 @@ private fun Array<String>.option(name: String): String? = indexOf(name).takeIf {
 
 private fun suggestedName(name: String, extension: String) = name.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().ifBlank { "scenario" } + "." + extension
 
-private fun choosePath(save: Boolean, title: String, extension: String?, filename: String?, previous: Path?): Path? {
-    var result: Path? = null
+internal data class FileChoice(val path: Path, val approvedReplacements: Set<Path> = emptySet())
+
+private fun chooseFile(save: Boolean, title: String, extension: String?, filename: String?, previous: Path?): FileChoice? {
+    var result: FileChoice? = null
     SwingUtilities.invokeAndWait {
         val chooser = JFileChooser(previous?.parent?.toFile()).apply {
             dialogTitle = title
@@ -222,16 +225,26 @@ private fun choosePath(save: Boolean, title: String, extension: String?, filenam
         }
         val choice = if (save) chooser.showSaveDialog(null) else chooser.showOpenDialog(null)
         if (choice == JFileChooser.APPROVE_OPTION) {
-            var path = chooser.selectedFile.toPath().toAbsolutePath()
-            if (save && extension != null && !path.toString().endsWith(".$extension", true)) path = Path.of("$path.$extension")
-            if (save && Files.exists(path)) {
-                val message = if (extension == "dat") "Replace ${path.fileName} and its matching FAC? Recovery backups of existing files will be kept." else "Replace ${path.fileName}?"
-                val confirmed = javax.swing.JOptionPane.showConfirmDialog(null,
-                    message, "Replace existing file", javax.swing.JOptionPane.OK_CANCEL_OPTION)
-                if (confirmed != javax.swing.JOptionPane.OK_OPTION) return@invokeAndWait
-            }
-            result = path
+            val path = chooser.selectedFile.toPath().toAbsolutePath()
+            result = if (save) chooseSaveTarget(path, requireNotNull(extension)) { message ->
+                javax.swing.JOptionPane.showConfirmDialog(chooser, message, "Confirm replacement",
+                    javax.swing.JOptionPane.OK_CANCEL_OPTION) == javax.swing.JOptionPane.OK_OPTION
+            } else FileChoice(path)
         }
     }
     return result
+}
+
+internal fun chooseSaveTarget(selected: Path, extension: String, confirmReplacement: (String) -> Boolean): FileChoice? {
+    val filename = if (selected.toString().endsWith(".$extension", true)) selected else Path.of("$selected.$extension")
+    val target = filename.toAbsolutePath().normalize()
+    val slot = extension == "dat"
+    val destinations = if (slot) listOf(target, SaveSlotIO.companionPath(target)) else listOf(target)
+    val existing = destinations.filterTo(linkedSetOf()) { Files.exists(it) }
+    val choice = FileChoice(target, existing)
+    if (existing.isEmpty()) return choice
+
+    val names = existing.joinToString(" and ") { it.fileName.toString() }
+    val message = "Replace $names?" + if (slot) " Recovery backups of existing files will be kept." else ""
+    return choice.takeIf { confirmReplacement(message) }
 }

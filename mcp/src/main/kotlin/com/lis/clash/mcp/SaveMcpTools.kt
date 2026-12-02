@@ -22,6 +22,7 @@ import com.lis.clash.editor.EditCommand
 import com.lis.clash.editor.RecordId
 import com.lis.clash.editor.RecordKind
 import com.lis.clash.editor.SaveDocument
+import com.lis.clash.editor.SaveSlotIO
 import com.lis.clash.editor.PropertyPolicy
 import java.io.File
 import java.nio.channels.FileChannel
@@ -180,9 +181,9 @@ internal class SaveMcpTools {
                 "save_get_overview" -> getOverview(arguments)
                 "save_list_entities" -> listEntities(arguments)
                 "save_read_object" -> readObject(arguments)
-                "save_set_property" -> setProperty(arguments)
+                "save_set_property" -> withSaveOutput(arguments, ::setProperty)
                 "save_read_bytes" -> readBytes(arguments)
-                "save_write_bytes" -> writeBytes(arguments)
+                "save_write_bytes" -> withSaveOutput(arguments, ::writeBytes)
                 else -> throw ToolExecutionException("Unknown tool: $name")
             }
             ToolCallResult(structuredContent = structured)
@@ -341,8 +342,7 @@ internal class SaveMcpTools {
         return describeObject(resolution, includeBytes, byteLimit)
     }
 
-    private fun setProperty(arguments: Map<String, Any?>): Map<String, Any?> {
-        val loaded = loadSave(arguments)
+    private fun setProperty(loaded: LoadedSave, outputFile: File, arguments: Map<String, Any?>): Map<String, Any?> {
         val propertyName = stringArg(arguments, "property")
         if (!arguments.containsKey("value")) {
             throw ToolExecutionException("Missing required argument: value")
@@ -376,7 +376,7 @@ internal class SaveMcpTools {
             "length" to descriptor.length(),
             "before" to before,
             "after" to after,
-            "write" to writeSaveOutput(loaded.file, outputBytes, arguments)
+            "write" to writeSaveOutput(loaded.file, outputFile, outputBytes, arguments)
         )
     }
 
@@ -395,8 +395,7 @@ internal class SaveMcpTools {
         )
     }
 
-    private fun writeBytes(arguments: Map<String, Any?>): Map<String, Any?> {
-        val loaded = loadSave(arguments)
+    private fun writeBytes(loaded: LoadedSave, outputFile: File, arguments: Map<String, Any?>): Map<String, Any?> {
         val offset = intArg(arguments, "offset")
         val values = bytesArg(arguments, "values")
         requireByteRange(offset, values.size, loaded.originalBytes.size)
@@ -414,7 +413,7 @@ internal class SaveMcpTools {
             "afterHex" to after.joinToString(" ") { it.toHex(2) },
             "before" to before,
             "after" to after,
-            "write" to writeSaveOutput(loaded.file, edited, arguments)
+            "write" to writeSaveOutput(loaded.file, outputFile, edited, arguments)
         )
     }
 
@@ -940,6 +939,10 @@ internal class SaveMcpTools {
 
     private fun loadSave(arguments: Map<String, Any?>): LoadedSave {
         val file = File(stringArg(arguments, "path")).absoluteFile
+        return SaveSlotIO.withAvailableSlots(file.toPath()) { loadSave(file) }
+    }
+
+    private fun loadSave(file: File): LoadedSave {
         if (!file.isFile) {
             throw ToolExecutionException("Save file does not exist: ${file.absolutePath}")
         }
@@ -952,22 +955,32 @@ internal class SaveMcpTools {
         return LoadedSave(file, bytes, Save.parse(bytes))
     }
 
+    private fun withSaveOutput(
+        arguments: Map<String, Any?>,
+        edit: (LoadedSave, File, Map<String, Any?>) -> Map<String, Any?>
+    ): Map<String, Any?> {
+        val inputFile = File(stringArg(arguments, "path")).absoluteFile
+        val outputPath = optionalStringArg(arguments, "outputPath")
+        val inPlace = boolArg(arguments, "inPlace", default = false)
+        val outputFile = when {
+            !outputPath.isNullOrBlank() -> File(outputPath).absoluteFile
+            inPlace -> inputFile
+            else -> throw ToolExecutionException("Provide outputPath or set inPlace=true to write modified bytes.")
+        }
+        return SaveSlotIO.withAvailableSlots(inputFile.toPath(), outputFile.toPath()) {
+            edit(loadSave(inputFile), outputFile, arguments)
+        }
+    }
+
     private fun writeSaveOutput(
         inputFile: File,
+        outputFile: File,
         bytes: ByteArray,
         arguments: Map<String, Any?>
     ): Map<String, Any?> {
         SaveFormat.requireValidDatSize(bytes.size)
-        val outputPath = optionalStringArg(arguments, "outputPath")
-        val inPlace = boolArg(arguments, "inPlace", default = false)
         val overwrite = boolArg(arguments, "overwrite", default = false)
         val createBackup = boolArg(arguments, "createBackup", default = true)
-        val outputFile = when {
-            !outputPath.isNullOrBlank() -> File(outputPath).absoluteFile
-            inPlace -> inputFile.absoluteFile
-            else -> throw ToolExecutionException("Provide outputPath or set inPlace=true to write modified bytes.")
-        }
-
         val sameFile = inputFile.canonicalPath == outputFile.canonicalPath
         val parent = outputFile.parentFile
         if (parent != null && !parent.isDirectory) {

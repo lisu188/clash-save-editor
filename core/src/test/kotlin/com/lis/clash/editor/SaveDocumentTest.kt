@@ -131,6 +131,39 @@ class SaveDocumentTest {
         doc.undo(); assertContentEquals(before, doc.datBytes()); assertContentEquals(beforeFac, doc.facBytes())
     }
 
+    @Test fun repaintingUnchangedCellsPreservesQueuedOrdersAndTileData() {
+        val source = draft()
+        val army = source.execute(EditCommand.CreateArmy(1, 1, 0))!!
+        source.execute(EditCommand.PaintTiles(listOf(909), terrain = 4, overlay = 728, road = 866))
+        val dat = source.datBytes()
+        val route = SaveDocument.byteOffset(army) + 316
+        dat.put(route, 4, 1)
+        dat.put(route + 4, 4, 0x00060201)
+        val tile = F.TILE_RECORDS_FILE_OFFSET + 909 * F.TILE_RECORD_SIZE
+        dat[tile + 6] = 15
+        val fac = source.facBytes()
+        val doc = SaveDocument.fromDat(dat, fac)
+
+        doc.execute(EditCommand.PaintTiles(listOf(909), terrain = 4))
+        doc.execute(EditCommand.PaintTiles(listOf(909), overlay = 728))
+        doc.execute(EditCommand.PaintTiles(listOf(909), road = 866))
+        assertContentEquals(dat, doc.datBytes())
+        assertContentEquals(fac, doc.facBytes())
+        assertEquals(0L, doc.revision)
+        assertFalse(doc.dirty)
+        assertFalse(doc.canUndo)
+
+        // The first cell already has this road. Only the second cell changes.
+        doc.execute(EditCommand.PaintTiles(listOf(909, 910), road = 866))
+        val changed = doc.datBytes()
+        assertEquals(15, changed.u8(tile + 6))
+        assertEquals(866, changed.u16(tile + F.TILE_RECORD_SIZE + 4))
+        assertEquals(0, changed.int(route))
+        assertTrue(doc.undo())
+        assertContentEquals(dat, doc.datBytes())
+        assertContentEquals(fac, doc.facBytes())
+    }
+
     @Test fun trapOwnersMustBeActiveAndRejectedCommandsAreAtomic() {
         val doc = draft()
         val before = doc.datBytes(); val beforeFac = doc.facBytes(); val revision = doc.revision
@@ -241,6 +274,25 @@ class SaveDocumentTest {
             val invalid = SaveDocument.fromDat(doc.datBytes(), fac)
             assertTrue(invalid.validate(true).any { it.severity == IssueSeverity.ERROR }, fact)
             assertContentEquals(fac, invalid.facBytes())
+        }
+    }
+
+    @Test fun playableExportRequiresExactlyOneMatchingControllerEntryPerActivePlayer() {
+        val doc = draft()
+        doc.execute(EditCommand.CreateArmy(2, 2, 0))
+        doc.execute(EditCommand.CreateArmy(8, 8, 1))
+        assertTrue(doc.validate(true).none { it.severity == IssueSeverity.ERROR })
+
+        val original = doc.facBytes()!!.toString(Charsets.ISO_8859_1)
+        val human = "(gameinfo gracz 0 komputer 0 inteligencja 0 chrzesc 1)"
+        val ai = "(gameinfo gracz 0 komputer 1 inteligencja 0 chrzesc 1)"
+        for (invalid in listOf(original + human, original + ai, original.replace(human, ai), original.replace(human, ""))) {
+            val fac = invalid.toByteArray(Charsets.ISO_8859_1)
+            val imported = SaveDocument.fromDat(doc.datBytes(), fac)
+            assertTrue(imported.validate(true).any {
+                it.severity == IssueSeverity.ERROR && it.recordId == RecordId(RecordKind.PLAYER, 0) && "gameinfo" in it.message
+            })
+            assertContentEquals(fac, imported.facBytes())
         }
     }
 

@@ -104,7 +104,8 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
             focusedSequence = state.mapFocusSequence
         }
     }
-    var strokeSlots by remember { mutableStateOf(setOf<Int>()) }
+    val document = state.document
+    var strokeSlots by remember(document, state.tool, rows, columns, state.busy) { mutableStateOf(setOf<Int>()) }
     val painting = state.tool != MapTool.SELECT
     val brush = mapBrushes.find { it.tool == state.tool && if (state.tool == MapTool.TRAP) (it.value == "0") == (state.paintValue == "0") else it.value == state.paintValue }
     val activeLayers = listOf(state.showTerrain, state.showOverlays, state.showRoads, state.showArmies, state.showBuildings, state.showOccupancy, state.showTraps).count { it }
@@ -252,21 +253,32 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
                         viewport = viewport.zoom(1.15f.pow(-change.scrollDelta.y), change.position.x, change.position.y)
                     }
                 }
-                .pointerInput(state.tool, rows, columns) {
+                .pointerInput(document, state.tool, rows, columns, state.busy) {
                     detectTapGestures { position -> currentViewport.tileAt(position.x, position.y, rows, columns)?.let { selectionAction(it) } }
                 }
-                .pointerInput(state.tool, rows, columns) {
+                .pointerInput(document, state.tool, rows, columns, state.busy) {
+                    if (state.busy) return@pointerInput
                     detectDragGestures(
-                        onDragStart = { position -> strokeSlots = currentViewport.tileAt(position.x, position.y, rows, columns)?.let { setOf(it) } ?: emptySet() },
+                        orientationLock = null,
+                        onDragStart = { down, trigger, _ ->
+                            if (painting) strokeSlots = currentViewport.tilesAlong(down.position, trigger.position, rows, columns)
+                        },
                         onDragCancel = { strokeSlots = emptySet() },
-                        onDragEnd = { if (state.tool != MapTool.SELECT) paintAction(strokeSlots.toList()); strokeSlots = emptySet() },
+                        onDragEnd = { release ->
+                            if (painting) {
+                                val last = currentViewport.tilesAlong(release.previousPosition, release.position, rows, columns)
+                                paintAction((strokeSlots + last).toList())
+                            }
+                            strokeSlots = emptySet()
+                        },
                         onDrag = { change, delta ->
                             change.consume()
-                            if (state.tool == MapTool.SELECT) {
+                            if (painting) {
+                                strokeSlots = strokeSlots + currentViewport.tilesAlong(change.previousPosition, change.position, rows, columns)
+                            } else {
                                 autoFit = false
                                 viewport = currentViewport.pan(delta.x, delta.y)
                             }
-                            else currentViewport.tileAt(change.position.x, change.position.y, rows, columns)?.let { strokeSlots = strokeSlots + it }
                         }
                     )
                 }

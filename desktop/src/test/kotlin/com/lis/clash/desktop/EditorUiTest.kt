@@ -275,6 +275,48 @@ class EditorUiTest {
         compose.runOnIdle { assertEquals(army, state.selection) }
     }
 
+    @Test fun sparseRoadDragPaintsEveryCrossedTileInOneUndoStep() {
+        val document = SaveDocument.newScenario()
+        document.execute(EditCommand.ConfigurePlayer(0, true, true, name = "Amber"))
+        document.markSaved()
+        val original = document.datBytes()
+        val revision = document.revision
+        val state = EditorState(document).also {
+            it.inspectorOpen = false
+            it.tool = MapTool.ROAD
+            it.paintValue = "872"
+        }
+        show(state)
+        val canvas = compose.onNodeWithContentDescription("World map, 100 columns and 100 rows. Click to select a tile or entity; drag to pan; scroll to zoom.")
+        val bounds = canvas.fetchSemanticsNode().boundsInRoot
+        val viewport = MapViewport.fit(bounds.width, bounds.height, rows = 100, columns = 100)
+        fun position(column: Int) = Offset(viewport.x + (column + .5f) * viewport.cellSize, viewport.y + 60.5f * viewport.cellSize)
+        canvas.performTouchInput {
+            down(position(20))
+            moveTo(position(40))
+        }
+        compose.runOnIdle { state.tool = MapTool.SELECT }
+        canvas.performTouchInput { up() }
+        compose.runOnIdle {
+            assertEquals(revision, document.revision)
+            assertContentEquals(original, document.datBytes())
+            state.tool = MapTool.ROAD
+        }
+        canvas.performTouchInput {
+            down(position(20))
+            moveTo(position(40))
+            moveTo(position(60))
+            up()
+        }
+        compose.runOnIdle {
+            assertEquals(revision + 1, document.revision)
+            assertEquals((20..60).map { 6000 + it }, state.snapshot.tiles.filter { it.road == 872 }.map { it.slot })
+            state.undo()
+            assertContentEquals(original, document.datBytes())
+            assertFalse(document.dirty)
+        }
+    }
+
     @Test fun trapBrushDefaultsToTheOnlyActivePlayer() {
         val document = SaveDocument.newScenario()
         document.execute(EditCommand.ConfigurePlayer(1, true, true, name = "Azure"))

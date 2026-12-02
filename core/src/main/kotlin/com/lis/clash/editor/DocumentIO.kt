@@ -66,6 +66,10 @@ object ProjectIO {
 
 data class ExportResult(val datPath: Path, val facPath: Path, val backups: List<Path>)
 
+class PendingSaveSlotRecoveryException(val slotPath: Path) : IllegalArgumentException(
+    "Interrupted save-slot export detected. Recover the DAT/FAC pair before continuing: ${SaveSlotIO.journalPath(slotPath)}"
+)
+
 /** Durable boundaries observed by the process-interruption regression helper. */
 internal enum class PairWriteCheckpoint {
     DAT_STAGED, FAC_STAGED, BACKUPS_DURABLE, JOURNAL_DURABLE,
@@ -74,42 +78,63 @@ internal enum class PairWriteCheckpoint {
 
 /** DAT/FAC replacement with durable stages, non-clobbering backups and rollback journal. */
 object SaveSlotIO {
-    fun load(path: Path): SaveDocument {
+    /**
+     * Hold every participating slot for the entire read or update and reject pending recovery.
+     * Nested operations may reuse the slots declared by the outer operation.
+     */
+    fun <T> withAvailableSlots(vararg paths: Path, action: () -> T): T =
+        SaveSlotLocks.withLocks(*paths) { slots ->
+            slots.forEach { slot ->
+                if (Files.exists(journalPath(slot))) throw PendingSaveSlotRecoveryException(slot)
+            }
+            action()
+        }
+
+    fun load(path: Path): SaveDocument = withAvailableSlots(path) {
         val dat = path.toAbsolutePath().normalize()
-        require(!Files.exists(journalPath(dat))) { "Interrupted save-slot export detected. Recover the DAT/FAC pair before opening it: ${journalPath(dat)}" }
         require(Files.size(dat) == SaveFormat.DAT_SIZE.toLong()) { "DAT size must be exactly ${SaveFormat.DAT_SIZE} bytes" }
         val fac = companionPath(dat)
-        return SaveDocument.fromDat(Files.readAllBytes(dat), if (Files.exists(fac)) {
+        SaveDocument.fromDat(Files.readAllBytes(dat), if (Files.exists(fac)) {
             require(Files.size(fac) <= 8 * 1024 * 1024) { "FAC exceeds 8 MiB" }; Files.readAllBytes(fac)
         } else null)
     }
 
-    fun export(document: SaveDocument, path: Path): ExportResult {
+    @JvmOverloads
+    fun export(document: SaveDocument, path: Path, confirmedReplacements: Set<Path>? = null): ExportResult {
         val errors = document.validate(forExport = true).filter { it.severity == IssueSeverity.ERROR }
         require(errors.isEmpty()) { errors.joinToString("\n") { it.message } }
-        return writePair(document.datBytes(), requireNotNull(document.facBytes()), path)
+        return writePairWithCheckpoints(document.datBytes(), requireNotNull(document.facBytes()), path, {},
+            confirmedReplacements = confirmedReplacements)
     }
 
     internal fun writePair(dat: ByteArray, fac: ByteArray, path: Path, afterFirstReplacement: (() -> Unit)? = null): ExportResult =
-        writePairWithCheckpoints(dat, fac, path, {}, afterFirstReplacement)
+        writePairWithCheckpoints(dat, fac, path, {}, afterFirstReplacement = afterFirstReplacement)
 
     internal fun writePairWithCheckpoints(
         dat: ByteArray, fac: ByteArray, path: Path,
         checkpoint: (PairWriteCheckpoint) -> Unit,
+        confirmedReplacements: Set<Path>? = null,
         afterFirstReplacement: (() -> Unit)? = null
-    ): ExportResult {
+    ): ExportResult = withAvailableSlots(path) {
         SaveFormat.requireValidDatSize(dat.size)
         val target = path.toAbsolutePath().normalize()
         require(target.fileName.toString().endsWith(".dat", true)) { "Choose a .dat save-slot filename" }
         val sidecar = companionPath(target); val journal = journalPath(target)
         Files.createDirectories(target.parent)
-        require(!Files.exists(journal)) { "An interrupted export exists. Recover it before exporting: $journal" }
         val token = UUID.randomUUID().toString()
         val datStage = target.resolveSibling("${target.fileName}.stage.$token")
         val facStage = sidecar.resolveSibling("${sidecar.fileName}.stage.$token")
         val datBackup = target.resolveSibling("${target.fileName}.bak.$token")
         val facBackup = sidecar.resolveSibling("${sidecar.fileName}.bak.$token")
         val oldDat = Files.exists(target); val oldFac = Files.exists(sidecar)
+        if (confirmedReplacements != null) {
+            val approved = confirmedReplacements.map { it.toAbsolutePath().normalize() }.toSet()
+            val existing = listOfNotNull(target.takeIf { oldDat }, sidecar.takeIf { oldFac })
+            val unexpected = existing.filterNot { it in approved }
+            require(unexpected.isEmpty()) {
+                "A save file appeared after confirmation: ${unexpected.joinToString()}. Select the destination again to confirm replacement."
+            }
+        }
         var journalCreated = false
         try {
             writeDurable(datStage, dat)
@@ -133,9 +158,9 @@ object SaveSlotIO {
             checkpoint(PairWriteCheckpoint.FAC_REPLACED)
             Files.delete(journal)
             checkpoint(PairWriteCheckpoint.COMMITTED)
-            return ExportResult(target, sidecar, listOfNotNull(datBackup.takeIf { oldDat }, facBackup.takeIf { oldFac }))
+            ExportResult(target, sidecar, listOfNotNull(datBackup.takeIf { oldDat }, facBackup.takeIf { oldFac }))
         } catch (failure: Exception) {
-            if (journalCreated) runCatching { recover(target) }.exceptionOrNull()?.let { failure.addSuppressed(it) }
+            if (journalCreated) runCatching { recoverLocked(target) }.exceptionOrNull()?.let { failure.addSuppressed(it) }
             throw failure
         } finally {
             Files.deleteIfExists(datStage); Files.deleteIfExists(facStage)
@@ -143,12 +168,18 @@ object SaveSlotIO {
     }
 
     /** Returns false when no recovery is pending. Both previous files are restored as one recovery operation. */
-    fun recover(path: Path): Boolean {
+    fun recover(path: Path): Boolean = SaveSlotLocks.withLocks(path) { recoverLocked(path) }
+
+    private fun recoverLocked(path: Path): Boolean {
         val dat = path.toAbsolutePath().normalize(); val fac = companionPath(dat); val journal = journalPath(dat)
         if (!Files.exists(journal)) return false
         require(Files.size(journal) <= 16 * 1024) { "Invalid export journal size" }
         val p = Properties().apply { Files.newInputStream(journal).use { load(it) } }
-        require(p.getProperty("version") == "1" && p.getProperty("dat") == dat.fileName.toString() && p.getProperty("fac") == fac.fileName.toString()) { "Export journal does not match this save slot" }
+        fun matchesName(key: String, path: Path) = p.getProperty(key)?.let { name ->
+            val stored = path.fileSystem.getPath(name)
+            stored == path.fileName && stored.toString() == name
+        } == true
+        require(p.getProperty("version") == "1" && matchesName("dat", dat) && matchesName("fac", fac)) { "Export journal does not match this save slot" }
         val token = requireNotNull(p.getProperty("token")); require(runCatching { UUID.fromString(token).toString() == token }.getOrDefault(false)) { "Invalid recovery token" }
         val oldDat = p.getProperty("oldDat"); val oldFac = p.getProperty("oldFac")
         require(oldDat in setOf("true", "false") && oldFac in setOf("true", "false")) { "Invalid recovery state" }
