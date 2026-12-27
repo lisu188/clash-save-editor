@@ -56,6 +56,12 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     while (undoStates.size < index) redo()
   }
 
+  /**
+   * A detached document for comparison or asynchronous project recovery. Never shares mutable byte
+   * arrays.
+   */
+  fun detachedCopy() = SaveDocument(state.dat, state.fac, state.encoding)
+
   fun datBytes() = state.dat.copyOf()
 
   fun facBytes() = state.fac?.copyOf()

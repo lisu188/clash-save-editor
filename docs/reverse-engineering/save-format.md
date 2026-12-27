@@ -173,6 +173,16 @@ Known state flags at `+13`:
 
 Each waypoint stores `uint8 row`, `uint8 column`, and `uint16 cumulativeCost`.
 
+A controlled editor-export → original-game turn-two comparison changed 470 DAT
+bytes across 29 physical records. The first army retained a zero waypoint
+count despite 362 changed bytes in the unused path storage. The comparison
+therefore distinguishes active orders from the unused suffix. Eighteen
+unresolved unit fields at `+14..17` also changed across the two armies,
+including empty slots. A subsequent reload and save changed only 20 bytes in
+the label and four transient fact handles. These observations describe one
+synthetic scenario and do not assign a meaning to the unresolved fields.
+The retained copy of the input DAT and FAC matched the original export.
+
 ## Building record
 
 The fixed table contains 100 records at DAT offset `509690`, each 467 bytes. The editor retains the historical `Castle` class name for API compatibility.
