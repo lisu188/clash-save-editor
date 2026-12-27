@@ -43,6 +43,11 @@ ranges, source evidence and fields that require a transaction.
 The file-facing tools operate on exact-size DAT files. They do not open
 `.clashproj` archives or provide the desktop's structural scenario commands.
 
+Integer arguments such as byte offsets must be exact and fit a signed 32-bit integer.
+A request with a fractional offset fails before any backup or write. Entity pages use
+a zero-based offset and a limit of 1–500 (default 50). Map pages decode only the
+requested records and retain global indexes, even beyond the playable rectangle.
+
 ## Stable record selection
 
 Legacy `objectPath` selectors retain filtered-index meaning, so `armies[0]`

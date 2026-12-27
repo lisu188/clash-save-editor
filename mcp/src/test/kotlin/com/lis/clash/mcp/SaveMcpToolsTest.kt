@@ -163,6 +163,56 @@ class SaveMcpToolsTest {
   }
 
   @Test
+  fun `raw offsets must be integral before a backup or write`() {
+    val input = writeSyntheticSave()
+    val before = input.readBytes()
+    val server = McpStdioServer()
+    for (offset in listOf("1.9", "-0.5", "1.00000000000000001", "1e-500", "1e100", "2147483648")) {
+      val request =
+        """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"save_write_bytes","arguments":{"path":${Json.stringify(input.path)},"offset":$offset,"inPlace":true,"values":"43"}}}"""
+      val result = Json.parse(server.handleMessage(request)!!).asMap()["result"].asMap()
+      assertEquals(true, result["isError"], "offset $offset accepted")
+      assertTrue("offset" in result["structuredContent"].asMap()["error"].toString())
+      assertContentEquals(before, input.readBytes())
+      assertFalse(File(input.path + ".bak").exists())
+    }
+  }
+
+  @Test
+  fun `whole decimal offsets remain valid integers`() {
+    val input = writeSyntheticSave()
+    val request =
+      """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"save_write_bytes","arguments":{"path":${Json.stringify(input.path)},"offset":1.0,"inPlace":true,"values":"43"}}}"""
+    val result = Json.parse(McpStdioServer().handleMessage(request)!!).asMap()["result"].asMap()
+    assertFalse("isError" in result)
+    assertEquals(0x43.toByte(), input.readBytes()[1])
+  }
+
+  @Test
+  fun `map pages keep global indexes and exact totals at both ends`() {
+    val input = writeSyntheticSave()
+    val tools = SaveMcpTools()
+    for ((type, path) in
+      mapOf("tiles" to "tiles", "occupancy" to "tileOccupancy", "trapMasks" to "trapOwnerMasks")) {
+      fun page(offset: Int) =
+        tools
+          .call(
+            "save_list_entities",
+            mapOf("path" to input.path, "entityType" to type, "offset" to offset, "limit" to 3),
+          )
+          .structuredContent
+          .asMap()
+      val last = page(9998)
+      assertEquals(10000, last["total"])
+      assertEquals(
+        listOf("$path[9998]", "$path[9999]"),
+        last["items"].asList().map { it.asMap()["objectPath"] },
+      )
+      assertTrue(page(Int.MAX_VALUE)["items"].asList().isEmpty())
+    }
+  }
+
+  @Test
   fun `raw byte writes preserve length and input`() {
     val input = writeSyntheticSave("original.bin")
     val output = File(input.parentFile, "raw-edited.bin")

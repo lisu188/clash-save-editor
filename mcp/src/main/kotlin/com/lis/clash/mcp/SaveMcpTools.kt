@@ -355,39 +355,72 @@ internal class SaveMcpTools {
     val offset = intArg(arguments, "offset", default = 0).coerceAtLeast(0)
     val limit = intArg(arguments, "limit", default = 50).coerceIn(1, 500)
 
-    val items =
-      when (entityType) {
-        "tiles" -> save.tiles.mapIndexed { index, tile -> tileSummary(index, tile, save) }
-        "players" -> save.players.mapIndexed { index, player -> playerSummary(index, player) }
-        "armies" -> save.armies.mapIndexed { index, army -> armySummary(index, army, save) }
-        "castles" -> save.castles.mapIndexed { index, castle -> castleSummary(index, castle) }
-        "armyUnits" ->
-          save.armies.flatMapIndexed { armyIndex, army ->
-            army.units.mapIndexed { slotIndex, unit ->
-              armyUnitSummary(armyIndex, slotIndex, army, unit, save)
-            }
-          }
-        "castleUnits" ->
-          save.castles.flatMapIndexed { castleIndex, castle ->
-            castle.units.mapIndexed { slotIndex, unit ->
-              castleUnitSummary(castleIndex, slotIndex, castle, unit)
-            }
-          }
-        "occupancy" ->
-          save.tileOccupancy.mapIndexed { index, cell -> occupancySummary(index, cell, save) }
-        "trapMasks" ->
-          save.trapOwnerMasks.mapIndexed { index, mask -> trapMaskSummary(index, mask, save) }
-        else -> throw ToolExecutionException("Unsupported entityType '$entityType'.")
-      }
+    fun result(total: Int, items: List<Map<String, Any?>>) =
+      linkedMapOf(
+        "path" to loaded.file.absolutePath,
+        "entityType" to entityType,
+        "total" to total,
+        "offset" to offset,
+        "limit" to limit,
+        "items" to items,
+      )
 
-    return linkedMapOf(
-      "path" to loaded.file.absolutePath,
-      "entityType" to entityType,
-      "total" to items.size,
-      "offset" to offset,
-      "limit" to limit,
-      "items" to items.drop(offset).take(limit),
-    )
+    fun page(count: Int, summary: (Int) -> Map<String, Any?>): Map<String, Any?> {
+      val start = offset.coerceAtMost(count)
+      val end = (start + limit).coerceAtMost(count)
+      return result(count, (start until end).map(summary))
+    }
+
+    fun <T> unitPage(
+      groups: List<List<T>>,
+      summary: (Int, Int, T) -> Map<String, Any?>,
+    ): Map<String, Any?> {
+      var total = 0
+      val items = buildList {
+        groups.forEachIndexed { parentIndex, units ->
+          val start = (offset - total).coerceIn(0, units.size)
+          val end = (start + limit - size).coerceAtMost(units.size)
+          for (slot in start until end) add(summary(parentIndex, slot, units[slot]))
+          total += units.size
+        }
+      }
+      return result(total, items)
+    }
+
+    // Map layers have one physical record per cell, including empty cells. Decode only the page.
+    return when (entityType) {
+      "tiles" -> {
+        val records = save.physicalSlots("tiles")
+        page(records.size) { tileSummary(it, records[it] as Tile, save) }
+      }
+      "occupancy" -> {
+        val records = save.physicalSlots("tileOccupancy")
+        page(records.size) { occupancySummary(it, records[it] as TileOccupancy, save) }
+      }
+      "trapMasks" -> {
+        val records = save.physicalSlots("trapOwnerMasks")
+        page(records.size) { trapMaskSummary(it, records[it] as TrapOwnerMask, save) }
+      }
+      "players" ->
+        save.players.let { players -> page(players.size) { playerSummary(it, players[it]) } }
+      "armies" ->
+        save.armies.let { armies -> page(armies.size) { armySummary(it, armies[it], save) } }
+      "castles" ->
+        save.castles.let { castles -> page(castles.size) { castleSummary(it, castles[it]) } }
+      "armyUnits" ->
+        save.armies.let { armies ->
+          unitPage(armies.map { it.units }) { index, slot, unit ->
+            armyUnitSummary(index, slot, armies[index], unit, save)
+          }
+        }
+      "castleUnits" ->
+        save.castles.let { castles ->
+          unitPage(castles.map { it.units }) { index, slot, unit ->
+            castleUnitSummary(index, slot, castles[index], unit)
+          }
+        }
+      else -> throw ToolExecutionException("Unsupported entityType '$entityType'.")
+    }
   }
 
   private fun readObject(arguments: Map<String, Any?>): Map<String, Any?> {
@@ -1223,23 +1256,20 @@ internal class SaveMcpTools {
     }
   }
 
-  private fun intValue(value: Any, propertyName: String): Int {
-    return when (value) {
-      is Number -> {
-        if (value is Double && (!value.isFinite() || value % 1.0 != 0.0)) {
-          throw ToolExecutionException("Property '$propertyName' expects an integer value.")
-        }
-        val long = value.toLong()
-        if (long !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) {
-          throw ToolExecutionException("Property '$propertyName' is outside Int range: $value")
-        }
-        long.toInt()
+  private fun intValue(value: Any, propertyName: String, kind: String = "Property"): Int {
+    val parsed =
+      when (value) {
+        is Number ->
+          try {
+            value.toString().toBigDecimalOrNull()?.intValueExact()
+          } catch (_: ArithmeticException) {
+            null
+          }
+        is String -> value.toIntOrNull()
+        else -> null
       }
-      is String ->
-        value.toIntOrNull()
-          ?: throw ToolExecutionException("Property '$propertyName' expects an integer value.")
-      else -> throw ToolExecutionException("Property '$propertyName' expects an integer value.")
-    }
+    return parsed
+      ?: throw ToolExecutionException("$kind '$propertyName' expects an integer in the Int range.")
   }
 
   private fun byteValue(value: Any, propertyName: String): Byte {
@@ -1363,18 +1393,7 @@ internal class SaveMcpTools {
     val value =
       arguments[name]
         ?: return default ?: throw ToolExecutionException("Missing required argument: $name")
-    return when (value) {
-      is Number ->
-        value.toLong().let { long ->
-          if (long !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) {
-            throw ToolExecutionException("Argument '$name' is outside Int range: $value")
-          }
-          long.toInt()
-        }
-      is String ->
-        value.toIntOrNull() ?: throw ToolExecutionException("Argument '$name' expects an integer.")
-      else -> throw ToolExecutionException("Argument '$name' expects an integer.")
-    }
+    return intValue(value, name, "Argument")
   }
 
   private fun boolArg(arguments: Map<String, Any?>, name: String, default: Boolean): Boolean {

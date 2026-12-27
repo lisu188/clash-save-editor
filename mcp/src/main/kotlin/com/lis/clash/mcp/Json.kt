@@ -218,7 +218,8 @@ internal object Json {
 
       val text = input.substring(start, index)
       return if (floatingPoint) {
-        text.toDoubleOrNull() ?: fail("Invalid number")
+        // Preserve the exact value until the tool checks its integer range.
+        text.toBigDecimalOrNull() ?: fail("Invalid number")
       } else {
         text.toLongOrNull() ?: fail("Invalid number")
       }
