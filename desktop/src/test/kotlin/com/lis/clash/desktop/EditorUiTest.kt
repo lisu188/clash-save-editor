@@ -334,6 +334,49 @@ class EditorUiTest {
   }
 
   @Test
+  fun brushMenuAndCanvasApplyOneRectangleThenSampleWithoutEditing() {
+    val doc = SaveDocument.newScenario()
+    val state =
+      EditorState(doc).also {
+        it.inspectorOpen = false
+        it.tool = MapTool.TERRAIN
+        it.paintValue = "4"
+      }
+    show(state)
+    compose.onNodeWithContentDescription("Brush mode").performClick()
+    compose.onNodeWithText("Rectangle").performClick()
+    val canvas = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    val bounds = canvas.fetchSemanticsNode().boundsInRoot
+    val viewport = MapViewport.fit(bounds.width, bounds.height, 100, 100)
+    fun cell(row: Int, col: Int) =
+      Offset(
+        viewport.x + (col + .5f) * viewport.cellSize,
+        viewport.y + (row + .5f) * viewport.cellSize,
+      )
+    canvas.performTouchInput {
+      down(cell(55, 56))
+      moveTo(cell(47, 44))
+    }
+    compose.runOnIdle { assertEquals(0L, doc.revision) }
+    canvas.performTouchInput { up() }
+    compose.runOnIdle {
+      assertEquals(1L, doc.revision)
+      assertEquals(9 * 13, state.snapshot.tiles.count { it.terrain == 4 })
+      state.paintValue = "0"
+    }
+    compose.onNodeWithContentDescription("Brush mode").performClick()
+    compose.onNodeWithText("Eyedropper").performClick()
+    canvas.performTouchInput { click(cell(50, 50)) }
+    compose.runOnIdle {
+      assertEquals("4", state.paintValue)
+      assertEquals(BrushMode.DRAW, state.brushMode)
+      assertEquals(1L, doc.revision)
+      state.undo()
+      assertFalse(state.snapshot.tiles.any { it.terrain == 4 })
+    }
+  }
+
+  @Test
   fun sparseRoadDragPaintsEveryCrossedTileInOneUndoStep() {
     val document = SaveDocument.newScenario()
     document.execute(EditCommand.ConfigurePlayer(0, true, true, name = "Amber"))

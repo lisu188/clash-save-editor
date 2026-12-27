@@ -73,6 +73,14 @@ class WorkspaceLayoutTest(
       onNodeWithContentDescription("World map, 100 columns and 100 rows.", substring = true)
         .assertIsDisplayed()
       savePreview("map-selected", captureToImage())
+      runOnIdle {
+        state.tool = MapTool.TERRAIN
+        state.paintValue = "4"
+      }
+      assertActionVisible(onNodeWithContentDescription("Brush mode"))
+      assertActionVisible(onNodeWithContentDescription("Tile ID"))
+      savePreview("brush", captureToImage())
+      runOnIdle { state.tool = MapTool.SELECT }
       onNode(hasText("Save project") and hasClickAction()).performClick()
       onNodeWithText("Export save").performClick()
       runOnIdle {

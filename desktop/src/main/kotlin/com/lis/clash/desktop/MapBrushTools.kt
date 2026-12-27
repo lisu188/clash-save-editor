@@ -1,0 +1,164 @@
+package com.lis.clash.desktop
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.lis.clash.editor.DocumentSnapshot
+import com.lis.clash.editor.TileSnapshot
+
+internal enum class BrushMode(val label: String, val icon: ImageVector) {
+  DRAW("Freehand", Icons.Outlined.Brush),
+  RECTANGLE("Rectangle", Icons.Outlined.CropSquare),
+  FILL("Flood fill", Icons.Outlined.FormatColorFill),
+  REPLACE("Replace matching", Icons.Outlined.FindReplace),
+  SAMPLE("Eyedropper", Icons.Outlined.Colorize),
+}
+
+internal fun MapTool.valueAt(tile: TileSnapshot): Int =
+  when (this) {
+    MapTool.TERRAIN -> tile.terrain
+    MapTool.OVERLAY -> tile.overlay
+    MapTool.ROAD -> tile.road
+    MapTool.TRAP -> tile.trapMask
+    MapTool.SELECT -> error("Select has no paint layer")
+  }
+
+internal fun rectangleSlots(first: Int, last: Int): Set<Int> = buildSet {
+  val rows = minOf(first / 100, last / 100)..maxOf(first / 100, last / 100)
+  val cols = minOf(first % 100, last % 100)..maxOf(first % 100, last % 100)
+  for (row in rows) for (col in cols) add(row * 100 + col)
+}
+
+/** A stroke always reads the layer as it was at pointer down. Only release commits the edit. */
+internal class BrushGrid(
+  private val snapshot: DocumentSnapshot,
+  private val layer: MapTool,
+  val mode: BrushMode,
+  private val diameter: Int,
+) {
+  private val columns = snapshot.mapWidth.coerceIn(1, 100)
+  private val rows = snapshot.mapHeight.coerceIn(1, 100)
+
+  fun expand(centers: Set<Int>): Set<Int> {
+    if (diameter == 1) return centers
+    val radius = diameter / 2
+    return buildSet {
+      for (slot in centers) {
+        val row = slot / 100
+        val col = slot % 100
+        for (r in maxOf(0, row - radius)..minOf(rows - 1, row + radius)) for (c in
+          maxOf(0, col - radius)..minOf(columns - 1, col + radius)) add(r * 100 + c)
+      }
+    }
+  }
+
+  fun cells(start: Int, end: Int = start): Set<Int> =
+    when (mode) {
+      BrushMode.DRAW -> expand(setOf(start))
+      BrushMode.RECTANGLE -> rectangleSlots(start, end)
+      BrushMode.SAMPLE -> setOf(start)
+      BrushMode.REPLACE -> {
+        val target = layer.valueAt(snapshot.tiles[start])
+        buildSet {
+          for (row in 0 until rows) for (col in 0 until columns) {
+            val slot = row * 100 + col
+            if (layer.valueAt(snapshot.tiles[slot]) == target) add(slot)
+          }
+        }
+      }
+      BrushMode.FILL -> {
+        val target = layer.valueAt(snapshot.tiles[start])
+        val cells = linkedSetOf<Int>()
+        val pending = ArrayDeque<Int>()
+        fun visit(slot: Int) {
+          if (layer.valueAt(snapshot.tiles[slot]) == target && cells.add(slot))
+            pending.addLast(slot)
+        }
+        visit(start)
+        while (pending.isNotEmpty()) {
+          val slot = pending.removeFirst()
+          if (slot % 100 > 0) visit(slot - 1)
+          if (slot % 100 + 1 < columns) visit(slot + 1)
+          if (slot / 100 > 0) visit(slot - 100)
+          if (slot / 100 + 1 < rows) visit(slot + 100)
+        }
+        cells
+      }
+    }
+}
+
+@Composable
+internal fun BrushMenu(state: EditorState) {
+  var expanded by remember(state.busy) { mutableStateOf(false) }
+  val mode = state.brushMode
+  Box {
+    FilledTonalButton(
+      onClick = { expanded = true },
+      enabled = !state.busy,
+      contentPadding = PaddingValues(horizontal = 8.dp),
+      modifier = Modifier.height(32.dp),
+    ) {
+      Icon(mode.icon, "Brush mode", Modifier.size(17.dp))
+      if (mode == BrushMode.DRAW)
+        Text(
+          "${state.brushSize}×",
+          Modifier.padding(start = 5.dp),
+          style = MaterialTheme.typography.labelMedium,
+        )
+      Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp))
+    }
+    DropdownMenu(expanded, { expanded = false }, Modifier.width(258.dp)) {
+      Text(
+        "BRUSH MODE",
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      for (item in BrushMode.entries) {
+        DropdownMenuItem(
+          text = { Text(item.label) },
+          leadingIcon = { Icon(item.icon, null, Modifier.size(19.dp)) },
+          trailingIcon = {
+            if (item == mode) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
+          },
+          onClick = {
+            state.brushMode = item
+            expanded = false
+          },
+        )
+      }
+      HorizontalDivider(Modifier.padding(vertical = 4.dp))
+      Text(
+        "FREEHAND SIZE",
+        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        for (size in listOf(1, 3, 5, 7, 9)) {
+          FilledTonalIconToggleButton(
+            checked = state.brushSize == size && mode == BrushMode.DRAW,
+            onCheckedChange = {
+              state.brushSize = size
+              state.brushMode = BrushMode.DRAW
+              expanded = false
+            },
+            modifier = Modifier.size(40.dp),
+          ) {
+            Text("${size}×${size}", style = MaterialTheme.typography.labelMedium)
+          }
+        }
+      }
+    }
+  }
+}

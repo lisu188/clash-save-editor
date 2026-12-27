@@ -81,7 +81,7 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
   val currentViewport by rememberUpdatedState(viewport)
   val rows = snapshot.mapHeight.coerceIn(1, 100)
   val columns = snapshot.mapWidth.coerceIn(1, 100)
-  LaunchedEffect(state.document, canvasSize, autoFit) {
+  LaunchedEffect(state.document, canvasSize, autoFit, rows, columns) {
     if (autoFit && canvasSize.width > 0 && canvasSize.height > 0) {
       viewport =
         MapViewport.fit(canvasSize.width.toFloat(), canvasSize.height.toFloat(), rows, columns)
@@ -135,9 +135,17 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
     }
   }
   val document = state.document
-  var strokeSlots by
-    remember(document, state.tool, rows, columns, state.busy) { mutableStateOf(setOf<Int>()) }
   val painting = state.tool != MapTool.SELECT
+  val grid =
+    remember(document, snapshot.revision, state.tool, state.brushMode, state.brushSize) {
+      BrushGrid(snapshot, state.tool, state.brushMode, state.brushSize)
+    }
+  var strokeSlots by remember(grid, state.busy) { mutableStateOf(setOf<Int>()) }
+  val preview =
+    remember(grid, hovered, strokeSlots, state.busy) {
+      if (!painting || state.busy) emptySet()
+      else if (strokeSlots.isNotEmpty()) strokeSlots else hovered?.let { grid.cells(it) }.orEmpty()
+    }
   val brush = mapBrushes.find {
     it.tool == state.tool &&
       if (state.tool == MapTool.TRAP) (it.value == "0") == (state.paintValue == "0")
@@ -157,6 +165,13 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
 
   fun paint(slots: List<Int>) {
     if (slots.isEmpty() || state.busy) return
+    if (grid.mode == BrushMode.SAMPLE) {
+      val value = state.tool.valueAt(snapshot.tiles[slots.first()])
+      state.paintValue = value.toString()
+      state.brushMode = BrushMode.DRAW
+      state.notice = "Sampled ${state.tool.shortLabel()} · $value"
+      return
+    }
     val value = state.paintValue.toIntOrNull()
     if (value == null) {
       state.error = "Enter a whole number for the brush value."
@@ -190,7 +205,7 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
         // A document operation owns its snapshot until it finishes.
       } else if (state.tool != MapTool.SELECT) {
         state.select(RecordId(RecordKind.TILE, slot))
-        paintAction(listOf(slot))
+        paintAction(grid.cells(slot).toList())
       } else {
         val entity =
           if (state.showEntities)
@@ -419,6 +434,7 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
           }
         }
         if (painting) {
+          BrushMenu(state)
           if (state.tool == MapTool.TRAP) TrapBrushControl(state)
           else
             Row(
@@ -515,47 +531,45 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
                 )
             }
           }
-          .pointerInput(document, state.tool, rows, columns, state.busy) {
+          .pointerInput(grid, state.busy) {
             detectTapGestures { position ->
               currentViewport.tileAt(position.x, position.y, rows, columns)?.let {
                 selectionAction(it)
               }
             }
           }
-          .pointerInput(document, state.tool, rows, columns, state.busy) {
+          .pointerInput(grid, state.busy) {
             if (state.busy) return@pointerInput
+            var anchor: Int? = null
+            fun extend(start: Offset, end: Offset) {
+              val segment = currentViewport.tilesAlong(start, end, rows, columns)
+              if (grid.mode == BrushMode.DRAW) {
+                strokeSlots = strokeSlots + grid.expand(segment)
+              } else {
+                val first = anchor ?: segment.firstOrNull()?.also { anchor = it } ?: return
+                val last = segment.lastOrNull() ?: return
+                if (grid.mode == BrushMode.RECTANGLE || strokeSlots.isEmpty())
+                  strokeSlots = grid.cells(first, last)
+              }
+            }
             detectDragGestures(
               orientationLock = null,
               onDragStart = { down, trigger, _ ->
-                if (painting)
-                  strokeSlots =
-                    currentViewport.tilesAlong(down.position, trigger.position, rows, columns)
+                anchor = null
+                if (painting) extend(down.position, trigger.position)
               },
               onDragCancel = { strokeSlots = emptySet() },
               onDragEnd = { release ->
                 if (painting) {
-                  val last =
-                    currentViewport.tilesAlong(
-                      release.previousPosition,
-                      release.position,
-                      rows,
-                      columns,
-                    )
-                  paintAction((strokeSlots + last).toList())
+                  extend(release.previousPosition, release.position)
+                  paintAction(strokeSlots.toList())
                 }
                 strokeSlots = emptySet()
               },
               onDrag = { change, delta ->
                 change.consume()
                 if (painting) {
-                  strokeSlots =
-                    strokeSlots +
-                      currentViewport.tilesAlong(
-                        change.previousPosition,
-                        change.position,
-                        rows,
-                        columns,
-                      )
+                  extend(change.previousPosition, change.position)
                 } else {
                   autoFit = false
                   viewport = currentViewport.pan(delta.x, delta.y)
@@ -662,8 +676,19 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
                 1f,
               )
           }
-          if (tile.slot in strokeSlots && state.tool != MapTool.SELECT)
-            drawRect(Color.White.copy(alpha = .35f), Offset(left, top), Size(cell, cell))
+          if (tile.slot in preview) {
+            drawRect(
+              (brush?.color ?: Color.White).copy(alpha = .45f),
+              Offset(left, top),
+              Size(cell, cell),
+            )
+            drawRect(
+              Color.White.copy(alpha = .35f),
+              Offset(left, top),
+              Size(cell, cell),
+              style = Stroke(1f),
+            )
+          }
         }
         if (state.showEntities)
           snapshot.entities
@@ -721,8 +746,6 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
         }
         hovered?.let { slot ->
           val origin = Offset(ox + slot % 100 * cell, oy + slot / 100 * cell)
-          if (painting && !state.busy)
-            drawRect((brush?.color ?: Color.White).copy(alpha = .45f), origin, Size(cell, cell))
           drawRect(
             Color.White.copy(alpha = .8f),
             origin,
@@ -765,7 +788,7 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
           }
         }
       }
-      if (snapshot.players.none { it.active })
+      if (!painting && snapshot.players.none { it.active })
         Surface(
           Modifier.align(Alignment.TopCenter).padding(18.dp).widthIn(max = 370.dp),
           color = MaterialTheme.colorScheme.surface.copy(alpha = .97f),
@@ -790,9 +813,12 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
       horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(
-        hovered?.let { "Row ${it / 100}  ·  Col ${it % 100}  ·  #$it" }
-          ?: if (painting) "Drag to paint  ·  Select tool to pan"
-          else "Drag to pan  ·  Scroll to zoom",
+        if (painting)
+          "${grid.mode.label}  ·  ${preview.size} tiles" +
+            (hovered?.let { "  ·  ${it / 100},${it % 100}" } ?: "")
+        else
+          hovered?.let { "Row ${it / 100}  ·  Col ${it % 100}  ·  #$it" }
+            ?: "Drag to pan  ·  Scroll to zoom",
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -803,7 +829,10 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
         snapshot.tiles.getOrNull(slot)?.takeIf { it.slot == slot }
       }
       Text(
-        if (hoveredTile != null) "Terrain ${hoveredTile.terrain}" else "$activeLayers of 7 layers",
+        if (painting && hoveredTile != null)
+          "${state.tool.shortLabel()} ${state.tool.valueAt(hoveredTile)}"
+        else if (hoveredTile != null) "Terrain ${hoveredTile.terrain}"
+        else "$activeLayers of 7 layers",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

@@ -25,6 +25,15 @@ the canvas, with zoom and fit controls over the canvas. The inspector can be
 collapsed to make more room. Locate centers the selected formation or building
 at a usable scale and makes its entity layer visible.
 
+Choose a paint layer or preset, then open the brush mode button next to the
+tile ID. Freehand sizes range from 1×1 to 9×9. Drag a rectangle in either
+direction. Flood fill follows four connected neighbors with the same value on
+the selected layer. Replace matching includes every such cell on the active
+map, including disconnected regions. The preview shows the affected cells.
+Eyedropper samples that layer without editing and returns to freehand. The
+editor still checks which values are safe to write. A complete stroke undoes
+in one step, including changes to companion facts and queued movement.
+
 The inspector presents identity, player, location, units, and common properties
 first. Advanced fields and source bytes remain available in a disclosure. A
 property's Edit button opens a draft dialog: Apply commits through the document
