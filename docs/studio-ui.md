@@ -91,6 +91,35 @@ building types, difficulty, and religion.
 Empty scenarios offer steps for player setup, starting forces, and playability
 checks. Filtered empty tables explain the filter state and expose Clear filters.
 
+### Formations on the map
+
+Choose **Palette → Objects** and a player, then click a building or a unit
+portrait. Click the map to place one or several copies. A green footprint
+means the target passed the placement checks, red explains the obstruction.
+A castle or fortress needs four clear tiles. Right click or press Escape to
+return to selection. **Place** also offers precise coordinate entry.
+
+Drag a formation to move it. The tile you grab stays under the pointer.
+Drag empty space to pan. Ctrl-click toggles a formation and Shift-click adds
+one. Choose **Select rectangle** or hold Ctrl or Shift while dragging to
+include visible objects touching the rectangle. Drag any member to move the
+group together. The inspector can transfer a group to a different player,
+restore health, adjust morale or fatigue and remove the selected formations.
+Each group action is a single undo step. Hidden formations are excluded.
+
+The following shortcuts work with focus on the map.
+
+| Keys | Action |
+| --- | --- |
+| S or Escape | Select and pan |
+| R | Select rectangle |
+| Ctrl+A | Select all visible formations |
+| Ctrl+D | Duplicate one formation with a new position |
+| Delete | Confirm removal of selected formations |
+| B, F, I | Freehand brush, flood fill, eyedropper |
+| G, M | Toggle grid or minimap |
+| +, −, 0 | Zoom in, zoom out, fit the map |
+
 ## Save and inspect
 
 Save project is available throughout authoring. Export save performs the

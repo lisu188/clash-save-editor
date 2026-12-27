@@ -178,6 +178,16 @@ class WorkspaceLayoutTest(
       onNodeWithContentDescription("Grassland · 0").performClick()
       assertActionVisible(onNodeWithContentDescription("Brush size 5"))
       savePreview("clash-palette", captureToImage())
+      onNodeWithContentDescription("Object palette").performClick()
+      assertActionVisible(onNodeWithContentDescription("Place Castle · 2"))
+      onNodeWithContentDescription("Place Castle · 2").performClick()
+      val canvas = onNodeWithContentDescription("World map, 100 columns", substring = true)
+      canvas.performMouseInput { moveTo(center + androidx.compose.ui.geometry.Offset(-64f, -64f)) }
+      savePreview("clash-invalid", captureToImage())
+      onNodeWithText("Target footprint is occupied").assertExists()
+      canvas.performMouseInput { moveTo(center + androidx.compose.ui.geometry.Offset(0f, -128f)) }
+      onNodeWithText("Place Castle · North · Esc to finish").assertExists()
+      savePreview("clash-objects", captureToImage())
       onNodeWithContentDescription("Select and pan").performClick()
       onNodeWithContentDescription("Fit map to window").performClick()
       savePreview("clash-overview", captureToImage())

@@ -173,6 +173,48 @@ private fun HistoryList(state: EditorState) {
 
 @Composable
 private fun ToolPalette(state: EditorState) {
+  Column(Modifier.fillMaxSize()) {
+    Row(
+      Modifier.fillMaxWidth().padding(10.dp, 6.dp),
+      horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+      for (objects in listOf(false, true)) {
+        val on = state.paletteObjects == objects
+        Row(
+          Modifier.weight(1f)
+            .height(30.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(
+              if (on) MaterialTheme.colorScheme.primaryContainer
+              else MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
+            .clickable(enabled = !state.busy) {
+              if (!on) state.tool = MapTool.SELECT
+              state.paletteObjects = objects
+            }
+            .semantics { selected = on },
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.Center,
+        ) {
+          Icon(
+            if (objects) Icons.Outlined.Fort else Icons.Outlined.Terrain,
+            null,
+            Modifier.size(16.dp),
+          )
+          Text(
+            if (objects) "Objects" else "Tiles",
+            Modifier.padding(start = 5.dp),
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
+      }
+    }
+    if (state.paletteObjects) ObjectPalette(state) else TilePalette(state)
+  }
+}
+
+@Composable
+private fun TilePalette(state: EditorState) {
   val active = mapBrushes.find { it.tool == state.tool && it.value == state.paintValue }
   val enabled = state.tool != MapTool.SELECT
   val scroll = rememberScrollState()
@@ -287,7 +329,8 @@ private fun ToolPalette(state: EditorState) {
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
-          for (row in items.chunked(5)) {
+          val columns = if (tool == MapTool.OVERLAY) 5 else 6
+          for (row in items.chunked(columns)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
               for (brush in row) {
                 val image = LocalArtwork.current?.tiles?.get(brush.value.toInt())
@@ -329,7 +372,7 @@ private fun ToolPalette(state: EditorState) {
                     )
                 }
               }
-              repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+              repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
           }
         }

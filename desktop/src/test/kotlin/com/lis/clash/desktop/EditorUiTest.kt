@@ -1,6 +1,7 @@
 package com.lis.clash.desktop
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.lis.clash.SaveFormat
@@ -320,6 +321,120 @@ class EditorUiTest {
     }
     compose.onNodeWithContentDescription("Hide rulers").performClick()
     compose.runOnIdle { assertFalse(state.showRulers) }
+  }
+
+  @Test
+  fun stampPaletteChecksBlockedCornersAcceptsMultiplePlacementsAndEscapes() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    doc.execute(EditCommand.CreateArmy(45, 45, 0))
+    doc.markSaved()
+    val state = EditorState(doc)
+    show(state)
+    compose.onNodeWithContentDescription("Object palette").performClick()
+    compose.onNodeWithContentDescription("Place Castle · 2").performClick()
+    val map = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    val view = state.camera.view.value
+    fun cell(y: Int, x: Int) =
+      Offset(view.x + (x + .5f) * view.cellSize, view.y + (y + .5f) * view.cellSize)
+    val revision = doc.revision
+    map.performTouchInput { click(cell(44, 44)) }
+    compose.runOnIdle {
+      assertEquals(revision, doc.revision)
+      assertFalse(doc.dirty)
+      assertTrue(state.notice.contains("occupied"), state.notice)
+    }
+    map.performTouchInput { click(cell(35, 35)) }
+    map.performTouchInput { click(cell(36, 52)) }
+    compose.runOnIdle {
+      assertEquals(2, state.snapshot.entities.count { it.id.kind == RecordKind.BUILDING })
+      assertEquals(revision + 2, doc.revision)
+      assertEquals(PlacementStamp(0, false, 2), state.stamp)
+    }
+    map.performKeyInput { pressKey(Key.Escape) }
+    compose.runOnIdle { assertEquals(null, state.stamp) }
+    map.performTouchInput { click(cell(36, 36)) }
+    compose.runOnIdle { assertEquals(RecordId(RecordKind.BUILDING, 0), state.selection) }
+    map.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.D) } }
+    compose.onNodeWithText("Clone Building #0").assertExists()
+    compose.onNodeWithText("Cancel").performClick()
+    compose.runOnIdle { assertEquals(revision + 2, doc.revision) }
+  }
+
+  @Test
+  fun groupDragRespectsCornerOffsetRejectsCollisionAndAppliesOneUndo() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    doc.execute(EditCommand.ConfigurePlayer(1, true, false))
+    val castle = doc.execute(EditCommand.CreateBuilding(39, 39, 0))!!
+    val army = doc.execute(EditCommand.CreateArmy(44, 44, 0))!!
+    doc.execute(EditCommand.CreateArmy(54, 54, 1))
+    doc.markSaved()
+    val original = doc.datBytes()
+    val facts = doc.facBytes()
+    val rev = doc.revision
+    val state = EditorState(doc)
+    show(state)
+    val map = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    // Opening the group inspector can change canvas bounds, so resolve each gesture against the
+    // live camera.
+    fun cell(index: Int) =
+      state.camera.view.value.let { view ->
+        Offset(view.x + (index + .5f) * view.cellSize, view.y + (index + .5f) * view.cellSize)
+      }
+    compose.onNodeWithContentDescription("Select rectangle").performClick()
+    map.performTouchInput {
+      down(cell(46))
+      moveTo(cell(40))
+      up()
+    }
+    compose.runOnIdle {
+      assertEquals(setOf(castle, army), state.selectedIds)
+      assertEquals(7, state.region?.columns)
+    }
+    map.performTouchInput {
+      down(cell(40))
+      moveTo(cell(50))
+      up()
+    }
+    compose.runOnIdle {
+      assertEquals(rev, doc.revision)
+      assertContentEquals(original, doc.datBytes())
+      assertTrue(state.notice.contains("occupied"), state.notice)
+    }
+    map.performTouchInput {
+      down(cell(40))
+      moveTo(cell(60))
+    }
+    compose.runOnIdle { assertEquals(rev, doc.revision) }
+    map.performTouchInput { up() }
+    compose.runOnIdle {
+      assertEquals(rev + 1, doc.revision)
+      assertEquals(59, state.snapshot.entities.single { it.id == castle }.row)
+      assertEquals(64, state.snapshot.entities.single { it.id == army }.column)
+      assertEquals(setOf(castle, army), state.selectedIds)
+      state.undo()
+      assertContentEquals(original, doc.datBytes())
+      assertContentEquals(facts, doc.facBytes())
+    }
+    compose.onNodeWithText("Morale").performTextReplacement("16")
+    compose.onNodeWithText("Apply to selection").performScrollTo().performClick()
+    compose.runOnIdle {
+      assertEquals(16, state.snapshot.entities.single { it.id == army }.units.single().morale)
+      state.undo()
+      assertContentEquals(original, doc.datBytes())
+    }
+    compose
+      .onNodeWithContentDescription("Delete selected formations")
+      .performScrollTo()
+      .performClick()
+    compose.onNodeWithText("Delete group").performClick()
+    compose.runOnIdle {
+      assertEquals(1, state.snapshot.entities.size)
+      state.undo()
+      assertContentEquals(original, doc.datBytes())
+      assertContentEquals(facts, doc.facBytes())
+    }
   }
 
   @Test

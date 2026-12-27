@@ -22,6 +22,10 @@ import com.lis.clash.editor.*
 
 @Composable
 internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, RecordId) -> Unit) {
+  if (state.page == WorkspacePage.MAP && state.selectedIds.size > 1) {
+    GroupInspector(state, modifier)
+    return
+  }
   val id = state.selection
   val exists = id?.let { physicalSelectionExists(it, state.snapshot) } ?: false
   val properties =
@@ -29,6 +33,15 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
       if (id != null && exists) state.document.properties(id) else emptyList()
     }
   val entity = state.snapshot.entities.find { it.id == id }
+  val parent =
+    if (id?.unitSlot != null)
+      state.snapshot.entities.find {
+        it.id.slot == id.slot &&
+          it.id.kind ==
+            if (id.kind == RecordKind.ARMY_UNIT) RecordKind.ARMY else RecordKind.BUILDING
+      }
+    else null
+  val selectedUnit = parent?.units?.find { it.id == id }
   var advanced by remember(id) { mutableStateOf(false) }
   var more by remember(id) { mutableStateOf(false) }
   Column(
@@ -101,6 +114,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
           style = MaterialTheme.typography.titleLarge,
           fontWeight = FontWeight.SemiBold,
         )
+        if (selectedUnit != null && parent != null) UnitOverview(parent.owner, selectedUnit)
         if (entity != null) {
           Row(
             Modifier.fillMaxWidth().padding(bottom = 18.dp),
@@ -455,11 +469,20 @@ private fun UnitRoster(
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              "${unit.health}% health  ·  ${unit.actionPoints} AP  ·  ${unit.morale} morale",
+              if (unit.type in 31..32) "Quantity ${unit.health}"
+              else "${unit.health}% HP  ·  ${unit.actionPoints} AP  ·  ${unit.morale} morale",
               Modifier.padding(top = 4.dp),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (unit.type !in 31..32) {
+              HealthBar(unit)
+              Text(
+                "Fatigue ${unit.fatigue}  ·  Status ${unit.statusLevel}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
           }
           StudioIconButton(
             "Remove unit ${unit.id.unitSlot}",
@@ -486,7 +509,15 @@ internal fun PropertyEditor(state: EditorState, id: RecordId, property: Property
       inputFocus.requestFocus()
     }
   }
-  val label = propertyLabel(property.name)
+  val label =
+    if (
+      property.name == "currentHealthPercent" &&
+        state.snapshot.entities.any { entity ->
+          entity.units.any { it.id == id && it.type in 31..32 }
+        }
+    )
+      "Quantity"
+    else propertyLabel(property.name)
   fun apply() {
     state.execute(EditCommand.SetProperty(id, property.name, draft), "$label updated")
     error = state.error

@@ -70,7 +70,62 @@ class EditorState(initial: SaveDocument? = null) {
   val snapshot: DocumentSnapshot
     get() = checkNotNull(currentSnapshot) { "No document is open" }
 
-  var selection by mutableStateOf<RecordId?>(null)
+  private var primary by mutableStateOf<RecordId?>(null)
+  private var group by mutableStateOf(emptySet<RecordId>())
+  internal var region by mutableStateOf<MapRegion?>(null)
+    private set
+
+  internal var marquee by mutableStateOf(false)
+    private set
+
+  internal var stamp by mutableStateOf<PlacementStamp?>(null)
+    private set
+
+  internal var gesture by mutableStateOf(0)
+    private set
+
+  internal var placementPlayer by mutableStateOf<Int?>(null)
+  internal var paletteObjects by mutableStateOf(false)
+  internal val selectedIds: Set<RecordId>
+    get() =
+      if (group.isEmpty())
+        setOfNotNull(
+          primary?.takeIf { it.kind == RecordKind.ARMY || it.kind == RecordKind.BUILDING },
+        )
+      else group
+
+  var selection: RecordId?
+    get() = primary
+    set(value) {
+      primary = value
+      group = emptySet()
+      region = null
+    }
+
+  internal fun selectGroup(ids: Set<RecordId>, area: MapRegion? = null, open: Boolean = true) {
+    group = ids
+    primary = ids.firstOrNull() ?: area?.let { RecordId(RecordKind.TILE, it.first) }
+    region = area
+    if (open && primary != null) openPanel(MapPanel.INSPECTOR)
+  }
+
+  internal fun startMarquee() {
+    tool = MapTool.SELECT
+    marquee = true
+    notice = "Drag a rectangle to select tiles and formations"
+  }
+
+  internal fun startStamp(next: PlacementStamp) {
+    tool = MapTool.SELECT
+    placementPlayer = next.owner
+    paletteObjects = true
+    stamp = next
+    ownerFilter = ownerFilter?.takeIf { it == next.owner }
+    if (next.army) showArmies = true else showBuildings = true
+    openPanel(MapPanel.TOOLS)
+    notice = "Place ${next.name} · Click to place, Esc to finish"
+  }
+
   var page by mutableStateOf(WorkspacePage.MAP)
   var query by mutableStateOf("")
   var ownerFilter by mutableStateOf<Int?>(null)
@@ -83,7 +138,13 @@ class EditorState(initial: SaveDocument? = null) {
     get() = chosenTool
     set(value) {
       chosenTool = value
-      if (value != MapTool.SELECT) openPanel(MapPanel.TOOLS)
+      gesture++
+      stamp = null
+      marquee = false
+      if (value != MapTool.SELECT) {
+        paletteObjects = false
+        openPanel(MapPanel.TOOLS)
+      }
     }
 
   internal fun openPanel(panel: MapPanel) {
@@ -152,6 +213,8 @@ class EditorState(initial: SaveDocument? = null) {
     projectPath = project
     selection = null
     camera = MapCamera()
+    placementPlayer = null
+    paletteObjects = false
     request = null
     tool = MapTool.SELECT
     brushMode = BrushMode.DRAW
@@ -192,6 +255,18 @@ class EditorState(initial: SaveDocument? = null) {
       refresh(message)
     } catch (failure: Exception) {
       error = failure.message ?: failure.javaClass.simpleName
+    }
+  }
+
+  internal fun executeGroup(commands: List<EditCommand>, message: String): Boolean {
+    if (busy || !hasDocument || commands.isEmpty()) return false
+    return try {
+      document.executeAll(commands, message)
+      refresh(message)
+      true
+    } catch (failure: Exception) {
+      error = failure.message ?: failure.javaClass.simpleName
+      false
     }
   }
 

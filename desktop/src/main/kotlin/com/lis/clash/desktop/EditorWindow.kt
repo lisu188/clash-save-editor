@@ -150,7 +150,10 @@ fun EditorWindow(
           TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text("Cancel") }
         },
       )
-    state.request?.let { action -> EditActionDialog(state, action) { state.request = null } }
+    state.request?.let { action ->
+      if (action.kind == "deleteGroup") GroupDeletion(state) { state.request = null }
+      else EditActionDialog(state, action) { state.request = null }
+    }
   }
 }
 

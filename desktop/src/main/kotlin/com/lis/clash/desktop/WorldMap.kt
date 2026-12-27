@@ -2,6 +2,7 @@ package com.lis.clash.desktop
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -13,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
@@ -188,29 +191,51 @@ fun WorldMap(state: EditorState) {
     }
   }
   val paintAction by rememberUpdatedState<(List<Int>) -> Unit>({ paint(it) })
+  val canvasFocus = remember { FocusRequester() }
+  val intent = remember { MapPointerIntent() }
+  val visible =
+    remember(snapshot, state.ownerFilter, state.showArmies, state.showBuildings) {
+      state.visibleFormations()
+    }
+  val input = remember(grid, state.busy, state.gesture, visible) { Any() }
+  val stamp = state.stamp
+  val selectedIds = state.selectedIds
+  val selectedOnMap = visible.filter { it.id in selectedIds }
+  var drag by remember(input) { mutableStateOf<FormationDrag?>(null) }
+  var draggingArea by remember(input) { mutableStateOf<MapRegion?>(null) }
+  var target by remember(input) { mutableStateOf<Int?>(null) }
+  val placementSlot = if (drag != null) target else hovered
+  val problem =
+    remember(input, placementSlot, drag, stamp) {
+      when {
+        state.busy -> null
+        drag != null ->
+          if (placementSlot == null) "Outside the map"
+          else document.placementProblem(drag!!.at(placementSlot))
+        stamp != null && placementSlot != null ->
+          document.creationProblem(stamp.command(placementSlot))
+        else -> null
+      }
+    }
+  fun hit(slot: Int) = visible.lastOrNull { MapRegion(slot, slot).intersects(it) }
   val selectionAction by
     rememberUpdatedState<(Int) -> Unit>({ slot ->
-      if (state.busy) {
-        // A document operation owns its snapshot until it finishes.
-      } else if (state.tool != MapTool.SELECT) {
-        state.selection = RecordId(RecordKind.TILE, slot)
-        paintAction(grid.cells(slot).toList())
-      } else {
-        val entity =
-          if (state.showEntities)
-            snapshot.entities.lastOrNull { entity ->
-              val footprint =
-                if (entity.id.kind == RecordKind.BUILDING && entity.type in 1..2) 2 else 1
-              (if (entity.id.kind == RecordKind.ARMY) state.showArmies else state.showBuildings) &&
-                (state.ownerFilter == null || entity.owner == state.ownerFilter) &&
-                slot / 100 in entity.row until entity.row + footprint &&
-                slot % 100 in entity.column until entity.column + footprint
-            }
-          else null
-        state.select(entity?.id ?: RecordId(RecordKind.TILE, slot))
+      when {
+        state.busy || intent.pan || intent.cancel -> Unit
+        stamp != null -> state.place(stamp, slot)
+        painting -> {
+          state.selection = RecordId(RecordKind.TILE, slot)
+          paintAction(grid.cells(slot).toList())
+        }
+        else -> {
+          val id = hit(slot)?.id
+          if (intent.add && id != null) {
+            val ids = state.groupOnMap().map { it.id }.toSet()
+            state.selectGroup(if (intent.toggle && id in ids) ids - id else ids + id)
+          } else state.select(id ?: RecordId(RecordKind.TILE, slot))
+        }
       }
     })
-
   Column(Modifier.fillMaxSize()) {
     Box(
       Modifier.weight(1f)
@@ -227,6 +252,20 @@ fun WorldMap(state: EditorState) {
       ) {
         Canvas(
           Modifier.fillMaxSize()
+            .focusRequester(canvasFocus)
+            .onKeyEvent { state.mapKey(it) }
+            .focusable()
+            .onPointerEvent(PointerEventType.Press, pass = PointerEventPass.Initial) { event ->
+              canvasFocus.requestFocus()
+              intent.cancel = event.buttons.isSecondaryPressed
+              intent.pan = event.buttons.isTertiaryPressed || event.keyboardModifiers.isAltPressed
+              intent.toggle = event.keyboardModifiers.isCtrlPressed
+              intent.add = intent.toggle || event.keyboardModifiers.isShiftPressed
+              if (intent.cancel) {
+                state.cancelMapTool()
+                event.changes.forEach { it.consume() }
+              }
+            }
             .semantics {
               contentDescription =
                 "World map, $columns columns and $rows rows. Click to select a tile or entity; drag to pan; scroll to zoom."
@@ -265,16 +304,26 @@ fun WorldMap(state: EditorState) {
                   )
               }
             }
-            .pointerInput(grid, state.busy) {
+            .pointerInput(input) {
               detectTapGestures { position ->
                 currentViewport.tileAt(position.x, position.y, rows, columns)?.let {
                   selectionAction(it)
                 }
               }
             }
-            .pointerInput(grid, state.busy) {
+            .pointerInput(input) {
               if (state.busy) return@pointerInput
               var anchor: Int? = null
+              fun slotAt(point: Offset): Int? =
+                if (point.x >= 0f && point.y >= 0f && point.x < size.width && point.y < size.height)
+                  currentViewport.tileAt(point.x, point.y, rows, columns)
+                else null
+              fun clearGesture() {
+                drag = null
+                draggingArea = null
+                target = null
+                strokeSlots = emptySet()
+              }
               fun extend(start: Offset, end: Offset) {
                 val segment = currentViewport.tilesAlong(start, end, rows, columns)
                 if (grid.mode == BrushMode.DRAW) {
@@ -290,23 +339,59 @@ fun WorldMap(state: EditorState) {
                 orientationLock = null,
                 onDragStart = { down, trigger, _ ->
                   anchor = null
-                  if (painting) extend(down.position, trigger.position)
-                },
-                onDragCancel = { strokeSlots = emptySet() },
-                onDragEnd = { release ->
-                  if (painting) {
-                    extend(release.previousPosition, release.position)
-                    paintAction(strokeSlots.toList())
+                  val first = slotAt(down.position)
+                  if (!intent.pan && !intent.cancel) {
+                    when {
+                      painting -> extend(down.position, trigger.position)
+                      first == null || stamp != null -> Unit
+                      state.marquee || intent.add ->
+                        draggingArea = MapRegion(first, slotAt(trigger.position) ?: first)
+                      else ->
+                        hit(first)?.let { picked ->
+                          val group = state.groupOnMap()
+                          drag =
+                            FormationDrag(first, if (picked in group) group else listOf(picked))
+                          target = slotAt(trigger.position)
+                        }
+                    }
                   }
-                  strokeSlots = emptySet()
+                },
+                onDragCancel = { clearGesture() },
+                onDragEnd = { release ->
+                  val end = slotAt(release.position)
+                  val moving = drag
+                  val marquee = draggingArea
+                  when {
+                    intent.pan || intent.cancel || state.busy -> Unit
+                    moving != null -> state.drop(moving, end)
+                    marquee != null && end != null -> {
+                      val area = marquee.copy(last = end)
+                      val previous =
+                        if (intent.add) state.groupOnMap().map { it.id }.toSet() else emptySet()
+                      val ids = previous + visible.filter(area::intersects).map { it.id }
+                      state.selectGroup(ids, area)
+                      state.tool = MapTool.SELECT
+                      state.notice =
+                        "${area.columns} × ${area.rows} tiles · ${ids.size} formations selected"
+                    }
+                    painting -> {
+                      extend(release.previousPosition, release.position)
+                      paintAction(strokeSlots.toList())
+                    }
+                  }
+                  clearGesture()
                 },
                 onDrag = { change, delta ->
                   change.consume()
-                  if (painting) {
-                    extend(change.previousPosition, change.position)
-                  } else {
-                    autoFit = false
-                    viewport = currentViewport.pan(delta.x, delta.y)
+                  val point = slotAt(change.position)
+                  when {
+                    intent.cancel -> Unit
+                    intent.pan -> camera.move(camera.view.value.pan(delta.x, delta.y))
+                    drag != null -> target = point
+                    draggingArea != null ->
+                      if (point != null) draggingArea = draggingArea?.copy(last = point)
+                    painting -> extend(change.previousPosition, change.position)
+                    else -> camera.move(camera.view.value.pan(delta.x, delta.y))
                   }
                 },
               )
@@ -489,18 +574,54 @@ fun WorldMap(state: EditorState) {
                   drawPath(path, Color(0xFF182A2D), style = Stroke(1.5f))
                 }
               }
-          selectedSlot?.let { slot ->
-            val extent =
-              cell *
-                if (selectedEntity?.id?.kind == RecordKind.BUILDING && selectedEntity.type in 1..2)
-                  2
-                else 1
-            drawRect(
-              Color(0xFFFFDB87),
-              Offset(ox + slot % 100 * cell - 2, oy + slot / 100 * cell - 2),
-              Size(extent + 4, extent + 4),
-              style = Stroke(2.5f),
-            )
+          fun frame(
+            row: Int,
+            column: Int,
+            width: Int,
+            height: Int,
+            color: Color,
+            fill: Boolean = false,
+          ) {
+            val pos = Offset(ox + column * cell, oy + row * cell)
+            val extent = Size(width * cell, height * cell)
+            if (fill) drawRect(color.copy(alpha = .24f), pos, extent)
+            drawRect(Color.Black.copy(alpha = .6f), pos, extent, style = Stroke(4f))
+            drawRect(color, pos, extent, style = Stroke(2.4f))
+          }
+          (draggingArea ?: state.region)?.let { area ->
+            frame(area.top, area.left, area.columns, area.rows, Color(0xFF8FDEFF), true)
+          }
+          val selectedColor = Color(0xFFFFDB87)
+          if (selected?.kind == RecordKind.TILE && state.region == null)
+            selectedSlot?.let { frame(it / 100, it % 100, 1, 1, selectedColor) }
+          val outlined =
+            if (selectedOnMap.isNotEmpty()) selectedOnMap
+            else
+              listOfNotNull(selectedEntity?.takeIf { it in visible && selected?.unitSlot != null })
+          for (entity in outlined) frame(
+            entity.row,
+            entity.column,
+            entity.extent,
+            entity.extent,
+            selectedColor,
+          )
+          val placementColor = if (problem == null) Color(0xFF82FA98) else Color(0xFFFF6056)
+          if (!state.busy && placementSlot != null) {
+            drag?.let { moving ->
+              moving.at(placementSlot).forEachIndexed { i, move ->
+                val entity = moving.entities[i]
+                if (art != null && cell >= 16f)
+                  drawClashEntity(art, entity, ox + move.column * cell, oy + move.row * cell, cell)
+                frame(move.row, move.column, entity.extent, entity.extent, placementColor, true)
+              }
+            }
+            stamp?.let {
+              val row = placementSlot / 100
+              val col = placementSlot % 100
+              if (art != null && cell >= 16f)
+                drawStamp(art, it, ox + col * cell, oy + row * cell, cell)
+              frame(row, col, it.extent, it.extent, placementColor, true)
+            }
           }
           hovered?.let { slot ->
             val origin = Offset(ox + slot % 100 * cell, oy + slot / 100 * cell)
@@ -543,15 +664,24 @@ fun WorldMap(state: EditorState) {
         color = MaterialTheme.colorScheme.primary,
       )
       Text(
-        if (painting)
+        if (problem != null) problem
+        else if (drag != null)
+          "Move ${drag!!.entities.size} · ${target?.div(100)},${target?.rem(100)}"
+        else if (draggingArea != null) "${draggingArea!!.columns} × ${draggingArea!!.rows} tiles"
+        else if (stamp != null)
+          "Place ${stamp.name} · ${playerName(state,stamp.owner)} · Esc to finish"
+        else if (state.marquee) "Drag a rectangle to select · Esc to finish"
+        else if (painting)
           "${grid.mode.label}  ·  ${preview.size} tiles" +
             (hovered?.let { "  ·  ${it / 100},${it % 100}" } ?: "")
         else
           hovered?.let { "Row ${it / 100}  ·  Col ${it % 100}  ·  #$it" }
-            ?: "Drag to pan  ·  Scroll to zoom",
+            ?: "Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom",
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color =
+          if (problem != null) MaterialTheme.colorScheme.error
+          else MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )

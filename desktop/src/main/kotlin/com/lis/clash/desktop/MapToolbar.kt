@@ -79,9 +79,22 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
       Icons.Outlined.NearMe,
       "Select and pan",
       !state.busy,
-      state.tool == MapTool.SELECT,
+      state.tool == MapTool.SELECT && state.stamp == null && !state.marquee,
+    ) {
+      state.cancelMapTool()
+    }
+    MapIconButton(Icons.Outlined.SelectAll, "Select rectangle", !state.busy, state.marquee) {
+      state.startMarquee()
+    }
+    MapIconButton(
+      Icons.Outlined.Fort,
+      "Object palette",
+      !state.busy,
+      state.paletteObjects && state.mapPanel == MapPanel.TOOLS && state.inspectorOpen,
     ) {
       state.tool = MapTool.SELECT
+      state.paletteObjects = true
+      state.openPanel(MapPanel.TOOLS)
     }
     MenuButton("Paint", Icons.Outlined.Brush, !state.busy) { close ->
       MapTool.entries

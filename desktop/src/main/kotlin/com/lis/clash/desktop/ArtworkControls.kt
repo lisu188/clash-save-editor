@@ -225,25 +225,36 @@ internal fun DrawScope.drawClashEntity(
   top: Float,
   cell: Float,
 ): Boolean {
-  if (entity.id.kind == RecordKind.ARMY) {
-    val type = entity.units.firstOrNull()?.type ?: return false
-    val image = art.figure(entity.owner, type) ?: return false
+  val army = entity.id.kind == RecordKind.ARMY
+  val type = if (army) entity.units.firstOrNull()?.type ?: return false else entity.type
+  return drawStamp(art, PlacementStamp(entity.owner, army, type), left, top, cell)
+}
+
+internal fun DrawScope.drawStamp(
+  art: ClashArtwork,
+  stamp: PlacementStamp,
+  left: Float,
+  top: Float,
+  cell: Float,
+): Boolean {
+  if (stamp.army) {
+    val image = art.figure(stamp.owner, stamp.type) ?: return false
     sprite(image, left, top, cell)
   } else {
-    val width = if (entity.type == 0) 1 else 2
+    val width = stamp.extent
     for (row in 0 until width) for (col in 0 until width) if (
-      art.building(entity.owner, entity.type, row, col) == null
+      art.building(stamp.owner, stamp.type, row, col) == null
     )
       return false
     for (row in 0 until width) for (col in 0 until width) sprite(
-      checkNotNull(art.building(entity.owner, entity.type, row, col)),
+      checkNotNull(art.building(stamp.owner, stamp.type, row, col)),
       left + col * cell,
       top + row * cell,
       cell,
     )
   }
   if (cell >= 28f)
-    art.flags[entity.owner]?.let {
+    art.flags[stamp.owner]?.let {
       val flagSize = (cell * .26f).coerceIn(11f, 18f)
       sprite(it, left + cell - flagSize, top + 1f, flagSize)
     }
