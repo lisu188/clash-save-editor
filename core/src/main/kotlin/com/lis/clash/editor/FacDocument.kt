@@ -42,6 +42,35 @@ class FacDocument private constructor(private val text: String, val forms: List<
       if (present) "($kind $row $column)" else null,
     )
 
+  internal data class SiteEdit(val kind: String, val slot: Int, val present: Boolean)
+
+  /**
+   * Reconcile a stroke in one pass. Keep the first matching form, including its original spelling.
+   */
+  internal fun sites(edits: List<SiteEdit>): FacDocument {
+    if (edits.isEmpty()) return this
+    val desired = edits.associate { (kind, slot, present) ->
+      listOf(kind, (slot / 100).toString(), (slot % 100).toString()) to present
+    }
+    val retained = mutableSetOf<List<String>>()
+    val result = buildString {
+      var cursor = 0
+      for (form in forms) {
+        val present = desired[form.atoms] ?: continue
+        if (present && retained.add(form.atoms)) continue
+        append(text, cursor, form.start)
+        cursor = form.end
+      }
+      append(text, cursor, text.length)
+      for ((atoms, present) in desired) {
+        if (!present || atoms in retained) continue
+        if (isNotEmpty() && last() != '\n') append('\n')
+        append('(').append(atoms.joinToString(" ")).append(")\n")
+      }
+    }
+    return if (result == text) this else parse(result.toByteArray(Charsets.ISO_8859_1))
+  }
+
   fun removeBuilding(slot: Int): FacDocument =
     replace(
       { atoms ->

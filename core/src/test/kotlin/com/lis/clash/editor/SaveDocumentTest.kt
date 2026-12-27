@@ -209,6 +209,62 @@ class SaveDocumentTest {
   }
 
   @Test
+  fun fullMapOverlayAndTrapStrokesRemainAtomicAndMatchSingleSiteOutput() {
+    val doc = draft()
+    val before = doc.datBytes()
+    val rules = doc.facBytes()
+    val all = (0 until 10000).toList()
+    for ((command, kind) in
+      listOf(
+        EditCommand.PaintTiles(all, overlay = 728) to "swiatynia",
+        EditCommand.SetTraps(all, 1) to "pulapka",
+      )) {
+      doc.execute(command)
+      val expected = buildString {
+        append(rules!!.toString(Charsets.ISO_8859_1))
+        for (slot in all) append("($kind ${slot / 100} ${slot % 100})\n")
+      }
+      assertContentEquals(expected.toByteArray(), doc.facBytes())
+      assertTrue(doc.undo())
+      assertContentEquals(before, doc.datBytes())
+      assertContentEquals(rules, doc.facBytes())
+    }
+  }
+
+  @Test
+  fun repeatedTrapBrushPreservesBytesAndRepairsOnlyMismatchedFacts() {
+    val source = draft()
+    source.execute(EditCommand.SetTraps(listOf(102, 103), 1))
+    val original =
+      source
+        .facBytes()!!
+        .toString(Charsets.ISO_8859_1)
+        .replace("(pulapka 1 2)\n", "; keep this\r\n(pulapka    1 2) ; untouched\r\n")
+    val doc = SaveDocument.fromDat(source.datBytes(), original.toByteArray())
+    doc.execute(EditCommand.SetTrap(102, 1))
+    doc.execute(EditCommand.SetTraps(listOf(102, 102, 103), 1))
+    assertEquals(0L, doc.revision)
+    assertFalse(doc.canUndo)
+    assertContentEquals(original.toByteArray(), doc.facBytes())
+
+    val stale = original.replace("(pulapka 1 3)\n", "") + "(pulapka 8 9)\n(pulapka 8 9)\n"
+    val repair = SaveDocument.fromDat(source.datBytes(), stale.toByteArray())
+    repair.execute(EditCommand.SetTraps(listOf(102, 103, 809), 1))
+    val repaired = repair.facBytes()!!.toString(Charsets.ISO_8859_1)
+    assertContains(repaired, "; keep this\r\n(pulapka    1 2) ; untouched\r\n")
+    for (slot in listOf(102, 103, 809)) {
+      assertEquals(
+        1,
+        FacDocument.parse(repair.facBytes()!!).forms.count {
+          it.atoms == listOf("pulapka", "${slot/100}", "${slot%100}")
+        },
+      )
+    }
+    repair.undo()
+    assertContentEquals(stale.toByteArray(), repair.facBytes())
+  }
+
+  @Test
   fun repaintingUnchangedCellsPreservesQueuedOrdersAndTileData() {
     val source = draft()
     val army = source.execute(EditCommand.CreateArmy(1, 1, 0))!!

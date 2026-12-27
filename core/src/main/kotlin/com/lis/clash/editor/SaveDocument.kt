@@ -759,7 +759,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           }
         }
         is EditCommand.PaintTiles -> {
-          rules()
+          val originalRules = rules()
+          val sites = mutableListOf<FacDocument.SiteEdit>()
           command.terrain?.let {
             require(it in TileEditingPolicy.terrainIds) {
               "Terrain editing supports IDs ${TileEditingPolicy.terrainIds}; port creation is unavailable"
@@ -818,34 +819,17 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
                 Triple("skarb", oldTerrain in setOf(752, 755), terrain in setOf(752, 755)),
                 Triple("zamek_place", oldTerrain in setOf(707, 711), terrain in setOf(707, 711)),
               )) {
-              if (old != new) updateRules { it.site(kind, slot / 100, slot % 100, new) }
+              if (old != new) sites += FacDocument.SiteEdit(kind, slot, new)
             }
           }
+          if (sites.isNotEmpty()) fac = originalRules.sites(sites).toByteArray()
           if (changedSlots.isNotEmpty())
             for (army in 0 until 500) if (armyActive(dat, army))
               dat.fill(0, armyOffset(army) + 316, armyOffset(army) + 720)
           slots.firstOrNull()?.let { RecordId(RecordKind.TILE, it) }
         }
-        is EditCommand.SetTrap -> {
-          require(command.slot in 0 until 10000)
-          requireTrapOwners(command.ownerMask)
-          require(
-            command.slot / 100 < dat.int(F.MAP_WIDTH_FILE_OFFSET) &&
-              command.slot % 100 < dat.int(F.MAP_HEIGHT_FILE_OFFSET),
-          ) {
-            "Trap must be inside active map bounds"
-          }
-          if (command.ownerMask != 0)
-            require(dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * command.slot) == 65535) {
-              "A trap cannot overlap an entity"
-            }
-          if (command.ownerMask != 0) requireTrapGround(command.slot)
-          updateRules {
-            it.site("pulapka", command.slot / 100, command.slot % 100, command.ownerMask != 0)
-          }
-          dat[F.TRAP_MASK_RECORDS_FILE_OFFSET + command.slot] = command.ownerMask.toByte()
-          RecordId(RecordKind.TILE, command.slot)
-        }
+        is EditCommand.SetTrap ->
+          apply(EditCommand.SetTraps(listOf(command.slot), command.ownerMask))
         is EditCommand.SetTraps -> {
           require(command.slots.all { it in 0 until 10000 })
           requireTrapOwners(command.ownerMask)
@@ -864,12 +848,12 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
               "A trap cannot overlap an entity"
             }
           if (command.ownerMask != 0) command.slots.forEach(::requireTrapGround)
-          var rules = rules()
-          command.slots.distinct().forEach { slot ->
-            rules = rules.site("pulapka", slot / 100, slot % 100, command.ownerMask != 0)
-            dat[F.TRAP_MASK_RECORDS_FILE_OFFSET + slot] = command.ownerMask.toByte()
-          }
-          fac = rules.toByteArray()
+          val sites =
+            command.slots.distinct().map { slot ->
+              dat[F.TRAP_MASK_RECORDS_FILE_OFFSET + slot] = command.ownerMask.toByte()
+              FacDocument.SiteEdit("pulapka", slot, command.ownerMask != 0)
+            }
+          updateRules { it.sites(sites) }
           command.slots.firstOrNull()?.let { RecordId(RecordKind.TILE, it) }
         }
       }

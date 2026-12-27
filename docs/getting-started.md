@@ -53,7 +53,8 @@ Name interpretation defaults to Windows-1250. Choose the document encoding on
 the Scenario page; this undoable change does not transcode existing bytes.
 Unchanged strings retain their original bytes, while edited strings must fit
 the field and selected encoding. Undo/redo restores the full transaction,
-including occupancy and supported FAC facts.
+including occupancy and supported FAC facts. A map stroke updates site facts as a
+single undoable edit, preserving comments and correctly paired trap entries.
 
 The [workspace guide](studio-ui.md) covers the current File menu, recent files,
 Locate, player filters, property Apply/Cancel dialogs and diagnostics workflow.
