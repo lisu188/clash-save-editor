@@ -300,6 +300,7 @@ fun main(args: Array<String>) = application {
           event.isCtrlPressed &&
           !state.busy &&
           state.review == null &&
+          state.report == null &&
           state.request == null &&
           state.error == null
       ) {

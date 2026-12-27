@@ -122,6 +122,13 @@ The following shortcuts work with focus on the map.
 
 ## Save and inspect
 
+**Tools → Scenario balance** compares active players, their unit composition,
+buildings, stored money, population and cargo. Each row has its own bar scale.
+Choose a player heading to inspect it. **Tools → Save integrity** explains
+the file structure, shows companion fact counts and lists validation issues
+with links to affected records. Both views are read-only and can be copied
+as a combined text report.
+
 **Tools → Compare saves** opens a DAT with its matching FAC or an editor project
 as a read-only reference. Values run from that file to the current document.
 **Tools → Review pending changes** uses the opened file, new scenario or last

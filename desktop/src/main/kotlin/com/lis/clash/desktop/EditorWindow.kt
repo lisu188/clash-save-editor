@@ -150,6 +150,7 @@ fun EditorWindow(
           TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text("Cancel") }
         },
       )
+    state.report?.let { report -> ScenarioReportDialog(state, report) }
     state.review?.let { review -> ReviewDialog(state, review, actions) }
     state.request?.let { action ->
       if (action.kind == "deleteGroup") GroupDeletion(state) { state.request = null }
@@ -329,6 +330,23 @@ private fun AppToolbar(
         LayerMenuItem("Numbered rulers", state.showRulers) { state.showRulers = it }
       }
     MenuButton("Tools", enabled = !state.busy) { close ->
+      DropdownMenuItem(
+        text = { Text("Scenario balance") },
+        leadingIcon = { Icon(Icons.Outlined.BarChart, null) },
+        onClick = {
+          close()
+          state.openReport(false)
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Save integrity") },
+        leadingIcon = { Icon(Icons.Outlined.Verified, null) },
+        onClick = {
+          close()
+          state.openReport(true)
+        },
+      )
+      HorizontalDivider()
       DropdownMenuItem(
         text = { Text("Compare saves…") },
         leadingIcon = { Icon(Icons.Outlined.Compare, null) },

@@ -202,6 +202,30 @@ class WorkspaceLayoutTest(
   }
 
   @Test
+  fun scenarioReportComparesAllFivePlayersAndNavigatesWithoutEditing() =
+    runDesktopComposeUiTest(width = width, height = height) {
+      val doc = previewDocument()
+      val revision = doc.revision
+      val state = EditorState(doc).apply { darkMode = dark }
+      setContent { EditorWindow(state, EditorActions({}, {}, {}, {}, {}, {}), false, {}, {}, {}) }
+      onNodeWithText("Tools").performClick()
+      onNodeWithText("Scenario balance").performClick()
+      onNodeWithText("Field units").assertIsDisplayed()
+      onNodeWithText("Greenvale").assertIsDisplayed()
+      savePreview("balance", captureToImage())
+      onNodeWithText("Save integrity").performClick()
+      onNodeWithText("FILE STRUCTURE").performScrollTo().assertIsDisplayed()
+      savePreview("integrity", captureToImage())
+      onNodeWithText("Scenario balance").performClick()
+      onNodeWithText("Greenvale").performClick()
+      runOnIdle {
+        assertEquals(RecordId(RecordKind.PLAYER, 4), state.selection)
+        assertEquals(null, state.report)
+        assertEquals(revision, doc.revision)
+      }
+    }
+
+  @Test
   fun reviewProtectsExportAndLocatesAChangedRecord() =
     runDesktopComposeUiTest(width = width, height = height) {
       val doc = previewDocument()

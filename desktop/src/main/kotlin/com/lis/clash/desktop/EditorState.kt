@@ -68,6 +68,15 @@ class EditorState(initial: SaveDocument? = null) {
     private set
 
   internal var review by mutableStateOf<ComparisonReview?>(null)
+  internal var report by mutableStateOf<ScenarioReport?>(null)
+  internal var reportIntegrity by mutableStateOf(false)
+
+  internal fun openReport(integrity: Boolean) {
+    if (!busy && hasDocument) {
+      reportIntegrity = integrity
+      report = document.scenarioReport()
+    }
+  }
 
   internal fun exported(path: Path) {
     exportBaseline = document.detachedCopy()
@@ -213,6 +222,7 @@ class EditorState(initial: SaveDocument? = null) {
     if (currentSnapshot?.revision != nextSnapshot.revision) {
       exportIssues = null
       review = null
+      report = null
     }
     currentSnapshot = nextSnapshot
     if (message != null) notice = message
@@ -225,6 +235,7 @@ class EditorState(initial: SaveDocument? = null) {
     preparedSnapshot: DocumentSnapshot? = null,
   ) {
     currentDocument = value
+    report = null
     exportBaseline = value.detachedCopy()
     baselineLabel = source?.fileName?.toString() ?: "New scenario"
     review = null
