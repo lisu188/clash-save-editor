@@ -25,6 +25,8 @@ not an original-game capture.*
   project, or return to a recent file.
 - **Edit on the map:** pan, zoom, fit, toggle layers, place armies and buildings,
   and paint supported terrain, roads, sites, and traps.
+- **Use local Clash artwork** from an existing PNG/PCX export. See the
+  [graphics setup](docs/studio-ui.md#local-clash-artwork) for the directory layout.
 - **Find and inspect:** search and filter entity tables, keep selection when
   switching views, and use **Locate** to center a selected asset on the map.
 - **Make deliberate changes:** named player and unit choices, property dialogs

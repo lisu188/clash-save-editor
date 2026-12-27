@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,8 +43,9 @@ internal fun StartupScreen(
   dark: Boolean,
   toggleTheme: () -> Unit,
 ) {
-  Column(Modifier.fillMaxSize()) {
-    WelcomeHeader(dark, toggleTheme)
+  val art = LocalArtwork.current
+  Column(Modifier.fillMaxSize().artTexture(art, wood = dark, opacity = if (dark) .18f else .34f)) {
+    WelcomeHeader(state, actions, dark, toggleTheme)
     Box(Modifier.fillMaxWidth().height(2.dp)) {
       if (state.busy) LinearProgressIndicator(Modifier.fillMaxSize())
     }
@@ -109,19 +109,17 @@ internal fun StartupScreen(
 }
 
 @Composable
-private fun WelcomeHeader(dark: Boolean, toggleTheme: () -> Unit) {
+private fun WelcomeHeader(
+  state: EditorState,
+  actions: EditorActions,
+  dark: Boolean,
+  toggleTheme: () -> Unit,
+) {
   Row(
     Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 16.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(8.dp)) {
-      Icon(
-        Icons.Outlined.Map,
-        null,
-        Modifier.padding(9.dp).size(23.dp),
-        tint = MaterialTheme.colorScheme.onPrimary,
-      )
-    }
+    EditorEmblem()
     Column(Modifier.padding(start = 12.dp)) {
       Text(
         "UNOFFICIAL CLASH SAVE EDITOR",
@@ -135,6 +133,7 @@ private fun WelcomeHeader(dark: Boolean, toggleTheme: () -> Unit) {
       )
     }
     Spacer(Modifier.weight(1f))
+    ArtworkButton(state, actions)
     IconButton(toggleTheme) {
       Icon(
         if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
@@ -164,7 +163,16 @@ private fun WelcomeIntroduction(modifier: Modifier, compact: Boolean) {
     )
     if (!compact) {
       Spacer(Modifier.height(24.dp))
-      CartographyIllustration(Modifier.fillMaxWidth().height(172.dp))
+      val art = LocalArtwork.current
+      val title = art?.title ?: art?.backdrop
+      if (title != null) {
+        androidx.compose.foundation.Image(
+          title,
+          null,
+          Modifier.fillMaxWidth().heightIn(max = 310.dp).aspectRatio(4f / 3f).mapFrame(art),
+          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+      } else CartographyIllustration(Modifier.fillMaxWidth().height(172.dp))
     }
   }
 }

@@ -16,8 +16,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-internal val NavigationInk = Color(0xFF172B30)
-internal val NavigationMuted = Color(0xFF9AB4B5)
+internal val NavigationInk: Color
+  @Composable get() = if (LocalArtwork.current == null) Color(0xFF172B30) else Color(0xFF21130B)
+internal val NavigationMuted: Color
+  @Composable get() = if (LocalArtwork.current == null) Color(0xFF9AB4B5) else Color(0xFFDFC098)
+internal val NavigationActive: Color
+  @Composable get() = if (LocalArtwork.current == null) Color(0xFFAFE4D0) else Color(0xFFFFDA7B)
 
 internal fun WorkspacePage.icon(): ImageVector =
   when (this) {

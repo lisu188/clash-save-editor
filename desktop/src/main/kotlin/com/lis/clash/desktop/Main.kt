@@ -13,6 +13,7 @@ import com.lis.clash.editor.SaveSlotIO
 import java.awt.Robot
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.prefs.Preferences
 import javax.imageio.ImageIO
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
@@ -30,6 +31,8 @@ data class EditorActions(
   val export: () -> Unit,
   val close: () -> Unit,
   val recover: () -> Unit = {},
+  val loadArtwork: (Path?, Int) -> Unit = { _, _ -> },
+  val toggleArtwork: () -> Unit = {},
 )
 
 fun main(args: Array<String>) = application {
@@ -102,8 +105,39 @@ fun main(args: Array<String>) = application {
       if (completed) after?.invoke()
     }
   }
+  val preferences = remember { Preferences.userNodeForPackage(EditorState::class.java) }
+  suspend fun loadArtwork(directory: Path?, set: Int, rememberChoice: Boolean) {
+    if (state.loadingArtwork) return
+    state.loadingArtwork = true
+    try {
+      val loaded =
+        withContext(Dispatchers.IO) {
+          val folder = directory ?: chooseArtworkDirectory() ?: return@withContext null
+          ClashArtwork.load(folder, set)
+        } ?: return
+      state.artwork = loaded
+      state.artworkVisible = true
+      if (rememberChoice) {
+        preferences.put("artworkDirectory", loaded.directory.toString())
+        preferences.putInt("artworkSet", set)
+        preferences.putBoolean("artworkVisible", true)
+      }
+    } catch (failure: Exception) {
+      if (rememberChoice) state.error = failure.message ?: "Unable to load game artwork"
+      else state.notice = "Local artwork unavailable · Using standard graphics"
+    } finally {
+      state.loadingArtwork = false
+    }
+  }
   val actions =
     EditorActions(
+      loadArtwork = { directory, set ->
+        scope.launch { loadArtwork(directory, set, true) }
+      },
+      toggleArtwork = {
+        state.artworkVisible = !state.artworkVisible
+        preferences.putBoolean("artworkVisible", state.artworkVisible)
+      },
       newDocument = {
         if (!state.busy) requestGuarded { state.install(SaveDocument.newScenario()) }
       },
@@ -239,6 +273,18 @@ fun main(args: Array<String>) = application {
   ) {
     LaunchedEffect(Unit) {
       window.minimumSize = java.awt.Dimension(980, 700)
+      val artPath = args.option("--clash-art") ?: System.getenv("CLASH_ART_DIR")
+      if (
+        "--no-clash-art" !in args &&
+          (artPath != null || preferences.getBoolean("artworkVisible", true))
+      ) {
+        val root = artPath ?: preferences.get("artworkDirectory", null) ?: "C:/Clash"
+        val folder = runCatching { Path.of(root) }.getOrNull()
+        if (folder != null && withContext(Dispatchers.IO) { ClashArtwork.locate(folder) != null }) {
+          loadArtwork(folder, preferences.getInt("artworkSet", 1).coerceIn(1, 3), false)
+        } else if (artPath != null)
+          state.notice = "Local artwork unavailable · Using standard graphics"
+      }
       val smokePath = args.option("--smoke")
       if (smokePath != null) {
         state.busy = true
@@ -298,6 +344,20 @@ private fun suggestedName(name: String, extension: String) =
   name.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().ifBlank { "scenario" } + "." + extension
 
 internal data class FileChoice(val path: Path, val approvedReplacements: Set<Path> = emptySet())
+
+private fun chooseArtworkDirectory(): Path? {
+  var selected: Path? = null
+  SwingUtilities.invokeAndWait {
+    val dialog =
+      JFileChooser().apply {
+        dialogTitle = "Choose Clash or its extracted artwork directory"
+        fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+      }
+    if (dialog.showOpenDialog(null) == JFileChooser.APPROVE_OPTION)
+      selected = dialog.selectedFile.toPath()
+  }
+  return selected
+}
 
 private fun chooseFile(
   save: Boolean,

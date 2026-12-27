@@ -103,6 +103,61 @@ class WorkspaceLayoutTest(
     }
 
   @Test
+  fun optionalLocalArtworkRendersAtBothMapScales() {
+    org.junit.Assume.assumeTrue(
+      "Requires a local Clash artwork export",
+      System.getProperty("clash.art.dir") != null,
+    )
+    val directory = Path.of(System.getProperty("clash.art.dir"))
+    runDesktopComposeUiTest(width = width, height = height) {
+      val state =
+        EditorState().apply {
+          darkMode = dark
+          artwork = ClashArtwork.load(directory)
+        }
+      val actions =
+        EditorActions(
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          toggleArtwork = { state.artworkVisible = !state.artworkVisible },
+        )
+      setContent { EditorWindow(state, actions, false, {}, {}, {}) }
+      assertActionVisible(onNodeWithText("Open existing save"))
+      savePreview("clash-welcome", captureToImage())
+      val doc = SaveDocument.newScenario("The River Gate")
+      doc.execute(EditCommand.ConfigurePlayer(0, true, true, name = "North"))
+      doc.execute(EditCommand.ConfigurePlayer(1, true, true, name = "South"))
+      val army = doc.execute(EditCommand.CreateArmy(21, 22, 0, 1))!!
+      doc.execute(EditCommand.AddUnit(army, 9))
+      doc.execute(EditCommand.AddUnit(army, 5))
+      doc.execute(EditCommand.CreateBuilding(18, 19, 0, 2, "Ironhold"))
+      doc.execute(EditCommand.CreateBuilding(21, 25, 1, 1, "Outpost"))
+      doc.execute(EditCommand.CreateArmy(20, 25, 1, 7))
+      doc.execute(EditCommand.PaintTiles((0..99).map { 2000 + it }, road = 867))
+      doc.execute(EditCommand.PaintTiles((21..40).map { it * 100 + 23 }, road = 866))
+      doc.execute(EditCommand.PaintTiles(listOf(2023), road = 869))
+      doc.execute(EditCommand.PaintTiles(listOf(2320), overlay = 728))
+      doc.execute(EditCommand.PaintTiles(listOf(2224), terrain = 752))
+      runOnIdle {
+        state.install(doc)
+        state.select(army)
+      }
+      onNodeWithText("100%").assertExists()
+      savePreview("clash-map", captureToImage())
+      onNodeWithContentDescription("Fit map to window").performClick()
+      savePreview("clash-overview", captureToImage())
+      onNodeWithContentDescription("Game artwork").performClick()
+      onNodeWithText("Use Clash artwork").performClick()
+      onNodeWithContentDescription("Original tile size").assertDoesNotExist()
+      runOnIdle { assertFalse(state.artworkVisible) }
+    }
+  }
+
+  @Test
   fun explicitInspectorToggleWorksWithoutASelection() =
     runDesktopComposeUiTest(width = width, height = height) {
       val state = EditorState(SaveDocument.newScenario()).apply { darkMode = dark }

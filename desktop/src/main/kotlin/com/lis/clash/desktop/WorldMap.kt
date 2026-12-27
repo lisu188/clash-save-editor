@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -70,6 +71,7 @@ fun terrainColor(id: Int): Color =
 @Composable
 fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
   val snapshot = state.snapshot
+  val art = LocalArtwork.current
   var viewport by remember { mutableStateOf(MapViewport()) }
   var canvasSize by remember { mutableStateOf(IntSize.Zero) }
   var hovered by remember { mutableStateOf<Int?>(null) }
@@ -106,6 +108,22 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
   val selectedSlot =
     if (selected?.kind == RecordKind.TILE) selected.slot
     else selectedEntity?.let { it.row * 100 + it.column }
+  var nativeViewInitialized by remember(state.document, art != null) { mutableStateOf(false) }
+  fun nativeView() {
+    val first = snapshot.entities.firstOrNull()
+    val anchor = selectedSlot ?: first?.let { it.row * 100 + it.column }
+    val column = anchor?.let { it % 100 + .5f } ?: columns / 2f
+    val row = anchor?.let { it / 100 + .5f } ?: rows / 2f
+    autoFit = false
+    viewport =
+      MapViewport(64f, canvasSize.width / 2f - column * 64, canvasSize.height / 2f - row * 64)
+  }
+  LaunchedEffect(state.document, art != null, canvasSize) {
+    if (art != null && !nativeViewInitialized && canvasSize.width > 0 && canvasSize.height > 0) {
+      nativeViewInitialized = true
+      if (autoFit && state.mapFocusSequence == 0) nativeView()
+    }
+  }
   var focusedSequence by remember(state.document) { mutableStateOf(0) }
   LaunchedEffect(state.mapFocusSequence, canvasSize) {
     if (state.mapFocusSequence > focusedSequence && canvasSize.width > 0 && canvasSize.height > 0) {
@@ -373,7 +391,13 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
             contentPadding = PaddingValues(horizontal = 8.dp),
             modifier = Modifier.fillMaxWidth(),
           ) {
-            if (brush != null)
+            val previewImage =
+              if (state.tool != MapTool.TRAP && painting)
+                art?.tiles?.get(state.paintValue.toIntOrNull())
+              else null
+            if (previewImage != null)
+              androidx.compose.foundation.Image(previewImage, null, Modifier.size(24.dp))
+            else if (brush != null)
               Box(Modifier.size(14.dp).clip(RoundedCornerShape(3.dp)).background(brush.color))
             else Icon(Icons.Outlined.Palette, null, Modifier.size(17.dp))
             Text(
@@ -411,7 +435,14 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
                   }
                 },
                 leadingIcon = {
-                  Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(preset.color))
+                  val image =
+                    if (preset.tool != MapTool.TRAP) art?.tiles?.get(preset.value.toInt()) else null
+                  if (image != null)
+                    androidx.compose.foundation.Image(image, null, Modifier.size(32.dp))
+                  else
+                    Box(
+                      Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(preset.color),
+                    )
                 },
                 trailingIcon = {
                   if (preset == brush) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
@@ -488,8 +519,10 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
     Box(
       Modifier.weight(1f)
         .fillMaxWidth()
-        .clip(RoundedCornerShape(12.dp))
-        .background(Color(0xFF243333)),
+        .clip(RoundedCornerShape(if (art != null) 2.dp else 12.dp))
+        .background(if (art == null) Color(0xFF243333) else Color(0xFF160F08))
+        .mapFrame(art)
+        .clipToBounds(),
     ) {
       Canvas(
         Modifier.fillMaxSize()
@@ -587,12 +620,15 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
           val top = oy + tile.row * cell
           if (left + cell < 0 || top + cell < 0 || left > size.width || top > size.height)
             return@forEach
-          drawRect(
-            if (state.showTerrain) terrainColor(tile.terrain) else Color(0xFF2B393B),
-            Offset(left, top),
-            Size(cell + .4f, cell + .4f),
-          )
-          if (state.showTerrain && cell >= 8f) {
+          val ground = if (state.showTerrain) art?.tiles?.get(tile.terrain) else null
+          if (ground != null) sprite(ground, left, top, cell)
+          else
+            drawRect(
+              if (state.showTerrain) terrainColor(tile.terrain) else Color(0xFF2B393B),
+              Offset(left, top),
+              Size(cell + .4f, cell + .4f),
+            )
+          if (ground == null && state.showTerrain && cell >= 8f) {
             val variation = (tile.row * 31 + tile.column * 17).mod(7)
             if (variation < 3)
               drawRect(
@@ -617,16 +653,25 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
             }
           }
           if (state.showOverlays && tile.overlay != 65535) {
-            val overlayColor = Color(0xFF354C3B).copy(alpha = .55f)
-            drawCircle(overlayColor, cell * .25f, Offset(left + cell * .55f, top + cell * .5f))
+            val overlay = art?.tiles?.get(tile.overlay)
+            if (overlay != null) sprite(overlay, left, top, cell)
+            else
+              drawCircle(
+                Color(0xFF354C3B).copy(alpha = .55f),
+                cell * .25f,
+                Offset(left + cell * .55f, top + cell * .5f),
+              )
           }
           if (state.showRoads && tile.road != 65535) {
-            drawLine(
-              Color(0xFFD8C698),
-              Offset(left, top + cell / 2),
-              Offset(left + cell, top + cell / 2),
-              max(1f, cell * .14f),
-            )
+            val road = art?.tiles?.get(tile.road)
+            if (road != null) sprite(road, left, top, cell)
+            else
+              drawLine(
+                Color(0xFFD8C698),
+                Offset(left, top + cell / 2),
+                Offset(left + cell, top + cell / 2),
+                max(1f, cell * .14f),
+              )
           }
           if (state.showTraps && tile.trapMask != 0) {
             drawLine(
@@ -701,6 +746,12 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
                 return@forEach
               val left = ox + entity.column * cell
               val top = oy + entity.row * cell
+              if (
+                left + 2 * cell < 0 || top + 2 * cell < 0 || left > size.width || top > size.height
+              )
+                return@forEach
+              if (art != null && cell >= 16f && drawClashEntity(art, entity, left, top, cell))
+                return@forEach
               val color = playerColors.getOrElse(entity.owner) { Color.LightGray }
               if (entity.id.kind == RecordKind.BUILDING) {
                 val extent = cell * if (entity.type in 1..2) 2 else 1
@@ -766,7 +817,7 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
             viewport = viewport.zoom(.8f, canvasSize.width / 2f, canvasSize.height / 2f)
           }
           Text(
-            "${(viewport.cellSize / 8f * 100).toInt()}%",
+            "${(viewport.cellSize / (if(art==null) 8f else 64f) * 100).toInt()}%",
             Modifier.width(43.dp),
             style = MaterialTheme.typography.labelSmall,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -775,6 +826,14 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
             autoFit = false
             viewport = viewport.zoom(1.25f, canvasSize.width / 2f, canvasSize.height / 2f)
           }
+          if (art != null)
+            MapIconButton(
+              Icons.Outlined.CropFree,
+              "Original tile size",
+              active = viewport.cellSize == 64f,
+            ) {
+              nativeView()
+            }
           VerticalDivider(Modifier.height(18.dp).padding(horizontal = 3.dp))
           MapIconButton(Icons.Outlined.FitScreen, "Fit map to window", active = autoFit) {
             autoFit = true
@@ -1117,11 +1176,13 @@ private data class MapBrush(
 private val mapBrushes =
   listOf(
     MapBrush("Grassland", MapTool.TERRAIN, "0", Color(0xFF668B6B)),
-    MapBrush("Grassland variant", MapTool.TERRAIN, "4", Color(0xFF7C9971)),
+    MapBrush("Sand", MapTool.TERRAIN, "4", Color(0xFFEACD86)),
     MapBrush("Castle foundation", MapTool.TERRAIN, "707", Color(0xFFB3986A)),
     MapBrush("Treasure", MapTool.TERRAIN, "752", Color(0xFFE5BF61)),
     MapBrush("Religious site", MapTool.OVERLAY, "728", Color(0xFF9DADC0)),
-    MapBrush("Road / bridge", MapTool.ROAD, "872", Color(0xFFD8C698)),
+    MapBrush("Road junction", MapTool.ROAD, "872", Color(0xFFD8C698)),
+    MapBrush("Horizontal road", MapTool.ROAD, "867", Color(0xFFD8C698)),
+    MapBrush("Vertical road", MapTool.ROAD, "866", Color(0xFFD8C698)),
     MapBrush("Clear overlay", MapTool.OVERLAY, "65535", Color(0xFFBAC6BF)),
     MapBrush("Clear road", MapTool.ROAD, "65535", Color(0xFFBAC6BF)),
     MapBrush("Place trap", MapTool.TRAP, "1", Color(0xFFCB8465)),

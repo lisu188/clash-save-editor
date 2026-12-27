@@ -42,7 +42,7 @@ fun EditorWindow(
   var bottomHeight by remember { mutableStateOf(190f) }
   var request by remember { mutableStateOf<ActionRequest?>(null) }
   val create: (String) -> Unit = { request = ActionRequest(it, state.selection) }
-  StudioTheme(dark) {
+  StudioTheme(dark, state.artwork.takeIf { state.artworkVisible }) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       if (!state.hasDocument) StartupScreen(state, actions, dark) { state.darkMode = !dark }
       else
@@ -51,7 +51,10 @@ fun EditorWindow(
           LaunchedEffect(Unit) {
             if (compact && state.selection == null) state.inspectorOpen = false
           }
-          Column(Modifier.fillMaxSize()) {
+          Column(
+            Modifier.fillMaxSize()
+              .artTexture(LocalArtwork.current, wood = dark, opacity = if (dark) .12f else .24f),
+          ) {
             AppToolbar(state, actions, dark, compact) { state.darkMode = !dark }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
@@ -162,25 +165,18 @@ private fun AppToolbar(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(9.dp)) {
-      Icon(
-        Icons.Outlined.Map,
-        null,
-        Modifier.padding(9.dp).size(24.dp),
-        tint = MaterialTheme.colorScheme.onPrimary,
-      )
-    }
+    EditorEmblem()
     if (!compact)
-      Column(Modifier.width(110.dp)) {
+      Column(Modifier.width(148.dp)) {
         Text(
-          "UNOFFICIAL CLASH SAVE EDITOR",
-          style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.Bold,
-        )
-        Text(
-          "Scenario & save editor",
+          "UNOFFICIAL",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+          "Clash Save Editor",
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
         )
       }
     Box {
@@ -301,6 +297,7 @@ private fun AppToolbar(
     ) {
       state.inspectorOpen = !state.inspectorOpen
     }
+    ArtworkButton(state, actions)
     StudioIconButton(
       if (dark) "Use light theme" else "Use dark theme",
       if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
@@ -314,6 +311,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
   Column(
     modifier
       .background(NavigationInk)
+      .artTexture(LocalArtwork.current, wood = true, opacity = .39f)
       .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 20.dp),
   ) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -344,7 +342,9 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
               selected = active
               contentDescription = page.label
             },
-          color = if (active) Color(0xFF294C4D) else Color.Transparent,
+          color =
+            if (active) (if (LocalArtwork.current == null) Color(0xFF294C4D) else Color(0xFF784021))
+            else Color.Transparent,
           shape = RoundedCornerShape(8.dp),
         ) {
           if (compact)
@@ -352,12 +352,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
               Modifier.padding(vertical = 11.dp),
               horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-              Icon(
-                page.icon(),
-                null,
-                Modifier.size(21.dp),
-                tint = if (active) Color(0xFFAFE4D0) else NavigationMuted,
-              )
+              WorkspaceIcon(page, active, compact)
               Text(
                 if (page == WorkspacePage.MAP) "Map" else page.label,
                 Modifier.padding(top = 5.dp),
@@ -367,23 +362,20 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
             }
           else
             Row(Modifier.padding(12.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
-              Icon(
-                page.icon(),
-                null,
-                Modifier.size(19.dp),
-                tint = if (active) Color(0xFFAFE4D0) else NavigationMuted,
-              )
+              WorkspaceIcon(page, active, compact)
               Text(
                 page.label,
                 Modifier.weight(1f).padding(start = 12.dp),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (active) Color.White else Color(0xFFCAD8D8),
+                color =
+                  if (active) Color.White
+                  else if (LocalArtwork.current != null) NavigationMuted else Color(0xFFCAD8D8),
               )
               if (count != null)
                 Text(
                   count.toString(),
-                  color = if (active) Color(0xFFAFE4D0) else NavigationMuted,
+                  color = if (active) NavigationActive else NavigationMuted,
                   style = MaterialTheme.typography.labelSmall,
                 )
             }
@@ -428,7 +420,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
       Column(Modifier.padding(12.dp)) {
         Text(
           "${state.snapshot.mapWidth} × ${state.snapshot.mapHeight}",
-          color = Color(0xFFCAD8D8),
+          color = if (LocalArtwork.current != null) NavigationMuted else Color(0xFFCAD8D8),
           style = MaterialTheme.typography.titleMedium,
         )
         Text(
@@ -473,7 +465,7 @@ private fun SidebarFilter(label: String, active: Boolean, slot: Int?, onClick: (
       style = MaterialTheme.typography.bodySmall,
       color = if (active) Color.White else NavigationMuted,
     )
-    if (active) Icon(Icons.Outlined.Check, null, Modifier.size(14.dp), tint = Color(0xFFAFE4D0))
+    if (active) Icon(Icons.Outlined.Check, null, Modifier.size(14.dp), tint = NavigationActive)
   }
 }
 

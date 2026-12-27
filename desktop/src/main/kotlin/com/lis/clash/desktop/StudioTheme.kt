@@ -123,18 +123,95 @@ private val StudioTypography =
 
 /** Shared desktop palette and compact control geometry, including all error and dialog colors. */
 @Composable
-internal fun StudioTheme(dark: Boolean, content: @Composable () -> Unit) {
-  MaterialTheme(
-    colorScheme = if (dark) StudioDark else StudioLight,
-    typography = StudioTypography,
-    shapes =
-      Shapes(
-        extraSmall = RoundedCornerShape(4.dp),
-        small = RoundedCornerShape(6.dp),
-        medium = RoundedCornerShape(8.dp),
-        large = RoundedCornerShape(10.dp),
-        extraLarge = RoundedCornerShape(16.dp),
-      ),
-    content = content,
+internal fun StudioTheme(
+  dark: Boolean,
+  art: ClashArtwork? = null,
+  content: @Composable () -> Unit,
+) {
+  androidx.compose.runtime.CompositionLocalProvider(LocalArtwork provides art) {
+    MaterialTheme(
+      colorScheme =
+        when {
+          art != null && dark -> ClashDark
+          art != null -> ClashLight
+          dark -> StudioDark
+          else -> StudioLight
+        },
+      typography = if (art != null) ClashTypography else StudioTypography,
+      shapes =
+        Shapes(
+          extraSmall = RoundedCornerShape(4.dp),
+          small = RoundedCornerShape(6.dp),
+          medium = RoundedCornerShape(8.dp),
+          large = RoundedCornerShape(10.dp),
+          extraLarge = RoundedCornerShape(16.dp),
+        ),
+      content = content,
+    )
+  }
+}
+
+private val ClashLight =
+  StudioLight.copy(
+    primary = Color(0xFF78311F),
+    onPrimary = Color(0xFFFFF1D3),
+    primaryContainer = Color(0xFFEAC88D),
+    onPrimaryContainer = Color(0xFF502713),
+    secondary = Color(0xFF754015),
+    secondaryContainer = Color(0xFFF4D9A5),
+    onSecondaryContainer = Color(0xFF49260C),
+    background = Color(0xFFE7D3AD),
+    onBackground = Color(0xFF352010),
+    surface = Color(0xFFF6E5C5),
+    onSurface = Color(0xFF342014),
+    surfaceVariant = Color(0xFFE2C99F),
+    onSurfaceVariant = Color(0xFF624A2E),
+    surfaceContainerLowest = Color(0xFFFFF1CF),
+    surfaceContainerLow = Color(0xFFF0D7A7),
+    surfaceContainer = Color(0xFFEDD3A9),
+    surfaceContainerHigh = Color(0xFFFAE9C9),
+    surfaceContainerHighest = Color(0xFFECD0A3),
+    surfaceTint = Color(0xFF773C15),
+    outline = Color(0xFF906A3E),
+    outlineVariant = Color(0xFFC19D65),
+    inverseSurface = Color(0xFF362214),
+    inverseOnSurface = Color(0xFFFFECC7),
+  )
+private val ClashDark =
+  StudioDark.copy(
+    primary = Color(0xFFFFD27B),
+    onPrimary = Color(0xFF391D0B),
+    primaryContainer = Color(0xFF704021),
+    onPrimaryContainer = Color(0xFFFFE7B3),
+    secondary = Color(0xFFFFCB79),
+    secondaryContainer = Color(0xFF664422),
+    onSecondaryContainer = Color(0xFFFFE3AA),
+    background = Color(0xFF21160E),
+    onBackground = Color(0xFFF7E5C2),
+    surface = Color(0xFF302217),
+    onSurface = Color(0xFFFFEED1),
+    surfaceVariant = Color(0xFF563C25),
+    onSurfaceVariant = Color(0xFFDABF95),
+    surfaceContainerLowest = Color(0xFF1E1209),
+    surfaceContainerLow = Color(0xFF372519),
+    surfaceContainer = Color(0xFF402C1B),
+    surfaceContainerHigh = Color(0xFF493325),
+    surfaceContainerHighest = Color(0xFF543927),
+    surfaceTint = Color(0xFFD49D58),
+    outline = Color(0xFFA07E51),
+    outlineVariant = Color(0xFF70512F),
+    inverseSurface = Color(0xFFF2D4A5),
+    inverseOnSurface = Color(0xFF2C1A0D),
+  )
+private val ClashTypography = StudioTypography.run {
+  fun TextStyle.book() = copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+  copy(
+    displaySmall = displaySmall.book(),
+    displayMedium = displayMedium.book(),
+    headlineSmall = headlineSmall.book(),
+    headlineMedium = headlineMedium.book(),
+    titleLarge = titleLarge.book(),
+    titleMedium = titleMedium.book(),
+    titleSmall = titleSmall.book(),
   )
 }

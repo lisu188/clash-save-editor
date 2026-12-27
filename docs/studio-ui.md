@@ -3,8 +3,38 @@
 [Documentation index](README.md) · [Getting started](getting-started.md)
 
 The desktop interface uses a shared light/dark Material theme, compact controls,
-clear navigation, and a map-focused workspace. Graphics are procedural and do
-not require original game artwork.
+clear navigation, and a map-focused workspace. The standard renderer works
+without any original game files.
+
+## Local Clash artwork
+
+The **Game artwork** button on the welcome screen and toolbar opens the graphics
+menu. Choose the game directory, its DATA directory, or the extracted artwork
+folder. On Windows the app also checks `C:\Clash\DATA\output`. For a temporary
+path use `--clash-art <directory>` or the `CLASH_ART_DIR` environment variable.
+Use `--no-clash-art` to skip loading artwork for a session.
+
+This uses existing local PNG and PCX exports. It does not unpack RES archives.
+For example, the summer ground tile is
+`normal/BACKGR1_S32/BACKGR1_S32_0.png` under the artwork folder. The additional
+sets use BACKGR2 and BACKGR3. The same layout supplies unit sprites from
+`normal`, portrait, building and interface sprites from `minimum`, and optional
+title art from `gfx3` or `maximum`. Files stay in place. Switching graphics or
+seasons never changes a DAT, FAC or project. The editor remembers manual choices
+in local application preferences.
+
+**Original tile size** shows one 64-pixel sprite per cell and recenters on the
+selection. Zoom out for the strategic view. Below 16 pixels per tile, readable
+player markers replace the figures. Unsupported or incomplete images fall back
+to editor graphics. The portrait and map figure represent the unit type, with
+a representative standing frame and completed-building appearance. They do
+not simulate facing, animation or construction progress. No original artwork
+belongs in a commit, a shared screenshot baseline or a release package.
+
+For a local-only UI check, run
+`gradlew.bat :desktop:test -PclashArtDir=C:/Clash -PstudioPreviewDir=build/reports/clash-ui`.
+The five artwork checks are skipped when the local directory is omitted. Keep
+the output separate from publishable previews.
 
 ## Start and navigate
 

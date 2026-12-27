@@ -31,7 +31,11 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
   val entity = state.snapshot.entities.find { it.id == id }
   var advanced by remember(id) { mutableStateOf(false) }
   var more by remember(id) { mutableStateOf(false) }
-  Column(modifier.background(MaterialTheme.colorScheme.surface)) {
+  Column(
+    modifier
+      .background(MaterialTheme.colorScheme.surface)
+      .artTexture(LocalArtwork.current, opacity = .08f),
+  ) {
     Row(
       Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 18.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -437,6 +441,10 @@ private fun UnitRoster(
         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
       ) {
         Row(Modifier.padding(12.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+          LocalArtwork.current?.portrait(entity.owner, unit.type)?.let { image ->
+            Image(image, null, Modifier.width(32.dp).height(64.dp))
+            Spacer(Modifier.width(10.dp))
+          }
           Column(Modifier.weight(1f)) {
             Text(
               UnitTypes.metadata(unit.type)?.displayName ?: "Unit ${unit.type}",
