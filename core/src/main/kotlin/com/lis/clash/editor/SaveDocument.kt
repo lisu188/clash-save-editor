@@ -112,6 +112,19 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       problem.message ?: "Invalid placement"
     }
 
+  /** Validate a palette stamp without allocating a new record or changing the undo stack. */
+  fun creationProblem(command: EditCommand): String? =
+    try {
+      Transaction(state.dat, state.fac).planCreation(command)
+      null
+    } catch (problem: IllegalArgumentException) {
+      problem.message ?: "Invalid placement"
+    } catch (problem: IllegalStateException) {
+      problem.message ?: "No available slot"
+    } catch (_: java.nio.charset.CharacterCodingException) {
+      "The name cannot be represented in the document encoding"
+    }
+
   private fun commit(candidate: State) {
     if (!same(state, candidate)) {
       undoStates.addLast(state)
@@ -516,6 +529,26 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         dat.put(F.OCCUPANCY_RECORDS_FILE_OFFSET + slot * 2, 2, 65535)
     }
 
+    fun planCreation(command: EditCommand): RecordId {
+      rules()
+      return when (command) {
+        is EditCommand.CreateArmy -> {
+          owner(command.owner)
+          position(command.row, command.column, 1)
+          require(command.unitType in actionPoints.indices) { "Unit creation supports types 0–34" }
+          free(RecordKind.ARMY)
+        }
+        is EditCommand.CreateBuilding -> {
+          owner(command.owner)
+          require(command.type in 0..2) { "Only building types 0–2 are supported" }
+          position(command.row, command.column, if (command.type == 0) 1 else 2)
+          ByteArray(11).writeText(0, 11, command.name)
+          free(RecordKind.BUILDING)
+        }
+        else -> throw IllegalArgumentException("Expected an army or building")
+      }
+    }
+
     fun planMoves(moves: List<EditCommand.Move>): List<Pair<EditCommand.Move, List<Int>>> {
       rules()
       require(moves.isNotEmpty()) { "Select at least one formation" }
@@ -662,10 +695,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           RecordId(RecordKind.PLAYER, command.slot)
         }
         is EditCommand.CreateArmy -> {
-          rules()
-          owner(command.owner)
-          position(command.row, command.column, 1)
-          val id = free(RecordKind.ARMY)
+          val id = planCreation(command)
           val p = byteOffset(id)
           dat.fill(0, p, p + 725)
           repeat(10) { dat.put(p + 6 + it * 31, 2, -1) }
@@ -675,11 +705,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           id
         }
         is EditCommand.CreateBuilding -> {
-          rules()
-          owner(command.owner)
-          require(command.type in 0..2) { "Only building types 0–2 are supported" }
-          position(command.row, command.column, if (command.type == 0) 1 else 2)
-          val id = free(RecordKind.BUILDING)
+          val id = planCreation(command)
           val p = byteOffset(id)
           dat.fill(0, p, p + 467)
           dat[p + 2] = command.owner.toByte()
@@ -790,11 +816,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
             else {
               dat[p + 3] = command.owner.toByte()
               updateRules { it.buildingOwner(command.id.slot, command.owner) }
-              if (
-                oldOwner in 0..4 &&
-                  oldOwner != command.owner &&
-                  dat.int(playerOffset(oldOwner) + 43) == command.id.slot
-              ) {
+              if (oldOwner in 0..4 && dat.int(playerOffset(oldOwner) + 43) == command.id.slot) {
                 val next =
                   (0 until 100).firstOrNull {
                     buildingActive(dat, it) &&

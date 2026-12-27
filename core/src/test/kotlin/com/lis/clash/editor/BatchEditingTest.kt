@@ -3,6 +3,36 @@ package com.lis.clash.editor
 import kotlin.test.*
 
 class BatchEditingTest {
+  @Test
+  fun stampChecksUseAllFootprintCellsAndDoNotConsumeHistoryOrRecordSlots() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    doc.execute(EditCommand.CreateArmy(5, 5, 0))
+    val before = doc.datBytes()
+    val facts = doc.facBytes()
+    val history = doc.history()
+    val invalid =
+      listOf(
+        EditCommand.CreateBuilding(4, 4, 0),
+        EditCommand.CreateBuilding(99, 99, 0),
+        EditCommand.CreateBuilding(3, 3, 0, name = "Too many letters"),
+        EditCommand.CreateArmy(3, 3, 1),
+        EditCommand.CreateArmy(3, 3, 0, 35),
+      )
+    for (command in invalid) {
+      val message = doc.creationProblem(command)
+      kotlin.test.assertNotNull(message)
+      val error = kotlin.test.assertFailsWith<IllegalArgumentException> { doc.execute(command) }
+      kotlin.test.assertEquals(message, error.message)
+    }
+    val valid = EditCommand.CreateBuilding(2, 2, 0)
+    kotlin.test.assertNull(doc.creationProblem(valid))
+    kotlin.test.assertContentEquals(before, doc.datBytes())
+    kotlin.test.assertContentEquals(facts, doc.facBytes())
+    kotlin.test.assertEquals(history, doc.history())
+    kotlin.test.assertEquals(RecordId(RecordKind.BUILDING, 0), doc.execute(valid))
+  }
+
   private fun draft() =
     SaveDocument.newScenario().apply {
       execute(EditCommand.ConfigurePlayer(0, true, true))
