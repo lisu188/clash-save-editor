@@ -203,6 +203,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
           }
           Spacer(Modifier.height(16.dp))
         }
+        if (entity?.id?.kind == RecordKind.BUILDING) BuildingSchemeControl(state, entity)
         if (entity != null) UnitRoster(state, entity, action)
         val essential = essentialProperties(id.kind)
         val common = properties.filter { it.name in essential }

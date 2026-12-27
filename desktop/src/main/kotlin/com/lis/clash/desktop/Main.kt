@@ -37,6 +37,7 @@ data class EditorActions(
   val compare: () -> Unit = {},
   val pending: () -> Unit = {},
   val confirmExport: () -> Unit = {},
+  val newFromTemplate: () -> Unit = {},
 )
 
 fun main(args: Array<String>) = application {
@@ -188,6 +189,7 @@ fun main(args: Array<String>) = application {
         state.artworkVisible = !state.artworkVisible
         preferences.putBoolean("artworkVisible", state.artworkVisible)
       },
+      newFromTemplate = { if (!state.busy) requestGuarded { state.creatingScenario = true } },
       newDocument = {
         if (!state.busy) requestGuarded { state.install(SaveDocument.newScenario()) }
       },
@@ -301,6 +303,8 @@ fun main(args: Array<String>) = application {
           !state.busy &&
           state.review == null &&
           state.report == null &&
+          !state.creatingScenario &&
+          !state.editingBounds &&
           state.request == null &&
           state.error == null
       ) {

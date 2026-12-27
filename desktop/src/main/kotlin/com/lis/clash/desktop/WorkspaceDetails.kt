@@ -105,6 +105,10 @@ internal fun ScenarioPage(state: EditorState) {
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    TextButton(onClick = { state.editingBounds = true }, enabled = !state.busy) {
+      Icon(Icons.Outlined.AspectRatio, null, Modifier.size(17.dp))
+      Text("Map size and turn…", Modifier.padding(start = 7.dp))
+    }
     DetailSection {
       SectionLabel("BASIC DETAILS", Modifier.padding(bottom = 8.dp))
       listOf("name", "gameTurnCounter").forEach { name ->

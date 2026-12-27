@@ -48,6 +48,21 @@ settings. It becomes a labeled compact rail on smaller windows. The map and
 entity tables retain visible player-filter controls at every supported width.
 Clearing filters preserves physical record selection and does not edit the save.
 
+## Build a starting layout
+
+**New from template** on the welcome screen or in **File** creates a free-game
+map with 16–100 columns and rows. Two players occupy opposite corners, four
+players use all corners, and Mirror match links both forces. Custom starts
+allow two to five players. Choose player names, controllers, starting units,
+strongholds, treasury, population, starting ground and roads. At least one
+human player is required. The entire layout can be undone.
+
+Use **Tools → Map size and turn** to change the active rectangle, turn owner
+or viewed player. Resizing keeps the top left fixed and leaves dormant tile
+records in the file. Move or remove anything a crop would cut off first.
+For a selected building, **FAC scheme** manages its optional numbered rule.
+See the [structural constraints](reverse-engineering/safety-and-integrity.md).
+
 ## Edit with context
 
 The map has a compact command bar and number rulers that highlight the cursor's

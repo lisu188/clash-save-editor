@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
@@ -200,6 +201,15 @@ private fun WelcomeActions(state: EditorState, actions: EditorActions, modifier:
       enabled = !state.busy,
       onClick = actions.open,
     )
+    OutlinedButton(
+      { state.creatingScenario = true },
+      enabled = !state.busy,
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(6.dp),
+    ) {
+      Icon(Icons.Outlined.Dashboard, null, Modifier.size(17.dp))
+      Text("New from template", Modifier.padding(start = 7.dp))
+    }
   }
 }
 

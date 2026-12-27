@@ -68,6 +68,8 @@ class EditorState(initial: SaveDocument? = null) {
     private set
 
   internal var review by mutableStateOf<ComparisonReview?>(null)
+  internal var creatingScenario by mutableStateOf(false)
+  internal var editingBounds by mutableStateOf(false)
   internal var report by mutableStateOf<ScenarioReport?>(null)
   internal var reportIntegrity by mutableStateOf(false)
 
@@ -224,6 +226,14 @@ class EditorState(initial: SaveDocument? = null) {
       review = null
       report = null
     }
+    if (
+      currentSnapshot?.mapWidth != nextSnapshot.mapWidth ||
+        currentSnapshot?.mapHeight != nextSnapshot.mapHeight
+    ) {
+      selection = null
+      camera.fit.value = true
+      tool = MapTool.SELECT
+    }
     currentSnapshot = nextSnapshot
     if (message != null) notice = message
   }
@@ -235,6 +245,8 @@ class EditorState(initial: SaveDocument? = null) {
     preparedSnapshot: DocumentSnapshot? = null,
   ) {
     currentDocument = value
+    creatingScenario = false
+    editingBounds = false
     report = null
     exportBaseline = value.detachedCopy()
     baselineLabel = source?.fileName?.toString() ?: "New scenario"
@@ -265,6 +277,13 @@ class EditorState(initial: SaveDocument? = null) {
       if (source != null) "Opened ${source.fileName}"
       else "New scenario · Place armies and buildings to prepare your world"
     if (source != null) rememberPath(source)
+  }
+
+  internal fun installTemplate(value: SaveDocument, prepared: DocumentSnapshot) {
+    install(value, preparedSnapshot = prepared)
+    exportBaseline = SaveDocument.newScenario(prepared.name)
+    baselineLabel = "Blank map"
+    notice = "Starting layout ready · ${prepared.entities.size} formations"
   }
 
   internal fun completeRecovery(path: Path, restored: Pair<SaveDocument, DocumentSnapshot>?) {

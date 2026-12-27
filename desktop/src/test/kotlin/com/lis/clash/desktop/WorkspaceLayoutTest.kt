@@ -132,6 +132,13 @@ class WorkspaceLayoutTest(
       setContent { EditorWindow(state, actions, false, {}, {}, {}) }
       assertActionVisible(onNodeWithText("Open existing save"))
       savePreview("clash-welcome", captureToImage())
+      assertActionVisible(onNodeWithText("New from template"))
+      onNodeWithText("New from template").performClick()
+      onNodeWithText("Mirror match").performClick()
+      assertActionVisible(onNodeWithText("Create map"))
+      savePreview("clash-template", captureToImage())
+      onNodeWithText("Cancel").performClick()
+      runOnIdle { assertFalse(state.hasDocument) }
       // Imported terrain variation is only for the local art preview. Editing still follows
       // TileEditingPolicy.
       val draft = SaveDocument.newScenario("The River Gate")

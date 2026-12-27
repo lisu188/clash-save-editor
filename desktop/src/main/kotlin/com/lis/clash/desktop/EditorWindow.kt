@@ -150,6 +150,8 @@ fun EditorWindow(
           TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text("Cancel") }
         },
       )
+    if (state.creatingScenario) TemplateDialog(state)
+    if (state.editingBounds && state.hasDocument) MapSettingsDialog(state)
     state.report?.let { report -> ScenarioReportDialog(state, report) }
     state.review?.let { review -> ReviewDialog(state, review, actions) }
     state.request?.let { action ->
@@ -201,6 +203,14 @@ private fun AppToolbar(
           onClick = {
             fileMenu = false
             actions.newDocument()
+          },
+        )
+        DropdownMenuItem(
+          text = { Text("New from template…") },
+          leadingIcon = { Icon(Icons.Outlined.Dashboard, null) },
+          onClick = {
+            fileMenu = false
+            actions.newFromTemplate()
           },
         )
         DropdownMenuItem(
@@ -330,6 +340,14 @@ private fun AppToolbar(
         LayerMenuItem("Numbered rulers", state.showRulers) { state.showRulers = it }
       }
     MenuButton("Tools", enabled = !state.busy) { close ->
+      DropdownMenuItem(
+        text = { Text("Map size and turn…") },
+        leadingIcon = { Icon(Icons.Outlined.AspectRatio, null) },
+        onClick = {
+          close()
+          state.editingBounds = true
+        },
+      )
       DropdownMenuItem(
         text = { Text("Scenario balance") },
         leadingIcon = { Icon(Icons.Outlined.BarChart, null) },

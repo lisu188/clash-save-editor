@@ -347,7 +347,7 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
 }
 
 @Composable
-private fun DialogChoice(
+internal fun DialogChoice(
   label: String,
   value: String,
   choices: List<Pair<String, String>>,

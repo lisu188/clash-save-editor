@@ -438,6 +438,43 @@ class EditorUiTest {
   }
 
   @Test
+  fun templateJourneyRejectsClippedCastlesThenExpandsAndSetsACompanionScheme() {
+    val state = EditorState()
+    show(state)
+    compose.onNodeWithText("New from template").performScrollTo().performClick()
+    compose.onNodeWithText("Four corners").performClick()
+    compose.onNodeWithText("Columns").performTextReplacement("52")
+    compose.onNodeWithText("Rows").performTextReplacement("39")
+    compose.onNodeWithText("Create map").performClick()
+    compose.waitUntil(15000) { state.hasDocument && !state.busy }
+    compose.runOnIdle {
+      assertEquals(52, state.snapshot.mapWidth)
+      assertEquals(39, state.snapshot.mapHeight)
+      assertEquals(8, state.snapshot.entities.size)
+      assertEquals(4, state.snapshot.players.count { it.active })
+    }
+    compose.onNodeWithText("Tools").performClick()
+    compose.onNodeWithText("Map size and turn…").performClick()
+    compose.onNodeWithText("Rows").performTextReplacement("23")
+    compose.onNodeWithText("Apply").performClick()
+    compose.onNodeWithText("outside the map", substring = true).assertExists()
+    compose.runOnIdle { assertEquals(39, state.snapshot.mapHeight) }
+    compose.onNodeWithText("Rows").performTextReplacement("42")
+    compose.onNodeWithText("Apply").performClick()
+    compose.runOnIdle {
+      assertEquals(42, state.snapshot.mapHeight)
+      state.select(RecordId(RecordKind.BUILDING, 1))
+    }
+    compose.onNodeWithText("FAC scheme · None").performScrollTo().performClick()
+    compose.onNodeWithText("Scheme 2").performClick()
+    compose.runOnIdle {
+      assertTrue("(schemat 1 1 2)" in state.document.facBytes()!!.toString(Charsets.ISO_8859_1))
+      state.undo()
+      assertFalse("schemat" in state.document.facBytes()!!.toString(Charsets.ISO_8859_1))
+    }
+  }
+
+  @Test
   fun actualCanvasClickResolvesRectangularMapPhysicalTile() {
     val draft = SaveDocument.newScenario()
     draft.execute(EditCommand.ConfigurePlayer(0, true, true, name = "Amber"))
