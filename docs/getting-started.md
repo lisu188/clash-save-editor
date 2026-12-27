@@ -4,8 +4,8 @@
 
 ## Toolchain and source launch
 
-Use **JDK 21** and the checked-in Gradle wrapper. The build pins Gradle 8.14.4,
-Kotlin/compiler 2.4.20 and Compose 1.12.1. Compiled bytecode targets JVM 17; the
+Use **JDK 21** and the checked-in Gradle wrapper. The build pins Gradle 9.9.4,
+Kotlin/compiler 2.4.21 and Compose 1.13.0. Compiled bytecode targets JVM 17. The
 configured build and packaging toolchain is still JDK 21. There is no IntelliJ
 form instrumentation step.
 

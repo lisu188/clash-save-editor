@@ -53,8 +53,8 @@ Linux or macOS:
 ./gradlew run
 ```
 
-The build pins Gradle **8.14.4**, Kotlin/compiler **2.4.20**, and Compose
-**1.12.1**. Compiled bytecode targets JVM 17; builds and packaged runtimes use
+The build pins Gradle **9.9.4**, Kotlin/compiler **2.4.21**, and Compose
+**1.13.0**. Compiled bytecode targets JVM 17. Builds and packaged runtimes use
 JDK 21.
 
 ### Windows portable application
