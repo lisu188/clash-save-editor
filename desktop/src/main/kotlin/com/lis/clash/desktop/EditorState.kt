@@ -81,6 +81,8 @@ class EditorState(initial: SaveDocument? = null) {
   var bottomOpen by mutableStateOf(false)
   var bottomTab by mutableStateOf(0)
   var exportIssues by mutableStateOf<List<ValidationIssue>?>(null)
+  var showMinimap by mutableStateOf(false)
+  var minimapForces by mutableStateOf(false)
   var showGrid by mutableStateOf(false)
   var showTerrain by mutableStateOf(true)
   var showArmies by mutableStateOf(true)

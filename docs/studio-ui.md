@@ -55,6 +55,12 @@ the canvas, with zoom and fit controls over the canvas. The inspector can be
 collapsed to make more room. Locate centers the selected formation or building
 at a usable scale and makes its entity layer visible.
 
+Toggle the minimap beside the zoom controls or under **Layers**. Click or drag
+inside it to recenter the main canvas. The white outline marks the viewport.
+**Owners** shows armies as dots and buildings as squares. **Forces** groups
+each player's army units into 8×8 sectors and scales each circle by headcount.
+Both views follow the player and entity layer filters.
+
 Choose a paint layer or preset, then open the brush mode button next to the
 tile ID. Freehand sizes range from 1×1 to 9×9. Drag a rectangle in either
 direction. Flood fill follows four connected neighbors with the same value on

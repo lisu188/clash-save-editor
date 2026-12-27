@@ -334,6 +334,30 @@ class EditorUiTest {
   }
 
   @Test
+  fun minimapCentersTheWorldAndSwitchesToForceClustersWithoutEditing() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    val army = doc.execute(EditCommand.CreateArmy(75, 25, 0))!!
+    doc.markSaved()
+    val state = EditorState(doc)
+    show(state)
+    compose.onNodeWithContentDescription("Show minimap").performClick()
+    compose.onNodeWithContentDescription("Show army concentrations").performClick()
+    compose.onNodeWithText("Forces").assertExists()
+    val mini = compose.onNodeWithContentDescription("Minimap · click or drag to navigate")
+    val bounds = mini.fetchSemanticsNode().boundsInRoot
+    mini.performTouchInput { click(Offset(bounds.width * .255f, bounds.height * .755f)) }
+    val world = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    world.performTouchInput { click(center) }
+    compose.runOnIdle {
+      assertEquals(army, state.selection)
+      assertFalse(doc.dirty)
+    }
+    compose.onNodeWithContentDescription("Close minimap").performClick()
+    mini.assertDoesNotExist()
+  }
+
+  @Test
   fun brushMenuAndCanvasApplyOneRectangleThenSampleWithoutEditing() {
     val doc = SaveDocument.newScenario()
     val state =

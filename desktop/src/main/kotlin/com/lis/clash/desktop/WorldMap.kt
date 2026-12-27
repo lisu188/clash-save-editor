@@ -292,6 +292,7 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
           LayerMenuItem("Traps", state.showTraps) { state.showTraps = it }
           HorizontalDivider(Modifier.padding(vertical = 5.dp))
           LayerMenuItem("Tile grid", state.showGrid) { state.showGrid = it }
+          LayerMenuItem("Minimap", state.showMinimap) { state.showMinimap = it }
         }
       }
       Box {
@@ -805,6 +806,16 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
           )
         }
       }
+      if (state.showMinimap)
+        Minimap(
+          state,
+          viewport,
+          canvasSize,
+          Modifier.align(Alignment.BottomStart).padding(12.dp),
+        ) { next ->
+          autoFit = false
+          viewport = next
+        }
       Surface(
         Modifier.align(Alignment.BottomEnd).padding(12.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = .96f),
@@ -812,6 +823,13 @@ fun WorldMap(state: EditorState, onCreate: (String) -> Unit) {
         shadowElevation = 4.dp,
       ) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+          MapIconButton(
+            Icons.Outlined.Map,
+            if (state.showMinimap) "Hide minimap" else "Show minimap",
+            active = state.showMinimap,
+          ) {
+            state.showMinimap = !state.showMinimap
+          }
           MapIconButton(Icons.Outlined.Remove, "Zoom out") {
             autoFit = false
             viewport = viewport.zoom(.8f, canvasSize.width / 2f, canvasSize.height / 2f)

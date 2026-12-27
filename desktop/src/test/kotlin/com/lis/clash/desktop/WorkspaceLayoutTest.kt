@@ -114,6 +114,7 @@ class WorkspaceLayoutTest(
         EditorState().apply {
           darkMode = dark
           artwork = ClashArtwork.load(directory)
+          showMinimap = true
         }
       val actions =
         EditorActions(

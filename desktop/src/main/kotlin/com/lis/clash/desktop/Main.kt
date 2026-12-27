@@ -115,6 +115,7 @@ fun main(args: Array<String>) = application {
           val folder = directory ?: chooseArtworkDirectory() ?: return@withContext null
           ClashArtwork.load(folder, set)
         } ?: return
+      if (state.artwork == null) state.showMinimap = true
       state.artwork = loaded
       state.artworkVisible = true
       if (rememberChoice) {
