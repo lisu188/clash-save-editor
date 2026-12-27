@@ -1,5 +1,6 @@
 package com.lis.clash.editor
 
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
@@ -134,6 +135,58 @@ class DocumentIOTest {
     assertEquals(2, result.backups.size)
     assertContentEquals(doc.datBytes(), Files.readAllBytes(dat))
     assertContentEquals(doc.facBytes(), Files.readAllBytes(fac))
+  }
+
+  @Test
+  fun uppercaseAndMixedCaseCompanionsAreFoundWithoutGuessingBetweenDuplicates() {
+    // ZipFS exercises case-sensitive resolution even on a Windows host.
+    FileSystems.newFileSystem(directory.resolve("case.zip"), mapOf("create" to "true")).use { fs ->
+      val dat = fs.getPath("/test.slot.DAT")
+      val doc = SaveDocument.newScenario()
+      Files.write(dat, doc.datBytes())
+      val fac = Files.write(fs.getPath("/test.slot.FaC"), doc.facBytes()!!)
+      Files.writeString(fs.getPath("/other.FAC"), "other")
+      assertEquals(fac, SaveSlotIO.companionPath(dat))
+      assertContentEquals(doc.facBytes(), SaveSlotIO.load(dat).facBytes())
+      Files.writeString(fs.getPath("/test.slot.fac"), "ambiguous")
+      assertFailsWith<IllegalArgumentException> { SaveSlotIO.load(dat) }
+      assertContentEquals(doc.facBytes(), Files.readAllBytes(fac))
+    }
+  }
+
+  @Test
+  fun recoverAndOpenHandlesAnInterruptedFirstSaveWithOrWithoutAnOldCompanion() {
+    for (oldFac in listOf(false, true)) {
+      val dat = directory.resolve("first.dat")
+      val fac = directory.resolve("first.FAC")
+      val token = UUID.randomUUID().toString()
+      Files.write(dat, SaveDocument.newScenario().datBytes())
+      if (oldFac) Files.writeString(directory.resolve("first.FAC.bak.$token"), "old sidecar")
+      else Files.writeString(fac, "partial sidecar")
+      Files.writeString(
+        SaveSlotIO.journalPath(dat),
+        "version=1\ndat=first.dat\nfac=first.FAC\ntoken=$token\noldDat=false\noldFac=$oldFac\n",
+      )
+      assertFailsWith<PendingSaveSlotRecoveryException> { SaveSlotIO.load(dat) }
+      assertNull(SaveSlotIO.recoverAndLoad(dat))
+      assertFalse(Files.exists(dat))
+      assertFalse(Files.exists(SaveSlotIO.journalPath(dat)))
+      if (oldFac) assertEquals("old sidecar", Files.readString(fac))
+      else assertFalse(Files.exists(fac))
+      assertNull(SaveSlotIO.recoverAndLoad(dat))
+    }
+  }
+
+  @Test
+  fun existingUppercaseCompanionIsReplacedAndBackedUpUnderItsOriginalName() {
+    val dat = directory.resolve("real.DAT")
+    val fac = Files.writeString(directory.resolve("real.FAC"), "original")
+    val document = SaveDocument.newScenario()
+    val result = SaveSlotIO.writePair(document.datBytes(), document.facBytes()!!, dat)
+    assertEquals("real.FAC", result.facPath.fileName.toString())
+    assertEquals("original", Files.readString(result.backups.single()))
+    assertContentEquals(document.facBytes(), Files.readAllBytes(fac))
+    assertContentEquals(document.datBytes(), SaveSlotIO.recoverAndLoad(dat)!!.datBytes())
   }
 
   @Test

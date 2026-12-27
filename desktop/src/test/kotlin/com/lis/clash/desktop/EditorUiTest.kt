@@ -95,10 +95,40 @@ class EditorUiTest {
       assertFalse(state.hasDocument)
       state.recoveryPath = path
     }
-    compose.onNodeWithText("Restore & open").performClick()
+    compose.onNodeWithText("Restore slot").performClick()
     compose.onNodeWithText("Recover interrupted game save").assertDoesNotExist()
     compose.onNodeWithText("World canvas").assertExists()
     compose.runOnIdle { assertTrue(state.hasDocument) }
+  }
+
+  @Test
+  fun restoringAnEmptySlotShowsSuccessWithoutClosingAnExistingDocument() {
+    val state = EditorState()
+    val path = java.nio.file.Path.of("interrupted.dat")
+    state.recoveryPath = path
+    compose.setContent {
+      EditorWindow(
+        state,
+        actions.copy(recover = { state.completeRecovery(path, null) }),
+        false,
+        {},
+        {},
+        {},
+      )
+    }
+    compose.onNodeWithText("Restore slot").performClick()
+    compose.onNodeWithText("This slot had no previous DAT to open", substring = true).assertExists()
+    compose.runOnIdle {
+      assertFalse(state.hasDocument)
+      val current = SaveDocument.newScenario()
+      state.install(current)
+      state.recoveryPath = path
+      state.completeRecovery(path, null)
+      assertTrue(current === state.document)
+      assertTrue(state.document.dirty)
+      assertEquals(null, state.recoveryPath)
+      assertEquals(null, state.error)
+    }
   }
 
   @Test

@@ -262,13 +262,22 @@ object SaveSlotIO {
    */
   fun recover(path: Path): Boolean = SaveSlotLocks.withLocks(path) { recoverLocked(path) }
 
+  /** Reopening is optional: rolling back the very first export restores an absent DAT. */
+  fun recoverAndLoad(path: Path): SaveDocument? =
+    SaveSlotLocks.withLocks(path) {
+      recoverLocked(path)
+      if (Files.notExists(path)) null else load(path)
+    }
+
   private fun recoverLocked(path: Path): Boolean {
     val dat = path.toAbsolutePath().normalize()
-    val fac = companionPath(dat)
     val journal = journalPath(dat)
     if (!Files.exists(journal)) return false
     require(Files.size(journal) <= 16 * 1024) { "Invalid export journal size" }
     val p = Properties().apply { Files.newInputStream(journal).use { load(it) } }
+    // A previous upper-case companion can currently be absent. Recover its recorded spelling,
+    // but never accept a different basename, a path component, or a competing companion.
+    val fac = companionPath(dat, requireNotNull(p.getProperty("fac")))
     fun matchesName(key: String, path: Path) =
       p.getProperty(key)?.let { name ->
         val stored = path.fileSystem.getPath(name)
@@ -306,8 +315,34 @@ object SaveSlotIO {
     return true
   }
 
-  fun companionPath(dat: Path): Path =
-    dat.resolveSibling(dat.fileName.toString().substringBeforeLast('.') + ".fac")
+  fun companionPath(dat: Path): Path = companionPath(dat, null)
+
+  private fun companionPath(dat: Path, recordedName: String?): Path {
+    val stem = dat.fileName.toString().substringBeforeLast('.')
+    val defaultName = "$stem.fac"
+    fun matches(name: String): Boolean =
+      name.endsWith(".fac", ignoreCase = true) &&
+        dat.fileSystem.getPath(name.dropLast(4) + ".fac") == dat.fileSystem.getPath(defaultName)
+
+    if (recordedName != null)
+      require(matches(recordedName)) {
+        "Export journal does not match this save slot"
+      }
+    val parent = dat.toAbsolutePath().normalize().parent
+    if (!Files.notExists(parent)) {
+      Files.newDirectoryStream(parent).use { entries ->
+        val candidates =
+          entries.asSequence().map { it.fileName.toString() }.filter(::matches).take(2).toList()
+        require(candidates.size <= 1) {
+          "Multiple FAC files match ${dat.fileName}: ${candidates.joinToString()}. Choose one companion before continuing."
+        }
+        candidates.singleOrNull()?.let {
+          return dat.resolveSibling(it)
+        }
+      }
+    }
+    return dat.resolveSibling(recordedName ?: defaultName)
+  }
 
   fun journalPath(dat: Path): Path =
     dat.resolveSibling(dat.fileName.toString() + ".clash-export-journal")

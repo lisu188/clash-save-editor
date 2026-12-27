@@ -60,7 +60,10 @@ Locate, player filters, property Apply/Cancel dialogs and diagnostics workflow.
 
 DAT/FAC export stages both files, retains uniquely named backups and writes a
 recovery journal. If interrupted, the application offers restoration of the
-previous pair before opening it. See [safety and integrity](reverse-engineering/safety-and-integrity.md)
+previous files before opening the slot. If the first export failed, recovery
+restores an empty slot and leaves your current document open. A companion may
+use any casing of `.fac`. The editor preserves its spelling and refuses to choose
+between multiple matches. See [safety and integrity](reverse-engineering/safety-and-integrity.md)
 for the distinction between recoverable pair replacement and single-DAT MCP writes.
 
 ## Tests and CI

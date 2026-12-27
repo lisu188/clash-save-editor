@@ -184,15 +184,11 @@ fun main(args: Array<String>) = application {
           state.busy = true
           scope.launch {
             try {
-              val (restored, snapshot) =
+              val restored =
                 withContext(Dispatchers.IO) {
-                  SaveSlotIO.recover(path)
-                  val document = SaveSlotIO.load(path)
-                  document to document.snapshot()
+                  SaveSlotIO.recoverAndLoad(path)?.let { it to it.snapshot() }
                 }
-              state.recoveryPath = null
-              state.install(restored, path, preparedSnapshot = snapshot)
-              state.notice = "Previous DAT + FAC pair restored · Recovery backups retained"
+              state.completeRecovery(path, restored)
             } catch (failure: Exception) {
               state.recoveryPath = null
               error(failure)

@@ -74,7 +74,7 @@ internal fun StartupScreen(
           }
           Spacer(Modifier.height(30.dp))
           RecentDocuments(state, actions)
-          if (state.busy) {
+          if (state.busy || state.notice != READY_NOTICE) {
             Text(
               state.notice,
               Modifier.padding(top = 16.dp),

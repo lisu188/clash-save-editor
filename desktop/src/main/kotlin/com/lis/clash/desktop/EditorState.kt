@@ -50,6 +50,8 @@ internal class UnsavedChangesGuard {
   }
 }
 
+internal const val READY_NOTICE = "Ready · Open a save or build a new scenario"
+
 class EditorState(initial: SaveDocument? = null) {
   private var currentDocument by mutableStateOf(initial)
   private var currentSnapshot by mutableStateOf(initial?.snapshot())
@@ -73,7 +75,7 @@ class EditorState(initial: SaveDocument? = null) {
   var busy by mutableStateOf(false)
   var error by mutableStateOf<String?>(null)
   var recoveryPath by mutableStateOf<Path?>(null)
-  var notice by mutableStateOf("Ready · Open a save or build a new scenario")
+  var notice by mutableStateOf(READY_NOTICE)
   var bottomOpen by mutableStateOf(false)
   var bottomTab by mutableStateOf(0)
   var exportIssues by mutableStateOf<List<ValidationIssue>?>(null)
@@ -128,6 +130,16 @@ class EditorState(initial: SaveDocument? = null) {
       if (source != null) "Opened ${source.fileName}"
       else "New scenario · Place armies and buildings to prepare your world"
     if (source != null) rememberPath(source)
+  }
+
+  internal fun completeRecovery(path: Path, restored: Pair<SaveDocument, DocumentSnapshot>?) {
+    recoveryPath = null
+    if (restored == null) {
+      notice = "Recovery complete · This slot had no previous DAT to open"
+    } else {
+      install(restored.first, path, preparedSnapshot = restored.second)
+      notice = "Previous save restored · Recovery backups retained"
+    }
   }
 
   fun execute(command: EditCommand, message: String = "Edit applied") {

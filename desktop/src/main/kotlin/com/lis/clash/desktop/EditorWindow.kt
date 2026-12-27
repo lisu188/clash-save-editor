@@ -131,11 +131,11 @@ fun EditorWindow(
         title = { Text("Recover interrupted game save") },
         text = {
           Text(
-            "An earlier export to ${state.recoveryPath?.fileName} did not finish. Restore the previous save and companion file from their recovery backups before opening this slot.",
+            "An earlier export to ${state.recoveryPath?.fileName} did not finish. Restore the previous files from their recovery backups. If the slot was empty, it will be empty again.",
           )
         },
         confirmButton = {
-          Button(actions.recover, enabled = !state.busy) { Text("Restore & open") }
+          Button(actions.recover, enabled = !state.busy) { Text("Restore slot") }
         },
         dismissButton = {
           TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text("Cancel") }
