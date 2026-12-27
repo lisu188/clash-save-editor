@@ -12,7 +12,12 @@ import java.nio.charset.CodingErrorAction
  * state.
  */
 class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding: String) {
-  private data class State(val dat: ByteArray, val fac: ByteArray?, val encoding: String)
+  private data class State(
+    val dat: ByteArray,
+    val fac: ByteArray?,
+    val encoding: String,
+    val action: String = "Open document",
+  )
 
   private var state = State(dat.copyOf(), fac?.copyOf(), Charset.forName(encoding).name())
   val encoding: String
@@ -33,6 +38,24 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
   val canRedo: Boolean
     get() = redoStates.isNotEmpty()
 
+  fun history(): List<HistoryEntry> =
+    (undoStates.toList() + state + redoStates.reversed()).mapIndexed { index, item ->
+      HistoryEntry(
+        index,
+        item.action,
+        index == undoStates.size,
+        saved?.let { it === item || same(it, item) } == true,
+      )
+    }
+
+  fun goToHistory(index: Int) {
+    require(index in 0..(undoStates.size + redoStates.size)) {
+      "History position is no longer available"
+    }
+    while (undoStates.size > index) undo()
+    while (undoStates.size < index) redo()
+  }
+
   fun datBytes() = state.dat.copyOf()
 
   fun facBytes() = state.fac?.copyOf()
@@ -45,7 +68,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
    * Reinterpret legacy names without transcoding a byte. Subsequent text edits use this charset.
    */
   fun setEncoding(name: String) {
-    commit(state.copy(encoding = Charset.forName(name).name()))
+    commit(state.copy(encoding = Charset.forName(name).name(), action = "Choose encoding · $name"))
   }
 
   fun undo(): Boolean {
@@ -64,12 +87,30 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     return true
   }
 
-  fun execute(command: EditCommand): RecordId? {
+  fun execute(command: EditCommand): RecordId? =
+    executeAll(listOf(command), command.label()).single()
+
+  /**
+   * Every command operates on the same private copy. A failure leaves document and history intact.
+   */
+  fun executeAll(commands: List<EditCommand>, label: String): List<RecordId?> {
+    require(commands.isNotEmpty() && label.isNotBlank())
     val working = Transaction(state.dat.copyOf(), state.fac?.copyOf())
-    val result = working.apply(command)
-    commit(State(working.dat, working.fac, state.encoding))
+    val result = commands.map(working::apply)
+    commit(State(working.dat, working.fac, state.encoding, label))
     return result
   }
+
+  /**
+   * Uses the same read-only placement checks as commit, including the complete building footprint.
+   */
+  fun placementProblem(moves: List<EditCommand.Move>): String? =
+    try {
+      Transaction(state.dat, state.fac).planMoves(moves)
+      null
+    } catch (problem: IllegalArgumentException) {
+      problem.message ?: "Invalid placement"
+    }
 
   private fun commit(candidate: State) {
     if (!same(state, candidate)) {
@@ -430,7 +471,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       }
     }
 
-    private fun position(row: Int, col: Int, width: Int, self: RecordId? = null): List<Int> {
+    private fun position(row: Int, col: Int, width: Int, moving: Set<Int> = emptySet()): List<Int> {
       val rows = dat.int(F.MAP_WIDTH_FILE_OFFSET)
       val columns = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
       require(rows in 1..100 && columns in 1..100) {
@@ -450,7 +491,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           require(
             cells.all {
               val v = dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * it)
-              v == 65535 || (self != null && v == occupant(self))
+              v == 65535 || v in moving
             },
           ) {
             "Target footprint is occupied"
@@ -475,13 +516,52 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         dat.put(F.OCCUPANCY_RECORDS_FILE_OFFSET + slot * 2, 2, 65535)
     }
 
+    fun planMoves(moves: List<EditCommand.Move>): List<Pair<EditCommand.Move, List<Int>>> {
+      rules()
+      require(moves.isNotEmpty()) { "Select at least one formation" }
+      val moving =
+        moves
+          .map { move ->
+            requireEntity(move.id)
+            occupant(move.id)
+          }
+          .toSet()
+      require(moving.size == moves.size) { "A formation cannot move twice in one drag" }
+      val claimed = mutableSetOf<Int>()
+      return moves.map { move ->
+        val width =
+          if (move.id.kind == RecordKind.BUILDING && dat.u8(byteOffset(move.id) + 4) in 1..2) 2
+          else 1
+        val cells = position(move.row, move.column, width, moving)
+        require(cells.all { claimed.add(it) }) { "Selected footprints overlap" }
+        move to cells
+      }
+    }
+
+    private fun applyMoves(moves: List<EditCommand.Move>): RecordId {
+      val changed =
+        planMoves(moves).filter { (move, _) ->
+          val p = byteOffset(move.id)
+          if (move.id.kind == RecordKind.ARMY)
+            dat.signed16(p) != move.row || dat.signed16(p + 2) != move.column
+          else dat.u8(p) != move.row || dat.u8(p + 1) != move.column
+        }
+      changed.forEach { (move, _) -> clearOccupancy(move.id) }
+      changed.forEach { (move, cells) -> place(move.id, move.row, move.column, cells) }
+      return moves.first().id
+    }
+
     private fun move(id: RecordId, row: Int, column: Int) {
       requireEntity(id)
+      val width = if (id.kind == RecordKind.BUILDING && dat.u8(byteOffset(id) + 4) in 1..2) 2 else 1
+      val cells = position(row, column, width)
+      clearOccupancy(id)
+      place(id, row, column, cells)
+    }
+
+    private fun place(id: RecordId, row: Int, column: Int, cells: List<Int>) {
       val p = byteOffset(id)
       val army = id.kind == RecordKind.ARMY
-      val width = if (!army && dat.u8(p + 4) in 1..2) 2 else 1
-      val cells = position(row, column, width, id)
-      clearOccupancy(id)
       dat.put(p, if (army) 2 else 1, row)
       dat.put(p + if (army) 2 else 1, if (army) 2 else 1, column)
       if (army) {
@@ -637,9 +717,24 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           move(id, command.row, command.column)
           id
         }
-        is EditCommand.Move -> {
-          rules()
-          move(command.id, command.row, command.column)
+        is EditCommand.Move -> applyMoves(listOf(command))
+        is EditCommand.MoveMany -> applyMoves(command.moves)
+        is EditCommand.AdjustUnits -> {
+          requireEntity(command.id)
+          command.health?.let { require(it in 1..100) { "Health must be within 1–100" } }
+          command.fatigue?.let { require(it in 0..100) { "Fatigue must be within 0–100" } }
+          command.morale?.let { require(it in 0..20) { "Morale must be within 0–20" } }
+          val (base, count) = unitRange(command.id)
+          repeat(count) { slot ->
+            val p = base + 31 * slot
+            val type = dat.signed16(p)
+            // Cargo uses the health byte as a quantity. Unknown types stay untouched.
+            if (type in 0..34 && type !in 31..32) {
+              command.health?.let { dat[p + 9] = it.toByte() }
+              command.fatigue?.let { dat[p + 10] = it.toByte() }
+              command.morale?.let { dat[p + 11] = it.toByte() }
+            }
+          }
           command.id
         }
         is EditCommand.Clone -> {
@@ -684,30 +779,33 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           owner(command.owner)
           val p = byteOffset(command.id)
           val oldOwner = dat.u8(p + if (command.id.kind == RecordKind.ARMY) 4 else 2)
-          dat[p + if (command.id.kind == RecordKind.ARMY) 4 else 2] = command.owner.toByte()
-          val (base, count) = unitRange(command.id)
-          repeat(count) {
-            if (dat.signed16(base + 31 * it) != -1) dat[base + 31 * it + 2] = command.owner.toByte()
-          }
-          if (command.id.kind == RecordKind.ARMY) dat.fill(0, p + 316, p + 720)
-          else {
-            dat[p + 3] = command.owner.toByte()
-            updateRules { it.buildingOwner(command.id.slot, command.owner) }
-            if (
-              oldOwner in 0..4 &&
-                oldOwner != command.owner &&
-                dat.int(playerOffset(oldOwner) + 43) == command.id.slot
-            ) {
-              val next =
-                (0 until 100).firstOrNull {
-                  buildingActive(dat, it) &&
-                    dat.u8(buildingOffset(it) + 2) == oldOwner &&
-                    dat.u8(buildingOffset(it) + 4) == 2
-                } ?: -1
-              dat.put(playerOffset(oldOwner) + 43, 4, next)
+          if (oldOwner != command.owner) {
+            dat[p + if (command.id.kind == RecordKind.ARMY) 4 else 2] = command.owner.toByte()
+            val (base, count) = unitRange(command.id)
+            repeat(count) {
+              if (dat.signed16(base + 31 * it) != -1)
+                dat[base + 31 * it + 2] = command.owner.toByte()
             }
-            if (dat.u8(p + 4) == 2 && dat.int(playerOffset(command.owner) + 43) == -1)
-              dat.put(playerOffset(command.owner) + 43, 4, command.id.slot)
+            if (command.id.kind == RecordKind.ARMY) dat.fill(0, p + 316, p + 720)
+            else {
+              dat[p + 3] = command.owner.toByte()
+              updateRules { it.buildingOwner(command.id.slot, command.owner) }
+              if (
+                oldOwner in 0..4 &&
+                  oldOwner != command.owner &&
+                  dat.int(playerOffset(oldOwner) + 43) == command.id.slot
+              ) {
+                val next =
+                  (0 until 100).firstOrNull {
+                    buildingActive(dat, it) &&
+                      dat.u8(buildingOffset(it) + 2) == oldOwner &&
+                      dat.u8(buildingOffset(it) + 4) == 2
+                  } ?: -1
+                dat.put(playerOffset(oldOwner) + 43, 4, next)
+              }
+              if (dat.u8(p + 4) == 2 && dat.int(playerOffset(command.owner) + 43) == -1)
+                dat.put(playerOffset(command.owner) + 43, 4, command.id.slot)
+            }
           }
           command.id
         }
@@ -944,6 +1042,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       return SaveDocument(b, FacDocument.emptyScenario().toByteArray(), "windows-1250").apply {
         state.dat.writeText(0, 16, name)
         repeat(5) { state.dat.writeText(playerOffset(it) + 4, 11, "Player ${it + 1}") }
+        state = state.copy(action = "New scenario")
         saved = null
       }
     }
@@ -1033,6 +1132,9 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
             b.u8(p + 9),
             b.u8(p + 11),
             b.u8(p + 8),
+            b.u8(p + 10),
+            b.u8(p + 12) and 3,
+            (b.u8(p + 12) shr 2) and 3,
           )
       }
     }

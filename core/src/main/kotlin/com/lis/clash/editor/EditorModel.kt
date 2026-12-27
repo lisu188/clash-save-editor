@@ -53,6 +53,9 @@ data class UnitSnapshot(
   val health: Int,
   val morale: Int,
   val actionPoints: Int,
+  val fatigue: Int,
+  val statusLevel: Int,
+  val orderState: Int,
 )
 
 data class EntitySnapshot(
@@ -76,6 +79,8 @@ data class DocumentSnapshot(
   val dirty: Boolean,
   val issues: List<ValidationIssue>,
 )
+
+data class HistoryEntry(val index: Int, val label: String, val current: Boolean, val saved: Boolean)
 
 sealed interface EditCommand {
   data class SetProperty(val id: RecordId, val property: String, val value: String) : EditCommand
@@ -104,6 +109,15 @@ sealed interface EditCommand {
 
   data class Move(val id: RecordId, val row: Int, val column: Int) : EditCommand
 
+  data class MoveMany(val moves: List<Move>) : EditCommand
+
+  data class AdjustUnits(
+    val id: RecordId,
+    val health: Int? = null,
+    val fatigue: Int? = null,
+    val morale: Int? = null,
+  ) : EditCommand
+
   data class Delete(val id: RecordId) : EditCommand
 
   data class ChangeOwner(val id: RecordId, val owner: Int) : EditCommand
@@ -122,6 +136,37 @@ sealed interface EditCommand {
   data class SetTrap(val slot: Int, val ownerMask: Int) : EditCommand
 
   data class SetTraps(val slots: List<Int>, val ownerMask: Int) : EditCommand
+}
+
+internal fun EditCommand.label(): String {
+  fun RecordId.display() =
+    kind.name.lowercase().replace('_', ' ') + " #$slot" + (unitSlot?.let { ".$it" } ?: "")
+  return when (this) {
+    is EditCommand.SetProperty -> "Edit ${id.display()} · $property"
+    is EditCommand.ConfigurePlayer -> "Configure player #$slot"
+    is EditCommand.CreateArmy -> "Place army at $row,$column"
+    is EditCommand.CreateBuilding -> "Place building at $row,$column"
+    is EditCommand.Clone -> "Duplicate ${id.display()} at $row,$column"
+    is EditCommand.Move -> "Move ${id.display()} to $row,$column"
+    is EditCommand.MoveMany ->
+      if (moves.size == 1) moves.first().label() else "Move ${moves.size} formations"
+    is EditCommand.Delete -> "Delete ${id.display()}"
+    is EditCommand.ChangeOwner -> "Transfer ${id.display()} to player #$owner"
+    is EditCommand.AdjustUnits -> "Adjust units in ${id.display()}"
+    is EditCommand.AddUnit -> "Add unit to ${id.display()}"
+    is EditCommand.RemoveUnit -> "Remove unit #$unitSlot from ${id.display()}"
+    is EditCommand.PaintTiles -> {
+      val layers =
+        listOfNotNull(
+          terrain?.let { "terrain $it" },
+          overlay?.let { "overlay $it" },
+          road?.let { "road $it" },
+        )
+      "Paint ${layers.joinToString()} · ${slots.distinct().size} tiles"
+    }
+    is EditCommand.SetTrap -> "Set trap at ${slot/100},${slot%100}"
+    is EditCommand.SetTraps -> "Set traps · ${slots.distinct().size} tiles"
+  }
 }
 
 /** Fields whose changes require other DAT fields or FAC facts cannot use the scalar editor. */

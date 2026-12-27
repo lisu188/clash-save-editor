@@ -112,6 +112,23 @@ class SaveDocumentTest {
   }
 
   @Test
+  fun returningADragOrKeepingTheSameOwnerPreservesOrdersAndVisibility() {
+    val source = draft()
+    val army = source.execute(EditCommand.CreateArmy(5, 6, 0))!!
+    val bytes = source.datBytes()
+    val offset = SaveDocument.byteOffset(army)
+    bytes.put(offset + 316, 4, 1)
+    bytes.put(offset + 320, 4, 0x00020504)
+    for (command in listOf(EditCommand.Move(army, 5, 6), EditCommand.ChangeOwner(army, 0))) {
+      val doc = SaveDocument.fromDat(bytes, source.facBytes())
+      doc.execute(command)
+      assertEquals(0L, doc.revision, command.toString())
+      assertContentEquals(bytes, doc.datBytes())
+      assertFalse(doc.canUndo)
+    }
+  }
+
+  @Test
   fun armyMoveClearsPathAndCloningDropsRuntimeFactHandle() {
     val source = draft()
     val id = source.execute(EditCommand.CreateArmy(1, 1, 0, 2))!!

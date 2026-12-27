@@ -69,6 +69,11 @@ map, including disconnected regions. The preview shows the affected cells.
 Eyedropper samples that layer without editing and returns to freehand. The
 editor still checks which values are safe to write. A complete stroke undoes
 in one step, including changes to companion facts and queued movement.
+The document keeps up to 50 undo steps. Multi-formation moves check all
+destinations together, including the space vacated by the group. Returning a
+formation to its starting cell or leaving its owner unchanged preserves any
+queued orders. Bulk health, fatigue and morale changes skip cargo quantities
+and unit types outside the supported roster.
 
 The inspector presents identity, player, location, units, and common properties
 first. Advanced fields and source bytes remain available in a disclosure. A
