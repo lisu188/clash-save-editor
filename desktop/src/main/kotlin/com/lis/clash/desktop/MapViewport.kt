@@ -1,8 +1,28 @@
 package com.lis.clash.desktop
 
+import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.floor
 import kotlin.math.min
+
+/** Shared by the canvas, minimap and zoom controls. Retain the view when switching pages. */
+internal class MapCamera {
+  val view = mutableStateOf(MapViewport())
+  val size = mutableStateOf(IntSize.Zero)
+  val fit = mutableStateOf(true)
+  var nativeInitialized by mutableStateOf(false)
+  var focusedSequence by mutableStateOf(0)
+
+  fun move(target: MapViewport) {
+    fit.value = false
+    view.value = target
+  }
+
+  fun zoom(factor: Float) {
+    move(view.value.zoom(factor, size.value.width / 2f, size.value.height / 2f))
+  }
+}
 
 /** Screen coordinates are column/x and row/y; DAT storage always has 100 cells per row. */
 data class MapViewport(val cellSize: Float = 8f, val x: Float = 24f, val y: Float = 24f) {

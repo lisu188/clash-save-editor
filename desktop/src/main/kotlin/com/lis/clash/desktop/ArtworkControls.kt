@@ -102,11 +102,11 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
 }
 
 @Composable
-internal fun EditorEmblem() {
+internal fun EditorEmblem(compact: Boolean = false) {
   val art = LocalArtwork.current
   val crest = art?.crest
   if (crest != null) {
-    androidx.compose.foundation.Canvas(Modifier.size(42.dp)) {
+    androidx.compose.foundation.Canvas(Modifier.size(if (compact) 32.dp else 42.dp)) {
       drawImage(
         crest,
         srcOffset = IntOffset(88, 23),
@@ -120,7 +120,7 @@ internal fun EditorEmblem() {
       Icon(
         Icons.Outlined.Map,
         null,
-        Modifier.padding(9.dp).size(23.dp),
+        Modifier.padding(if (compact) 6.dp else 9.dp).size(if (compact) 19.dp else 23.dp),
         tint = MaterialTheme.colorScheme.onPrimary,
       )
     }

@@ -40,16 +40,16 @@ fun EditorWindow(
   val dark = state.darkMode ?: isSystemInDarkTheme()
   var inspectorWidth by remember { mutableStateOf(316f) }
   var bottomHeight by remember { mutableStateOf(190f) }
-  var request by remember { mutableStateOf<ActionRequest?>(null) }
-  val create: (String) -> Unit = { request = ActionRequest(it, state.selection) }
+  val create: (String) -> Unit = { state.request = ActionRequest(it, state.selection) }
   StudioTheme(dark, state.artwork.takeIf { state.artworkVisible }) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       if (!state.hasDocument) StartupScreen(state, actions, dark) { state.darkMode = !dark }
       else
         BoxWithConstraints {
           val compact = maxWidth < 1180.dp
-          LaunchedEffect(Unit) {
-            if (compact && state.selection == null) state.inspectorOpen = false
+          LaunchedEffect(state.document) {
+            if (compact && state.selection == null && state.mapPanel == MapPanel.INSPECTOR)
+              state.inspectorOpen = false
           }
           Column(
             Modifier.fillMaxSize()
@@ -57,21 +57,26 @@ fun EditorWindow(
           ) {
             AppToolbar(state, actions, dark, compact) { state.darkMode = !dark }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (state.page == WorkspacePage.MAP) MapToolbar(state, compact, create)
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
             Row(Modifier.weight(1f)) {
               Sidebar(
                 state,
                 compact,
-                Modifier.width(if (compact) 70.dp else 196.dp).fillMaxHeight(),
+                Modifier.width(
+                    if (!compact) 188.dp
+                    else if (state.page == WorkspacePage.MAP) 151.dp else 70.dp,
+                  )
+                  .fillMaxHeight(),
               )
               Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                   when (state.page) {
-                    WorkspacePage.MAP -> WorldMap(state, create)
+                    WorkspacePage.MAP -> WorldMap(state)
                     WorkspacePage.ARMIES -> EntityTable(state, RecordKind.ARMY, create)
                     WorkspacePage.BUILDINGS -> EntityTable(state, RecordKind.BUILDING, create)
                     WorkspacePage.PLAYERS ->
-                      PlayersPage(state) { request = ActionRequest("player", it) }
+                      PlayersPage(state) { state.request = ActionRequest("player", it) }
                     WorkspacePage.SCENARIO -> ScenarioPage(state)
                   }
                 }
@@ -82,12 +87,13 @@ fun EditorWindow(
               }
               if (state.inspectorOpen) {
                 VerticalGrip { inspectorWidth = (inspectorWidth - it).coerceIn(280f, 380f) }
-                Inspector(
-                  state,
-                  Modifier.width(if (compact) 292.dp else inspectorWidth.dp).fillMaxHeight(),
-                ) { kind, id ->
-                  request = ActionRequest(kind, id)
+                val panel =
+                  Modifier.width(if (compact) 286.dp else inspectorWidth.dp).fillMaxHeight()
+                val action: (String, RecordId) -> Unit = { kind, id ->
+                  state.request = ActionRequest(kind, id)
                 }
+                if (state.page == WorkspacePage.MAP) MapDock(state, panel, action)
+                else Inspector(state, panel, action)
               }
             }
             StatusBar(state)
@@ -144,7 +150,7 @@ fun EditorWindow(
           TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text("Cancel") }
         },
       )
-    request?.let { action -> EditActionDialog(state, action) { request = null } }
+    state.request?.let { action -> EditActionDialog(state, action) { state.request = null } }
   }
 }
 
@@ -160,29 +166,27 @@ private fun AppToolbar(
   Row(
     Modifier.fillMaxWidth()
       .background(MaterialTheme.colorScheme.surface)
-      .height(68.dp)
-      .padding(horizontal = 18.dp),
+      .height(47.dp)
+      .padding(horizontal = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
   ) {
-    EditorEmblem()
+    EditorEmblem(compact = true)
     if (!compact)
-      Column(Modifier.width(148.dp)) {
-        Text(
-          "UNOFFICIAL",
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-          "Clash Save Editor",
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
-        )
-      }
+      Text(
+        "Clash Save Editor",
+        Modifier.padding(horizontal = 7.dp),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+      )
     Box {
-      TextButton({ fileMenu = true }, enabled = !state.busy) {
-        Text("File")
-        Icon(Icons.Outlined.ExpandMore, null, Modifier.padding(start = 4.dp).size(16.dp))
+      TextButton(
+        { fileMenu = true },
+        enabled = !state.busy,
+        modifier = Modifier.height(32.dp).width(43.dp),
+        contentPadding = PaddingValues(0.dp),
+      ) {
+        Text("File", style = MaterialTheme.typography.labelLarge)
       }
       DropdownMenu(fileMenu, { fileMenu = false }) {
         DropdownMenuItem(
@@ -201,6 +205,23 @@ private fun AppToolbar(
           onClick = {
             fileMenu = false
             actions.open()
+          },
+        )
+        DropdownMenuItem(
+          text = { Text("Save project") },
+          leadingIcon = { Icon(Icons.Outlined.Save, null) },
+          trailingIcon = { Text("Ctrl+S") },
+          onClick = {
+            fileMenu = false
+            actions.saveProject()
+          },
+        )
+        DropdownMenuItem(
+          text = { Text("Export save") },
+          leadingIcon = { Icon(Icons.Outlined.FileUpload, null) },
+          onClick = {
+            fileMenu = false
+            actions.export()
           },
         )
         HorizontalDivider()
@@ -232,6 +253,99 @@ private fun AppToolbar(
           )
         }
       }
+    }
+    MenuButton("Edit", enabled = !state.busy) { close ->
+      DropdownMenuItem(
+        text = { Text("Undo") },
+        enabled = state.document.canUndo,
+        trailingIcon = { Text("Ctrl+Z") },
+        onClick = {
+          close()
+          state.undo()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Redo") },
+        enabled = state.document.canRedo,
+        trailingIcon = { Text("Ctrl+Y") },
+        onClick = {
+          close()
+          state.redo()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Edit history") },
+        onClick = {
+          close()
+          state.page = WorkspacePage.MAP
+          state.openPanel(MapPanel.HISTORY)
+        },
+      )
+    }
+    MenuButton("View") { close ->
+      for (page in WorkspacePage.entries) DropdownMenuItem(
+        text = { Text(page.label) },
+        leadingIcon = { Icon(page.icon(), null) },
+        onClick = {
+          close()
+          state.page = page
+        },
+      )
+      HorizontalDivider()
+      DropdownMenuItem(
+        text = { Text("Tool palette") },
+        onClick = {
+          close()
+          state.page = WorkspacePage.MAP
+          state.openPanel(MapPanel.TOOLS)
+        },
+      )
+      LayerMenuItem(
+        "Inspector",
+        state.inspectorOpen &&
+          (state.page != WorkspacePage.MAP || state.mapPanel == MapPanel.INSPECTOR),
+      ) {
+        if (it) state.openPanel(MapPanel.INSPECTOR) else state.inspectorOpen = false
+      }
+      LayerMenuItem("Diagnostics", state.bottomOpen) { state.bottomOpen = it }
+    }
+    if (state.page == WorkspacePage.MAP)
+      MenuButton("Layers") {
+        LayerMenuItem("Terrain", state.showTerrain) { state.showTerrain = it }
+        LayerMenuItem("Overlays", state.showOverlays) { state.showOverlays = it }
+        LayerMenuItem("Roads & bridges", state.showRoads) { state.showRoads = it }
+        LayerMenuItem("Armies", state.showArmies) { state.showArmies = it }
+        LayerMenuItem("Buildings", state.showBuildings) { state.showBuildings = it }
+        LayerMenuItem("Occupancy", state.showOccupancy) { state.showOccupancy = it }
+        LayerMenuItem("Traps", state.showTraps) { state.showTraps = it }
+        HorizontalDivider(Modifier.padding(vertical = 5.dp))
+        LayerMenuItem("Tile grid", state.showGrid) { state.showGrid = it }
+        LayerMenuItem("Minimap", state.showMinimap) { state.showMinimap = it }
+
+        LayerMenuItem("Numbered rulers", state.showRulers) { state.showRulers = it }
+      }
+    MenuButton("Tools", enabled = !state.busy) { close ->
+      DropdownMenuItem(
+        text = { Text("Check playable save") },
+        onClick = {
+          close()
+          state.runExportChecks()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Scenario properties") },
+        onClick = {
+          close()
+          state.page = WorkspacePage.SCENARIO
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Player setup") },
+        onClick = {
+          close()
+          state.page = WorkspacePage.PLAYERS
+        },
+      )
     }
     VerticalDivider(Modifier.height(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
     Column(Modifier.weight(1f).padding(start = 6.dp)) {
@@ -280,13 +394,21 @@ private fun AppToolbar(
     OutlinedButton(
       actions.saveProject,
       enabled = !state.busy,
-      contentPadding = PaddingValues(14.dp, 9.dp),
+      modifier = Modifier.height(33.dp),
+      shape = RoundedCornerShape(4.dp),
+      contentPadding = PaddingValues(10.dp, 4.dp),
     ) {
       Icon(Icons.Outlined.Save, null, Modifier.size(17.dp))
       Spacer(Modifier.width(7.dp))
       Text("Save project")
     }
-    Button(actions.export, enabled = !state.busy, contentPadding = PaddingValues(14.dp, 9.dp)) {
+    Button(
+      actions.export,
+      enabled = !state.busy,
+      modifier = Modifier.height(33.dp),
+      shape = RoundedCornerShape(4.dp),
+      contentPadding = PaddingValues(10.dp, 4.dp),
+    ) {
       Icon(Icons.Outlined.FileUpload, null, Modifier.size(17.dp))
       Spacer(Modifier.width(7.dp))
       Text("Export save")
@@ -308,20 +430,25 @@ private fun AppToolbar(
 
 @Composable
 private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
+  val map = state.page == WorkspacePage.MAP
+  val rail = compact && !map
   Column(
     modifier
       .background(NavigationInk)
       .artTexture(LocalArtwork.current, wood = true, opacity = .39f)
-      .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 20.dp),
+      .padding(horizontal = if (compact) 6.dp else 8.dp, vertical = 7.dp),
   ) {
+    if (map && state.showMinimap) {
+      val camera = state.camera
+      Minimap(
+        state,
+        camera.view.value,
+        camera.size.value,
+        Modifier.padding(bottom = 6.dp),
+        camera::move,
+      )
+    }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-      if (!compact)
-        Text(
-          "WORKSPACE",
-          Modifier.padding(12.dp, 0.dp, 0.dp, 12.dp),
-          style = MaterialTheme.typography.labelSmall,
-          color = NavigationMuted,
-        )
       WorkspacePage.entries.forEach { page ->
         val active = state.page == page
         val count =
@@ -338,16 +465,16 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
             if (page == WorkspacePage.SCENARIO) state.selection = null
           },
           modifier =
-            Modifier.fillMaxWidth().padding(bottom = 5.dp).semantics {
+            Modifier.fillMaxWidth().padding(bottom = 2.dp).semantics {
               selected = active
               contentDescription = page.label
             },
           color =
             if (active) (if (LocalArtwork.current == null) Color(0xFF294C4D) else Color(0xFF784021))
             else Color.Transparent,
-          shape = RoundedCornerShape(8.dp),
+          shape = RoundedCornerShape(3.dp),
         ) {
-          if (compact)
+          if (rail)
             Column(
               Modifier.padding(vertical = 11.dp),
               horizontalAlignment = Alignment.CenterHorizontally,
@@ -361,11 +488,16 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
               )
             }
           else
-            Row(Modifier.padding(12.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+              Modifier.padding(if (compact) 4.dp else 8.dp, 5.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
               WorkspaceIcon(page, active, compact)
               Text(
                 page.label,
-                Modifier.weight(1f).padding(start = 12.dp),
+                Modifier.weight(1f).padding(start = if (compact) 5.dp else 9.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 color =
@@ -381,10 +513,8 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
             }
         }
       }
-      if (
-        !compact &&
-          state.page in listOf(WorkspacePage.MAP, WorkspacePage.ARMIES, WorkspacePage.BUILDINGS)
-      ) {
+      if (map) ObjectBrowser(state)
+      if (!compact && !map && state.page in listOf(WorkspacePage.ARMIES, WorkspacePage.BUILDINGS)) {
         HorizontalDivider(
           Modifier.padding(vertical = 20.dp),
           color = Color.White.copy(alpha = .10f),
@@ -416,29 +546,96 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
           )
       }
     }
-    if (!compact) {
-      Column(Modifier.padding(12.dp)) {
-        Text(
-          "${state.snapshot.mapWidth} × ${state.snapshot.mapHeight}",
-          color = if (LocalArtwork.current != null) NavigationMuted else Color(0xFFCAD8D8),
-          style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-          "WORLD SIZE · TILES",
-          color = NavigationMuted,
-          style = MaterialTheme.typography.labelSmall,
-        )
+    if (!rail) {
+      HorizontalDivider(
+        Modifier.padding(vertical = 4.dp),
+        color = NavigationMuted.copy(alpha = .35f),
+      )
+      Text(
+        "${state.snapshot.mapWidth} × ${state.snapshot.mapHeight}  ·  ${state.snapshot.entities.size} objects",
+        Modifier.padding(6.dp),
+        color = NavigationMuted,
+        style = MaterialTheme.typography.labelSmall,
+        maxLines = 1,
+      )
+    }
+  }
+}
+
+@Composable
+private fun ObjectBrowser(state: EditorState) {
+  val entities = state.snapshot.entities
+  HorizontalDivider(Modifier.padding(vertical = 6.dp), color = NavigationMuted.copy(alpha = .35f))
+  Text(
+    "PLACED OBJECTS",
+    Modifier.padding(6.dp, 4.dp),
+    style = MaterialTheme.typography.labelSmall,
+    color = NavigationMuted,
+  )
+  for (kind in listOf(RecordKind.ARMY, RecordKind.BUILDING)) {
+    val matching =
+      remember(entities, state.ownerFilter) {
+        entities.filter {
+          it.id.kind == kind && (state.ownerFilter == null || state.ownerFilter == it.owner)
+        }
       }
-      HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Color.White.copy(alpha = .10f))
-      Row(Modifier.padding(12.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Computer, null, Modifier.size(15.dp), tint = NavigationMuted)
-        Text(
-          "Local workspace",
-          Modifier.padding(start = 8.dp),
-          style = MaterialTheme.typography.labelSmall,
-          color = NavigationMuted,
-        )
+    var expanded by remember(state.document) { mutableStateOf(matching.size <= 12) }
+    val label = if (kind == RecordKind.ARMY) "Armies" else "Buildings"
+    Row(
+      Modifier.fillMaxWidth().clickable { expanded = !expanded }.height(26.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+        if (expanded) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight,
+        null,
+        Modifier.size(17.dp),
+        tint = NavigationMuted,
+      )
+      Text(
+        "$label  ·  ${matching.size}",
+        style = MaterialTheme.typography.labelMedium,
+        color = NavigationMuted,
+      )
+    }
+    if (expanded) {
+      var limit by remember(state.document, state.ownerFilter) { mutableStateOf(30) }
+      matching.take(limit).forEach { entity ->
+        val id = entity.id
+        val title = entity.name.ifBlank { recordLabel(id) }
+        Row(
+          Modifier.fillMaxWidth()
+            .background(
+              if (state.selection == id) Color.White.copy(alpha = .15f) else Color.Transparent,
+            )
+            .clickable { state.showOnMap(id) }
+            .semantics { contentDescription = "Locate ${recordLabel(id)}" }
+            .padding(start = 12.dp, end = 4.dp)
+            .height(25.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          PlayerDot(entity.owner)
+          Text(
+            title,
+            Modifier.weight(1f).padding(horizontal = 5.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.White,
+          )
+          Text(
+            "${entity.row},${entity.column}",
+            style = MaterialTheme.typography.labelSmall,
+            color = NavigationMuted,
+          )
+        }
       }
+      if (limit < matching.size)
+        Text(
+          "Show more",
+          Modifier.fillMaxWidth().clickable { limit += 30 }.padding(7.dp),
+          color = NavigationMuted,
+          style = MaterialTheme.typography.labelMedium,
+        )
     }
   }
 }
@@ -476,8 +673,8 @@ private fun StatusBar(state: EditorState) {
   Row(
     Modifier.fillMaxWidth()
       .background(MaterialTheme.colorScheme.surface)
-      .height(34.dp)
-      .padding(horizontal = 16.dp),
+      .height(30.dp)
+      .padding(horizontal = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {

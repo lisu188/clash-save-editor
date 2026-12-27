@@ -87,11 +87,10 @@ internal fun Minimap(
   val current by rememberUpdatedState(viewport)
   val onMove by rememberUpdatedState(move)
   val forces = state.minimapForces
-  val compact = canvasSize.width < 750
   Surface(
-    modifier.width(if (compact) 138.dp else 172.dp),
+    modifier.fillMaxWidth(),
     color = MaterialTheme.colorScheme.surface.copy(alpha = .97f),
-    shape = RoundedCornerShape(8.dp),
+    shape = RoundedCornerShape(3.dp),
     shadowElevation = 4.dp,
   ) {
     Column(Modifier.padding(6.dp)) {

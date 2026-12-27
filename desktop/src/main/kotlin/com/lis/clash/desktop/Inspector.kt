@@ -36,24 +36,26 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
       .background(MaterialTheme.colorScheme.surface)
       .artTexture(LocalArtwork.current, opacity = .08f),
   ) {
-    Row(
-      Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 18.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Icon(
-        Icons.Outlined.Tune,
-        null,
-        Modifier.size(17.dp),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Text(
-        "Inspector",
-        Modifier.weight(1f).padding(start = 9.dp),
-        style = MaterialTheme.typography.titleSmall,
-      )
-      StudioIconButton("Close inspector", Icons.Outlined.Close) { state.inspectorOpen = false }
+    if (state.page != WorkspacePage.MAP) {
+      Row(
+        Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Icon(
+          Icons.Outlined.Tune,
+          null,
+          Modifier.size(17.dp),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+          "Inspector",
+          Modifier.weight(1f).padding(start = 9.dp),
+          style = MaterialTheme.typography.titleSmall,
+        )
+        StudioIconButton("Close inspector", Icons.Outlined.Close) { state.inspectorOpen = false }
+      }
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     if (id == null) {
       GettingStarted(state, action)
     } else if (!exists) {

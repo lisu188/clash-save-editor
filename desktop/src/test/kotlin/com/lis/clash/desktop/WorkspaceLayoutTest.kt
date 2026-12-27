@@ -129,7 +129,32 @@ class WorkspaceLayoutTest(
       setContent { EditorWindow(state, actions, false, {}, {}, {}) }
       assertActionVisible(onNodeWithText("Open existing save"))
       savePreview("clash-welcome", captureToImage())
-      val doc = SaveDocument.newScenario("The River Gate")
+      // Imported terrain variation is only for the local art preview. Editing still follows
+      // TileEditingPolicy.
+      val draft = SaveDocument.newScenario("The River Gate")
+      val data = draft.datBytes()
+      for (row in 0..99) for (col in 0..99) {
+        val n = (row * 67 + col * 13 + row * col) % 17
+        val forest = (row - 19) * (row - 19) + (col - 22) * (col - 22) > 24 + n / 2
+        val terrain =
+          when {
+            col == 23 ||
+              row == 20 ||
+              (row in 18..19 && col in 19..20) ||
+              (row in 21..22 && col in 25..26) ||
+              (row == 21 && col == 22) ||
+              (row == 23 && col == 20) -> 0
+            forest && n > 3 -> 80
+            forest && n > 0 -> 1
+            n <= 1 -> 1
+            n == 2 && (row + col) % 2 == 0 -> 3
+            else -> 0
+          }
+        data[
+          SaveFormat.TILE_RECORDS_FILE_OFFSET + (row * 100 + col) * SaveFormat.TILE_RECORD_SIZE] =
+          terrain.toByte()
+      }
+      val doc = SaveDocument.fromDat(data, draft.facBytes())
       doc.execute(EditCommand.ConfigurePlayer(0, true, true, name = "North"))
       doc.execute(EditCommand.ConfigurePlayer(1, true, true, name = "South"))
       val army = doc.execute(EditCommand.CreateArmy(21, 22, 0, 1))!!
@@ -149,6 +174,11 @@ class WorkspaceLayoutTest(
       }
       onNodeWithText("100%").assertExists()
       savePreview("clash-map", captureToImage())
+      onNodeWithContentDescription("Tool palette").performClick()
+      onNodeWithContentDescription("Grassland · 0").performClick()
+      assertActionVisible(onNodeWithContentDescription("Brush size 5"))
+      savePreview("clash-palette", captureToImage())
+      onNodeWithContentDescription("Select and pan").performClick()
       onNodeWithContentDescription("Fit map to window").performClick()
       savePreview("clash-overview", captureToImage())
       onNodeWithContentDescription("Game artwork").performClick()

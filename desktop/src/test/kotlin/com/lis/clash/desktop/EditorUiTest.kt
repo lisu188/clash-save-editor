@@ -289,6 +289,40 @@ class EditorUiTest {
   }
 
   @Test
+  fun dockedBrushPaletteHistoryAndPlacedObjectTreeFollowOneDocument() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    doc.markSaved()
+    val army = doc.execute(EditCommand.CreateArmy(43, 27, 0))!!
+    val state = EditorState(doc)
+    show(state)
+    compose.onNodeWithContentDescription("Locate Army #0").performClick()
+    compose.runOnIdle { assertEquals(army, state.selection) }
+    compose.onNodeWithContentDescription("Tool palette").performClick()
+    compose.onNodeWithContentDescription("Sand · 4").performClick()
+    compose.onNodeWithContentDescription("Brush size 3").performClick()
+    val canvas = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    canvas.performTouchInput { click(center + Offset(80f, 20f)) }
+    compose.runOnIdle {
+      assertEquals(9, state.snapshot.tiles.count { it.terrain == 4 })
+      assertEquals(MapPanel.TOOLS, state.mapPanel)
+    }
+    compose.onNodeWithText("History").performClick()
+    compose.onNodeWithContentDescription("History step 1").performClick()
+    compose.runOnIdle {
+      assertTrue(state.snapshot.entities.isEmpty())
+      assertFalse(doc.dirty)
+    }
+    compose.onNodeWithContentDescription("History step 3").performClick()
+    compose.runOnIdle {
+      assertEquals(army, state.snapshot.entities.single().id)
+      assertEquals(9, state.snapshot.tiles.count { it.terrain == 4 })
+    }
+    compose.onNodeWithContentDescription("Hide rulers").performClick()
+    compose.runOnIdle { assertFalse(state.showRulers) }
+  }
+
+  @Test
   fun actualCanvasClickResolvesRectangularMapPhysicalTile() {
     val draft = SaveDocument.newScenario()
     draft.execute(EditCommand.ConfigurePlayer(0, true, true, name = "Amber"))
@@ -339,7 +373,7 @@ class EditorUiTest {
     doc.execute(EditCommand.ConfigurePlayer(0, true, true))
     val army = doc.execute(EditCommand.CreateArmy(75, 25, 0))!!
     doc.markSaved()
-    val state = EditorState(doc)
+    val state = EditorState(doc).apply { showMinimap = false }
     show(state)
     compose.onNodeWithContentDescription("Show minimap").performClick()
     compose.onNodeWithContentDescription("Show army concentrations").performClick()

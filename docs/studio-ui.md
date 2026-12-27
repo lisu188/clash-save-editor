@@ -50,10 +50,16 @@ Clearing filters preserves physical record selection and does not edit the save.
 
 ## Edit with context
 
-The map keeps placement, painting, brushes, layers, and player filtering above
-the canvas, with zoom and fit controls over the canvas. The inspector can be
-collapsed to make more room. Locate centers the selected formation or building
-at a usable scale and makes its entity layer visible.
+The map has a compact command bar and number rulers that highlight the cursor's
+row and column. Rulers and grid lines switch independently. The left pane
+contains the minimap and a collapsible list of placed armies and buildings.
+Choose a row to locate a formation. The toolbar's player flags isolate one
+owner. The right pane switches between **Palette**, **Inspector** and
+**History**. Select a thumbnail to activate a brush. All supported terrain,
+roads, tracks, sites and erasers are available even without game artwork.
+The inspector can be collapsed to make more room. History shows the current
+position and any retained saved step. Choosing a step travels there using
+undo or redo. Making an edit at an earlier step replaces the redo branch.
 
 Toggle the minimap beside the zoom controls or under **Layers**. Click or drag
 inside it to recenter the main canvas. The white outline marks the viewport.

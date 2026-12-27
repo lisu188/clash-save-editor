@@ -15,6 +15,12 @@ enum class WorkspacePage(val label: String, val symbol: String) {
   SCENARIO("Scenario", "☷"),
 }
 
+internal enum class MapPanel {
+  TOOLS,
+  INSPECTOR,
+  HISTORY,
+}
+
 enum class MapTool(val label: String) {
   SELECT("Select / pan"),
   TERRAIN("Paint terrain"),
@@ -68,7 +74,30 @@ class EditorState(initial: SaveDocument? = null) {
   var page by mutableStateOf(WorkspacePage.MAP)
   var query by mutableStateOf("")
   var ownerFilter by mutableStateOf<Int?>(null)
-  var tool by mutableStateOf(MapTool.SELECT)
+  internal var mapPanel by mutableStateOf(MapPanel.INSPECTOR)
+  internal var camera by mutableStateOf(MapCamera())
+  internal var request by mutableStateOf<ActionRequest?>(null)
+  var showRulers by mutableStateOf(true)
+  private var chosenTool by mutableStateOf(MapTool.SELECT)
+  var tool: MapTool
+    get() = chosenTool
+    set(value) {
+      chosenTool = value
+      if (value != MapTool.SELECT) openPanel(MapPanel.TOOLS)
+    }
+
+  internal fun openPanel(panel: MapPanel) {
+    inspectorOpen = true
+    mapPanel = panel
+  }
+
+  internal fun historyAt(index: Int) {
+    if (!busy && hasDocument) {
+      document.goToHistory(index)
+      refresh("History · ${document.history().first { it.current }.label}")
+    }
+  }
+
   var paintValue by mutableStateOf("0")
   internal var brushMode by mutableStateOf(BrushMode.DRAW)
   var brushSize by mutableStateOf(1)
@@ -81,7 +110,7 @@ class EditorState(initial: SaveDocument? = null) {
   var bottomOpen by mutableStateOf(false)
   var bottomTab by mutableStateOf(0)
   var exportIssues by mutableStateOf<List<ValidationIssue>?>(null)
-  var showMinimap by mutableStateOf(false)
+  var showMinimap by mutableStateOf(true)
   var minimapForces by mutableStateOf(false)
   var showGrid by mutableStateOf(false)
   var showTerrain by mutableStateOf(true)
@@ -122,6 +151,8 @@ class EditorState(initial: SaveDocument? = null) {
     sourcePath = source
     projectPath = project
     selection = null
+    camera = MapCamera()
+    request = null
     tool = MapTool.SELECT
     brushMode = BrushMode.DRAW
     brushSize = 1
@@ -133,6 +164,8 @@ class EditorState(initial: SaveDocument? = null) {
     bottomOpen = false
     exportIssues = null
     currentSnapshot = preparedSnapshot ?: value.snapshot()
+    mapPanel = if (snapshot.players.any { it.active }) MapPanel.TOOLS else MapPanel.INSPECTOR
+    inspectorOpen = true
     error = null
     recoveryPath = null
     notice =
@@ -172,7 +205,7 @@ class EditorState(initial: SaveDocument? = null) {
 
   fun select(id: RecordId, navigate: Boolean = false) {
     selection = id
-    inspectorOpen = true
+    openPanel(MapPanel.INSPECTOR)
     if (navigate)
       page =
         when (id.kind) {
@@ -188,6 +221,7 @@ class EditorState(initial: SaveDocument? = null) {
   }
 
   fun showOnMap(id: RecordId) {
+    tool = MapTool.SELECT
     select(id)
     val kind =
       when (id.kind) {
