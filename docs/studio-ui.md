@@ -122,9 +122,20 @@ The following shortcuts work with focus on the map.
 
 ## Save and inspect
 
-Save project is available throughout authoring. Export save performs the
-existing playable-save validation. Diagnostics are initially collapsed and can
-be opened from the status bar. Check playable save retains export-only findings
+**Tools → Compare saves** opens a DAT with its matching FAC or an editor project
+as a read-only reference. Values run from that file to the current document.
+**Tools → Review pending changes** uses the opened file, new scenario or last
+successful export as the reference. Saving a project does not reset this
+comparison. Changes include every physical record and field, unused slots,
+movement orders, unresolved bytes, encoding and companion facts. Filter by
+record type, search for values or offsets, and click a row to inspect the
+current record. Missing formations open the physical byte view.
+
+Save project is available throughout authoring. **Export save** reviews these
+changes and runs playable-save validation before choosing an output location.
+Close the preview to cancel. Export errors link to the diagnostics pane.
+
+Diagnostics are initially collapsed and can be opened from the status bar. Check playable save retains export-only findings
 until the document changes; structural checks are labeled separately. Reports
 and read-only source bytes can be selected and copied.
 

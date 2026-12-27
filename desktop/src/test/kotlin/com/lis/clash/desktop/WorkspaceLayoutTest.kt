@@ -4,9 +4,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.*
 import com.lis.clash.SaveFormat
 import com.lis.clash.editor.EditCommand
+import com.lis.clash.editor.IssueSeverity
 import com.lis.clash.editor.RecordId
 import com.lis.clash.editor.RecordKind
 import com.lis.clash.editor.SaveDocument
+import com.lis.clash.editor.ValidationIssue
+import com.lis.clash.editor.compareSaves
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -197,6 +200,46 @@ class WorkspaceLayoutTest(
       runOnIdle { assertFalse(state.artworkVisible) }
     }
   }
+
+  @Test
+  fun reviewProtectsExportAndLocatesAChangedRecord() =
+    runDesktopComposeUiTest(width = width, height = height) {
+      val doc = previewDocument()
+      val state = EditorState(doc).apply { darkMode = dark }
+      val army = RecordId(RecordKind.ARMY, 0)
+      state.execute(EditCommand.Move(army, 41, 21))
+      state.execute(EditCommand.AdjustUnits(army, morale = 14))
+      state.execute(EditCommand.PaintTiles(listOf(1133, 1134), terrain = 4))
+      val delta = compareSaves(requireNotNull(state.exportBaseline), doc)
+      val review = ComparisonReview(delta, "Previous.clashproj", doc.revision, true)
+      var accepted = 0
+      val actions =
+        EditorActions({}, {}, {}, {}, { state.review = review }, {}, confirmExport = { accepted++ })
+      setContent { EditorWindow(state, actions, false, {}, {}, {}) }
+      onNodeWithText("Export save").performClick()
+      onNodeWithText("Review export").assertIsDisplayed()
+      assertActionVisible(onNodeWithText("Choose export location…"))
+      savePreview("review", captureToImage())
+      onNodeWithText("Cancel").performClick()
+      runOnIdle {
+        assertEquals(0, accepted)
+        state.review =
+          review.copy(issues = listOf(ValidationIssue(IssueSeverity.ERROR, "Blocked", army)))
+      }
+      onNodeWithText("Choose export location…").assertIsNotEnabled()
+      onNodeWithContentDescription("Inspect Army #0").performClick()
+      runOnIdle {
+        assertEquals(null, state.review)
+        assertEquals(army, state.mapFocusRequest)
+        assertEquals(0, accepted)
+      }
+      onNodeWithText("Export save").performClick()
+      onNodeWithText("Choose export location…").performClick()
+      runOnIdle {
+        assertEquals(1, accepted)
+        assertEquals(null, state.review)
+      }
+    }
 
   @Test
   fun explicitInspectorToggleWorksWithoutASelection() =

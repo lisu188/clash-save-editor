@@ -150,6 +150,7 @@ fun EditorWindow(
           TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text("Cancel") }
         },
       )
+    state.review?.let { review -> ReviewDialog(state, review, actions) }
     state.request?.let { action ->
       if (action.kind == "deleteGroup") GroupDeletion(state) { state.request = null }
       else EditActionDialog(state, action) { state.request = null }
@@ -328,6 +329,22 @@ private fun AppToolbar(
         LayerMenuItem("Numbered rulers", state.showRulers) { state.showRulers = it }
       }
     MenuButton("Tools", enabled = !state.busy) { close ->
+      DropdownMenuItem(
+        text = { Text("Compare saves…") },
+        leadingIcon = { Icon(Icons.Outlined.Compare, null) },
+        onClick = {
+          close()
+          actions.compare()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Review pending changes") },
+        leadingIcon = { Icon(Icons.Outlined.Difference, null) },
+        onClick = {
+          close()
+          actions.pending()
+        },
+      )
       DropdownMenuItem(
         text = { Text("Check playable save") },
         onClick = {

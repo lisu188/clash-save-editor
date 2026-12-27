@@ -345,7 +345,7 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
               Row(
                 Modifier.fillMaxWidth()
                   .clickable(enabled = issue.recordId != null) {
-                    issue.recordId?.let { state.select(it, navigate = true) }
+                    issue.recordId?.let(state::inspectRecord)
                   }
                   .padding(vertical = 9.dp),
                 verticalAlignment = Alignment.Top,
@@ -453,7 +453,7 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
   }
 }
 
-private fun copyDetails(state: EditorState, text: String, message: String) {
+internal fun copyDetails(state: EditorState, text: String, message: String) {
   try {
     Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
     state.notice = message

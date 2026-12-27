@@ -10,6 +10,7 @@ import com.lis.clash.editor.PendingSaveSlotRecoveryException
 import com.lis.clash.editor.ProjectIO
 import com.lis.clash.editor.SaveDocument
 import com.lis.clash.editor.SaveSlotIO
+import com.lis.clash.editor.compareSaves
 import java.awt.Robot
 import java.nio.file.Files
 import java.nio.file.Path
@@ -33,6 +34,9 @@ data class EditorActions(
   val recover: () -> Unit = {},
   val loadArtwork: (Path?, Int) -> Unit = { _, _ -> },
   val toggleArtwork: () -> Unit = {},
+  val compare: () -> Unit = {},
+  val pending: () -> Unit = {},
+  val confirmExport: () -> Unit = {},
 )
 
 fun main(args: Array<String>) = application {
@@ -129,6 +133,52 @@ fun main(args: Array<String>) = application {
       state.loadingArtwork = false
     }
   }
+  fun review(compareFile: Boolean = false, export: Boolean = false) {
+    if (state.busy || !state.hasDocument || state.review != null) return
+    state.busy = true
+    scope.launch {
+      try {
+        val path =
+          if (compareFile)
+            withContext(Dispatchers.IO) {
+              chooseFile(
+                  false,
+                  "Compare with an earlier save or project",
+                  null,
+                  null,
+                  state.sourcePath,
+                )
+                ?.path
+            } ?: return@launch
+          else null
+        val current = state.document
+        val baseline = requireNotNull(state.exportBaseline)
+        val changes =
+          withContext(Dispatchers.IO) {
+            val before =
+              when {
+                path == null -> baseline
+                path.toString().endsWith(".clashproj", true) -> ProjectIO.load(path)
+                else -> SaveSlotIO.load(path)
+              }
+            compareSaves(before, current)
+          }
+        val issues = if (export) state.runExportChecks() else emptyList()
+        state.review =
+          ComparisonReview(
+            changes,
+            path?.fileName?.toString() ?: state.baselineLabel,
+            current.revision,
+            export,
+            issues,
+          )
+      } catch (failure: Exception) {
+        error(failure)
+      } finally {
+        state.busy = false
+      }
+    }
+  }
   val actions =
     EditorActions(
       loadArtwork = { directory, set ->
@@ -164,7 +214,10 @@ fun main(args: Array<String>) = application {
       },
       openRecent = { path -> requestGuarded { load(Path.of(path)) } },
       saveProject = { save() },
-      export = {
+      compare = { review(compareFile = true) },
+      pending = { review() },
+      export = { review(export = true) },
+      confirmExport = {
         if (!state.busy && state.hasDocument) {
           state.busy = true
           scope.launch {
@@ -200,6 +253,7 @@ fun main(args: Array<String>) = application {
                 withContext(Dispatchers.IO) {
                   SaveSlotIO.export(state.document, choice.path, choice.approvedReplacements)
                 }
+              state.exported(result.datPath)
               state.refresh(
                 "Game save exported · ${result.datPath.fileName} + FAC${if (result.backups.isNotEmpty()) " · ${result.backups.size} recovery backup(s) kept" else ""}",
               )
@@ -241,7 +295,14 @@ fun main(args: Array<String>) = application {
       else "Welcome — Unofficial Clash Save Editor",
     state = rememberWindowState(width = 1440.dp, height = 960.dp),
     onKeyEvent = { event ->
-      if (event.type == KeyEventType.KeyDown && event.isCtrlPressed && !state.busy) {
+      if (
+        event.type == KeyEventType.KeyDown &&
+          event.isCtrlPressed &&
+          !state.busy &&
+          state.review == null &&
+          state.request == null &&
+          state.error == null
+      ) {
         when (event.key) {
           Key.O -> {
             actions.open()

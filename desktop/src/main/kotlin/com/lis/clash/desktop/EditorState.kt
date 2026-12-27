@@ -61,6 +61,19 @@ internal const val READY_NOTICE = "Ready · Open a save or build a new scenario"
 class EditorState(initial: SaveDocument? = null) {
   private var currentDocument by mutableStateOf(initial)
   private var currentSnapshot by mutableStateOf(initial?.snapshot())
+  internal var exportBaseline = initial?.detachedCopy()
+    private set
+
+  internal var baselineLabel = "Session start"
+    private set
+
+  internal var review by mutableStateOf<ComparisonReview?>(null)
+
+  internal fun exported(path: Path) {
+    exportBaseline = document.detachedCopy()
+    baselineLabel = "Last export · ${path.fileName}"
+  }
+
   val hasDocument: Boolean
     get() = currentDocument != null
 
@@ -197,7 +210,10 @@ class EditorState(initial: SaveDocument? = null) {
   fun refresh(message: String? = null) {
     val nextSnapshot = document.snapshot()
     // Saving a project or exporting a slot updates the status, not the validated content.
-    if (currentSnapshot?.revision != nextSnapshot.revision) exportIssues = null
+    if (currentSnapshot?.revision != nextSnapshot.revision) {
+      exportIssues = null
+      review = null
+    }
     currentSnapshot = nextSnapshot
     if (message != null) notice = message
   }
@@ -209,6 +225,9 @@ class EditorState(initial: SaveDocument? = null) {
     preparedSnapshot: DocumentSnapshot? = null,
   ) {
     currentDocument = value
+    exportBaseline = value.detachedCopy()
+    baselineLabel = source?.fileName?.toString() ?: "New scenario"
+    review = null
     sourcePath = source
     projectPath = project
     selection = null
@@ -293,6 +312,37 @@ class EditorState(initial: SaveDocument? = null) {
           RecordKind.OPTIONS -> WorkspacePage.SCENARIO
           else -> WorkspacePage.MAP
         }
+  }
+
+  internal fun inspectRecord(id: RecordId) {
+    review = null
+    when (id.kind) {
+      RecordKind.TILE ->
+        if (
+          id.slot / 100 in 0 until snapshot.mapHeight && id.slot % 100 in 0 until snapshot.mapWidth
+        )
+          showOnMap(id)
+        else select(id, true)
+      RecordKind.ARMY,
+      RecordKind.ARMY_UNIT,
+      RecordKind.BUILDING,
+      RecordKind.BUILDING_UNIT ->
+        if (physicalSelectionExists(id, snapshot)) showOnMap(id)
+        else {
+          val parent =
+            RecordId(
+              if (id.kind == RecordKind.ARMY_UNIT) RecordKind.ARMY else RecordKind.BUILDING,
+              id.slot,
+            )
+          if (id.unitSlot != null && physicalSelectionExists(parent, snapshot)) showOnMap(parent)
+          else {
+            select(id, true)
+            bottomTab = 2
+            bottomOpen = true
+          }
+        }
+      else -> select(id, true)
+    }
   }
 
   fun showOnMap(id: RecordId) {
