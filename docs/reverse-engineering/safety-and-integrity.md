@@ -48,6 +48,20 @@ for in-place writes (see the [`createBackup` option](../mcp.md#writes-and-recove
 Those writes neither copy nor reconstruct FAC. Its coupled structured fields are
 blocked by the shared policy; deliberate raw writes remain the caller's responsibility.
 
+## Reading integrity and balance
+
+Format checks keep the physical table bounds even when an imported logical
+dimension exceeds 100. Findings identify the affected player, formation, unit
+or map cell where possible. Active path counts must fit 100 waypoints and the
+used coordinates must fit the map. A trap or site sharing ground with a
+formation is a warning because an in-game save may contain that combination.
+The editor still prevents placing a new formation on a trap or site.
+
+Balance totals distinguish the field roster and garrison, report cargo
+quantities separately, and sum unsigned 32-bit treasuries in a 64-bit total.
+Average health and morale are integer means, excluding cargo. The report
+makes no assumptions about a unit's relative combat strength.
+
 ## Runtime state and evidence limits
 
 Tile dwords at `+6/+10`, unit auxiliary state at `+18`, army fact handle at `+721`,

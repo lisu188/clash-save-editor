@@ -116,6 +116,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       null
     } catch (problem: IllegalArgumentException) {
       problem.message ?: "Invalid placement"
+    } catch (problem: IllegalStateException) {
+      problem.message ?: "Cannot read placement dependencies"
     }
 
   /** Validate a palette stamp without allocating a new record or changing the undo stack. */
@@ -236,7 +238,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     }
     val rows = b.int(F.MAP_WIDTH_FILE_OFFSET)
     val columns = b.int(F.MAP_HEIGHT_FILE_OFFSET)
-    if (rows !in 1..100 || columns !in 1..100) error("Map dimensions must each be within 1–100")
+    if (rows !in 1..100 || columns !in 1..100)
+      error("Map dimensions must each be within 1–100", RecordId(RecordKind.SAVE))
     val fac =
       state.fac?.let {
         runCatching { FacDocument.parse(it) }
@@ -263,8 +266,15 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     val assets = IntArray(5)
     for (kind in listOf(RecordKind.ARMY, RecordKind.BUILDING)) {
       for (slot in 0 until if (kind == RecordKind.ARMY) 500 else 100) {
-        if (!(if (kind == RecordKind.ARMY) armyActive(b, slot) else buildingActive(b, slot)))
-          continue
+        if (kind == RecordKind.BUILDING) {
+          val p = buildingOffset(slot)
+          val turns = b.signed16(p + 16)
+          if (turns != -1 && b.u8(p + 4) !in 0..3) {
+            error("Unsupported active building type ${b.u8(p+4)}", RecordId(kind, slot))
+          }
+          if (turns < -1) error("Invalid construction turns $turns", RecordId(kind, slot))
+          if (!buildingActive(b, slot)) continue
+        } else if (!armyActive(b, slot)) continue
         val id = RecordId(kind, slot)
         val p = byteOffset(id)
         val owner = b.u8(p + if (kind == RecordKind.ARMY) 4 else 2)
@@ -285,7 +295,21 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           continue
         }
         val width = if (kind == RecordKind.BUILDING && type in 1..2) 2 else 1
-        if (row < 0 || col < 0 || row + width > rows || col + width > columns)
+        if (kind == RecordKind.ARMY) {
+          val count = b.int(p + 316)
+          if (count !in 0..100) error("Invalid queued waypoint count $count", id)
+          else
+            for (index in 0 until count) {
+              val pos = p + 320 + index * 4
+              if (b.u8(pos) >= minOf(100, rows) || b.u8(pos + 1) >= minOf(100, columns)) {
+                error("Movement waypoint $index is outside the active map", id)
+                break
+              }
+            }
+        }
+        if (
+          row < 0 || col < 0 || row + width > minOf(rows, 100) || col + width > minOf(columns, 100)
+        )
           error("Entity footprint is outside the map", id)
         else if (!(kind == RecordKind.ARMY && b.u8(p + 720) != 0)) {
           for (r in row until row + width) for (c in col until col + width) {
@@ -301,35 +325,69 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           val ut = b.signed16(up)
           if (ut == -1) empty = true
           else {
-            if (ut !in 0..40) error("Unsupported unit type $ut in slot $u", id)
-            if (empty) error("Unit slots must form a packed sequence", id)
-            if (b.u8(up + 2) != owner) error("Unit owner differs from its containing entity", id)
+            val unit =
+              RecordId(
+                if (kind == RecordKind.ARMY) RecordKind.ARMY_UNIT else RecordKind.BUILDING_UNIT,
+                slot,
+                u,
+              )
+            if (ut !in 0..40) error("Unsupported unit type $ut in slot $u", unit)
+            if (empty) error("Unit slots must form a packed sequence", unit)
+            if (b.u8(up + 2) != owner) error("Unit owner differs from its containing entity", unit)
             if (ut !in 31..32 && b.u8(up + 9) !in 1..100)
-              error("Unit health must be within 1–100", id)
+              error("Unit health must be within 1–100", unit)
             if (b.u8(up + 10) > 100 || b.u8(up + 11) > 20)
-              error("Unit fatigue must be 0–100 and morale 0–20", id)
+              error("Unit fatigue must be 0–100 and morale 0–20", unit)
           }
         }
       }
     }
-    val mismatches =
-      (0 until 10000).count { expected[it] != b.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * it) }
-    if (mismatches != 0) error("Occupancy differs from entity footprints in $mismatches cells")
+    for (slot in expected.indices) {
+      val actual = b.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * slot)
+      if (actual != expected[slot])
+        error(
+          "Occupancy at ${slot/100},${slot%100} is $actual, expected ${expected[slot]} from footprints",
+          RecordId(RecordKind.TILE, slot),
+        )
+    }
     if (forExport) {
       val visibleTiles =
         (0 until rows.coerceIn(0, 100)).flatMap { r ->
           (0 until columns.coerceIn(0, 100)).map { c -> r * 100 + c }
         }
-      if (
-        visibleTiles.any {
-          val p = F.TILE_RECORDS_FILE_OFFSET + it * 14
-          b.u16(p) !in 0..1023 ||
-            listOf(b.u16(p + 2), b.u16(p + 4)).any { value -> value != 65535 && value !in 0..1023 }
+      for (slot in visibleTiles) {
+        val p = F.TILE_RECORDS_FILE_OFFSET + slot * 14
+        val ground = b.u16(p)
+        val overlay = b.u16(p + 2)
+        val road = b.u16(p + 4)
+        val trap = b.u8(F.TRAP_MASK_RECORDS_FILE_OFFSET + slot)
+        val occupied = expected[slot] != 65535
+        val id = RecordId(RecordKind.TILE, slot)
+        if (
+          ground !in 0..1023 ||
+            (overlay != 65535 && overlay !in 0..1023) ||
+            (road != 65535 && road !in 0..1023)
+        ) {
+          error(
+            "Visible terrain cannot contain empty cells or sprite IDs outside the supported 1024-entry table · ${slot/100},${slot%100}",
+            id,
+          )
         }
-      )
-        error(
-          "Visible terrain cannot contain empty cells or sprite IDs outside the supported 1024-entry table",
-        )
+        if (trap != 0 && (ground != 0 && ground != 4 || overlay != 65535 || occupied))
+          issues +=
+            ValidationIssue(
+              IssueSeverity.WARNING,
+              "Trap on occupied or nonstandard ground · Check tile ${slot/100},${slot%100}",
+              id,
+            )
+        if (occupied && (ground == 752 || ground == 755 || overlay in 728..739))
+          issues +=
+            ValidationIssue(
+              IssueSeverity.WARNING,
+              "Treasure or religious site overlaps a formation at ${slot/100},${slot%100}",
+              id,
+            )
+      }
       val active = (0..4).filter { b.int(playerOffset(it)) != 0 }
       val activeMask = active.fold(0) { mask, slot -> mask or (1 shl slot) }
       for (slot in 0 until 10000) {
@@ -397,14 +455,15 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
               else -> null
             }
           if (building != null && building in 0..99) {
+            val target = RecordId(RecordKind.BUILDING, building)
             if (!buildingActive(b, building))
-              error("FAC ${a[0]} references an inactive building $building")
+              error("FAC ${a[0]} references an inactive building $building", target)
             else if (a[0] == "schemat" && a[1].toIntOrNull() != b.u8(buildingOffset(building) + 2))
-              error("FAC scheme owner differs from building $building")
+              error("FAC scheme owner differs from building $building", target)
             else if (a[0] == "zamek" && b.signed16(buildingOffset(building) + 16) == 0)
-              error("FAC construction fact references completed building $building")
+              error("FAC construction fact references completed building $building", target)
             else if (a[0] == "zbudowano" && b.signed16(buildingOffset(building) + 16) != 0)
-              error("FAC completed fact references unfinished building $building")
+              error("FAC completed fact references unfinished building $building", target)
           }
         }
         val siteFacts =
