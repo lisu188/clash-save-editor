@@ -85,6 +85,20 @@ class FacDocument private constructor(private val text: String, val forms: List<
       null,
     )
 
+  /** A structural scheme depends on an active building and its owner. No facts are inferred. */
+  internal fun scheme(slot: Int, owner: Int, scheme: Int?): FacDocument {
+    require(scheme == null || scheme in 1..3) { "Building scheme must be 1–3 or unset" }
+    fun matches(a: List<String>) = a.size == 4 && a[0] == "schemat" && a[2] == slot.toString()
+    val current = forms.filter { matches(it.atoms) }
+    if (scheme == null && current.isEmpty()) return this
+    if (
+      scheme != null &&
+        current.singleOrNull()?.atoms == listOf("schemat", "$owner", "$slot", "$scheme")
+    )
+      return this
+    return replace(::matches, scheme?.let { "(schemat $owner $slot $it)" })
+  }
+
   fun buildingOwner(slot: Int, owner: Int): FacDocument {
     val matching = forms.filter {
       it.atoms.size == 4 && it.atoms[0] == "schemat" && it.atoms[2] == slot.toString()

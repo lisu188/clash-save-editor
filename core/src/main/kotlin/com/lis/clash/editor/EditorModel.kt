@@ -83,6 +83,12 @@ data class DocumentSnapshot(
 data class HistoryEntry(val index: Int, val label: String, val current: Boolean, val saved: Boolean)
 
 sealed interface EditCommand {
+  data class ResizeMap(val columns: Int, val rows: Int) : EditCommand
+
+  data class TurnPlayers(val turnOwner: Int, val viewedPlayer: Int) : EditCommand
+
+  data class BuildingScheme(val id: RecordId, val scheme: Int?) : EditCommand
+
   data class SetProperty(val id: RecordId, val property: String, val value: String) : EditCommand
 
   data class ConfigurePlayer(
@@ -144,6 +150,9 @@ internal fun EditCommand.label(): String {
   return when (this) {
     is EditCommand.SetProperty -> "Edit ${id.display()} · $property"
     is EditCommand.ConfigurePlayer -> "Configure player #$slot"
+    is EditCommand.ResizeMap -> "Resize map to $columns × $rows"
+    is EditCommand.TurnPlayers -> "Set turn owner #$turnOwner and view #$viewedPlayer"
+    is EditCommand.BuildingScheme -> "Update building #${id.slot} scheme"
     is EditCommand.CreateArmy -> "Place army at $row,$column"
     is EditCommand.CreateBuilding -> "Place building at $row,$column"
     is EditCommand.Clone -> "Duplicate ${id.display()} at $row,$column"

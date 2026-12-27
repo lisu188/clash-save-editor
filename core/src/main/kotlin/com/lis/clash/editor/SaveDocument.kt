@@ -683,8 +683,123 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       return RecordId(kind, slot)
     }
 
+    private fun resize(command: EditCommand.ResizeMap) {
+      val rules = rules()
+      val columns = command.columns
+      val rows = command.rows
+      val oldRows = dat.int(F.MAP_WIDTH_FILE_OFFSET)
+      val oldColumns = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
+      require(columns in 1..100 && rows in 1..100 && oldRows in 1..100 && oldColumns in 1..100) {
+        "Map dimensions must each be within 1–100"
+      }
+      if (columns == oldColumns && rows == oldRows) return
+      fun inside(row: Int, col: Int, extent: Int = 1) =
+        row >= 0 && col >= 0 && row <= rows - extent && col <= columns - extent
+      for (slot in 0 until F.ARMY_RECORD_COUNT) if (armyActive(dat, slot)) {
+        val p = armyOffset(slot)
+        require(inside(dat.signed16(p), dat.signed16(p + 2))) {
+          "Army #$slot would be outside the map"
+        }
+        val count = dat.int(p + 316)
+        require(count in 0..100) { "Army #$slot has an invalid path length" }
+        for (i in 0 until count) {
+          val offset = p + 320 + 4 * i
+          require(inside(dat.u8(offset), dat.u8(offset + 1))) {
+            "Army #$slot has a waypoint outside the new map"
+          }
+        }
+      }
+      for (slot in 0 until F.BUILDING_RECORD_COUNT) if (buildingActive(dat, slot)) {
+        val p = buildingOffset(slot)
+        val type = dat.u8(p + 4)
+        require(type in 0..2) { "Building type 3 is inspection-only" }
+        require(inside(dat.u8(p), dat.u8(p + 1), if (type == 0) 1 else 2)) {
+          "Building #$slot would be cut by the new map boundary"
+        }
+      }
+      for (slot in 0 until F.TILE_RECORD_COUNT) {
+        val row = slot / 100
+        val col = slot % 100
+        val p = F.TILE_RECORDS_FILE_OFFSET + slot * F.TILE_RECORD_SIZE
+        if (inside(row, col)) {
+          if (row >= oldRows || col >= oldColumns)
+            require(
+              dat.u16(p) in 0..1023 &&
+                listOf(2, 4).all { dat.u16(p + it) == 65535 || dat.u16(p + it) in 0..1023 },
+            ) {
+              "Cannot expose an uninitialized tile at $row,$col"
+            }
+        } else {
+          require(dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * slot) == 65535) {
+            "Occupancy at $row,$col would be outside the map"
+          }
+          require(dat.u8(F.TRAP_MASK_RECORDS_FILE_OFFSET + slot) == 0) {
+            "A trap at $row,$col would be outside the map"
+          }
+          if (row < oldRows && col < oldColumns)
+            require(dat.u16(p) !in listOf(707, 711, 752, 755) && dat.u16(p + 2) !in 728..739) {
+              "A site at $row,$col would be outside the map"
+            }
+        }
+      }
+      for (form in rules.forms) {
+        val a = form.atoms
+        if (a.firstOrNull() in setOf("zamek_place", "swiatynia", "skarb", "pulapka"))
+          require(inside(a[1].toInt(), a[2].toInt())) { "FAC ${a[0]} lies outside the new map" }
+      }
+      val portRow = dat.int(F.PORT_ROW_FILE_OFFSET)
+      val portCol = dat.int(F.PORT_COLUMN_FILE_OFFSET)
+      require((portRow == -1 && portCol == -1) || inside(portRow, portCol)) {
+        "The port would be outside the map"
+      }
+      for (slot in 0..4) {
+        val base = playerOffset(slot)
+        if (dat.int(base) == 0) continue
+        for (i in 0..9) {
+          val transfer = base + 1357 + 6 * i
+          if (dat.u8(transfer) != 255)
+            require(inside(dat.u16(transfer + 2), dat.u16(transfer + 4))) {
+              "Player #$slot has a prisoner transfer outside the new map"
+            }
+        }
+      }
+      // The physical stride, inactive tile records, fog, and all unrelated bytes stay untouched.
+      dat.put(F.MAP_WIDTH_FILE_OFFSET, 4, rows)
+      dat.put(F.MAP_HEIGHT_FILE_OFFSET, 4, columns)
+      fun resetOffMapCamera(p: Int) {
+        if (!inside(dat.int(p + 4), dat.int(p))) {
+          dat.put(p, 4, 0)
+          dat.put(p + 4, 4, 0)
+        }
+      }
+      resetOffMapCamera(F.MAP_VIEW_LEFT_FILE_OFFSET)
+      for (slot in 0..4) if (dat.int(playerOffset(slot)) != 0)
+        resetOffMapCamera(playerOffset(slot) + 15)
+    }
+
     fun apply(command: EditCommand): RecordId? =
       when (command) {
+        is EditCommand.ResizeMap -> {
+          resize(command)
+          null
+        }
+        is EditCommand.TurnPlayers -> {
+          rules()
+          owner(command.turnOwner)
+          owner(command.viewedPlayer)
+          dat.put(F.TURN_OWNER_FILE_OFFSET, 4, command.turnOwner)
+          dat.put(F.VIEWED_PLAYER_FILE_OFFSET, 4, command.viewedPlayer)
+          null
+        }
+        is EditCommand.BuildingScheme -> {
+          val id = command.id
+          require(id.kind == RecordKind.BUILDING) { "A scheme belongs to a building" }
+          requireEntity(id)
+          val player = dat.u8(byteOffset(id) + 2)
+          owner(player)
+          updateRules { it.scheme(id.slot, player, command.scheme) }
+          id
+        }
         is EditCommand.SetProperty -> {
           require(!paired(command.id, command.property)) {
             "${command.property} requires a transactional editing command"

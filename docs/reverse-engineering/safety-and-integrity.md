@@ -48,6 +48,23 @@ for in-place writes (see the [`createBackup` option](../mcp.md#writes-and-recove
 Those writes neither copy nor reconstruct FAC. Its coupled structured fields are
 blocked by the shared policy; deliberate raw writes remain the caller's responsibility.
 
+## Active map and rule changes
+
+Resizing writes row count to the first dimension and column count to the
+second. It keeps all 10,000 physical tile records in place. A crop is rejected
+if an army (even a hidden one), building, route, trap, site, port, occupancy
+entry or active prisoner transfer would leave the map. Expansion checks the
+sprite bounds of newly visible cells. Off-map cameras reset to the origin.
+Campaign maps and unsupported rule dependencies remain inspection-only for
+structural changes. A successful resize undoes in one step.
+
+Free-game turn ownership and viewed player are changed together, selecting
+active players only. A building scheme is an optional `schemat` fact with
+its active owner's slot, building slot and scheme number 1–3. Explicit updates
+replace only facts that reference that building and preserve unrelated bytes.
+Starting layouts build a fresh scenario in one transaction. Template layouts
+need at least 16×16 tiles for their spacing and support up to five players.
+
 ## Reading integrity and balance
 
 Format checks keep the physical table bounds even when an imported logical
