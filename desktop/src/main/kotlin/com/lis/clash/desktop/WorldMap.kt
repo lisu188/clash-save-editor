@@ -771,22 +771,23 @@ fun WorldMap(state: EditorState) {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
       )
+      val position = placementSlot?.let { "${mapRow(it)},${mapColumn(it)}" }
       Text(
         if (problem != null) tr(problem)
         else if (part != null && state.language == UiLanguage.POLISH)
           "Wklej ${part.columns} × ${part.rows} · Obiekty ${part.entities.size} · Esc kończy"
         else if (part != null)
           "Paste ${part.columns} × ${part.rows} · ${part.entities.size} formations · Esc to finish"
-        else if (drag != null)
-          "${tr("Move")} ${drag!!.entities.size} · ${target?.div(100)},${target?.rem(100)}"
+        else if (drag != null && position != null)
+          "${tr("Move")} ${drag!!.entities.size} · $position"
         else if (draggingArea != null)
           "${draggingArea!!.columns} × ${draggingArea!!.rows} ${tr("tiles")}"
         else if (stamp != null)
           "${tr("Place")} ${stamp.label(state.language)} · ${playerName(state,stamp.owner)} · ${tr("Esc to finish")}"
         else if (state.marquee) tr("Drag a rectangle to select · Esc to finish")
         else if (painting)
-          "${tr(grid.mode.label)}  ·  ${preview.size} ${tr("tiles")}" +
-            (hovered?.let { "  ·  ${mapRow(it)},${mapColumn(it)}" } ?: "")
+          "${tr(grid.mode.label)}  ·  ${state.language.tileCount(preview.size)}" +
+            (position?.let { "  ·  $it" } ?: "")
         else if (state.placementLayer && hovered == null)
           tr("Amber · Occupied    Red · Blocked ground")
         else

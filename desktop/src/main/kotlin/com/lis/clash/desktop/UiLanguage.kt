@@ -17,6 +17,14 @@ internal enum class UiLanguage(val code: String, val title: String) {
   val alternative
     get() = if (this == ENGLISH) POLISH else ENGLISH
 
+  fun tileCount(count: Int): String =
+    when {
+      this == ENGLISH -> if (count == 1) "1 tile" else "$count tiles"
+      count == 1 -> "1 pole"
+      count % 10 in 2..4 && count % 100 !in 12..14 -> "$count pola"
+      else -> "$count pól"
+    }
+
   fun unit(type: Int): String {
     val unit = com.lis.clash.UnitTypes.metadata(type) ?: return text("Unit") + " " + type
     return if (this == POLISH) unit.localizedNames.substringBefore(" / ") else unit.displayName

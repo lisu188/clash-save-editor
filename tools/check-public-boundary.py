@@ -38,7 +38,7 @@ editor_resources = {
     "meta-inf/com.lis_mcp.kotlin_module",
     "com/lis/clash/desktop/pl.tsv",
 }
-preview_sha256 = "23e64ef614b3d78214f2cd739f820b4a50a4c0ed79c79d4ee620d8e806555273"
+preview_sha256 = "c0f8854b4658df3671156cac8ad2f905bd4dc145940a4888c71f7495ca4ca488"
 
 
 def prohibited(path):

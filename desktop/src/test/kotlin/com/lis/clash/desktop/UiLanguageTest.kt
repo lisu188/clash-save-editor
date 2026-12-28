@@ -5,6 +5,18 @@ import kotlin.test.*
 
 class UiLanguageTest {
   @Test
+  fun brushCountsUseTheCorrectTileFormInBothLanguages() {
+    assertEquals("1 tile", UiLanguage.ENGLISH.tileCount(1))
+    assertEquals("21 tiles", UiLanguage.ENGLISH.tileCount(21))
+    assertEquals("1 pole", UiLanguage.POLISH.tileCount(1))
+    for (n in listOf(2, 3, 4, 22, 124)) assertEquals("$n pola", UiLanguage.POLISH.tileCount(n))
+    for (n in listOf(0, 5, 12, 14, 21, 112, 10000)) assertEquals(
+      "$n pól",
+      UiLanguage.POLISH.tileCount(n),
+    )
+  }
+
+  @Test
   fun translatedLabelsLeaveSavedNamesAndCoordinatesIntact() {
     val pl = UiLanguage.POLISH
     val army = EntitySnapshot(RecordId(RecordKind.ARMY, 8), "Army 8", 0, 0, 0, 0, emptyList())

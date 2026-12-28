@@ -394,8 +394,10 @@ class EditorUiTest {
     compose.onNodeWithContentDescription("Tool palette").performClick()
     compose.onNodeWithContentDescription("Sand · 4").performClick()
     compose.onNodeWithContentDescription("Round brush").performClick()
-    compose.onNodeWithContentDescription("Brush size 5").performClick()
     val canvas = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    canvas.performMouseInput { moveTo(center) }
+    compose.onNodeWithText("1 tile  ·", substring = true).assertExists()
+    compose.onNodeWithContentDescription("Brush size 5").performClick()
     canvas.performMouseInput { moveTo(center) }
     compose.onNodeWithText("21 tiles", substring = true).assertExists()
     canvas.performTouchInput { click(center) }
@@ -528,9 +530,9 @@ class EditorUiTest {
     val map = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
     // Opening the group inspector can change canvas bounds, so resolve each gesture against the
     // live camera.
-    fun cell(index: Int) =
+    fun cell(row: Int, column: Int = row) =
       state.camera.view.value.let { view ->
-        Offset(view.x + (index + .5f) * view.cellSize, view.y + (index + .5f) * view.cellSize)
+        Offset(view.x + (column + .5f) * view.cellSize, view.y + (row + .5f) * view.cellSize)
       }
     compose.onNodeWithContentDescription("Select rectangle").performClick()
     map.performTouchInput {
@@ -554,14 +556,17 @@ class EditorUiTest {
     }
     map.performTouchInput {
       down(cell(40))
-      moveTo(cell(60))
+      moveTo(cell(60, 56))
     }
+    compose.onNodeWithText("Move 2 · 60,56").assertExists()
     compose.runOnIdle { assertEquals(rev, doc.revision) }
     map.performTouchInput { up() }
     compose.runOnIdle {
       assertEquals(rev + 1, doc.revision)
-      assertEquals(59, state.snapshot.entities.single { it.id == castle }.row)
-      assertEquals(64, state.snapshot.entities.single { it.id == army }.column)
+      val movedCastle = state.snapshot.entities.single { it.id == castle }
+      val movedArmy = state.snapshot.entities.single { it.id == army }
+      assertEquals(59 to 55, movedCastle.row to movedCastle.column)
+      assertEquals(64 to 60, movedArmy.row to movedArmy.column)
       assertEquals(setOf(castle, army), state.selectedIds)
       state.undo()
       assertContentEquals(original, doc.datBytes())
