@@ -15,6 +15,11 @@ internal enum class UiLanguage(val code: String, val title: String) {
   val alternative
     get() = if (this == ENGLISH) POLISH else ENGLISH
 
+  fun unit(type: Int): String {
+    val unit = com.lis.clash.UnitTypes.metadata(type) ?: return text("Unit") + " " + type
+    return if (this == POLISH) unit.localizedNames.substringBefore(" / ") else unit.displayName
+  }
+
   fun text(label: String): String {
     if (this == ENGLISH || label.isEmpty()) return label
     return polish[label] ?: polishMessage(label)

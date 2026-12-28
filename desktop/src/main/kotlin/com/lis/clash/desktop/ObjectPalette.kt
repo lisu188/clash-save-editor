@@ -24,8 +24,8 @@ internal fun ObjectPalette(state: EditorState) {
       ?: players.firstOrNull()
   if (owner == null) {
     Column(Modifier.padding(14.dp)) {
-      Text("Enable a player to place a formation.", style = MaterialTheme.typography.bodyMedium)
-      TextButton({ state.page = WorkspacePage.PLAYERS }) { Text("Player setup") }
+      Text(tr("Enable a player to place a formation."), style = MaterialTheme.typography.bodyMedium)
+      TextButton({ state.page = WorkspacePage.PLAYERS }) { Text(tr("Player setup")) }
     }
     return
   }
@@ -57,7 +57,9 @@ internal fun ObjectPalette(state: EditorState) {
             }
             .semantics {
               this.selected = active
-              contentDescription = "Place for player $id · ${player.name}"
+              contentDescription =
+                if (state.language == UiLanguage.POLISH) "Dodaj dla gracza $id · ${player.name}"
+                else "Place for player $id · ${player.name}"
             },
           contentAlignment = Alignment.Center,
         ) {
@@ -79,8 +81,9 @@ internal fun ObjectPalette(state: EditorState) {
         StudioIconButton("Stop placing", Icons.Outlined.Close) { state.cancelMapTool() }
     }
     Text(
-      if (selected == null) "Choose a building or a starting unit."
-      else "${selected.name}  ·  ${selected.extent} × ${selected.extent}  ·  Esc to finish",
+      if (selected == null) tr("Choose a building or a starting unit.")
+      else
+        "${selected.label(state.language)} · ${selected.extent} × ${selected.extent} · ${tr("Esc to finish")}",
       Modifier.padding(vertical = 6.dp),
       style = MaterialTheme.typography.bodySmall,
     )
@@ -113,7 +116,8 @@ internal fun ObjectPalette(state: EditorState) {
                     .clickable(enabled = !state.busy) { state.startStamp(stamp) }
                     .semantics {
                       this.selected = checked
-                      contentDescription = "Place ${stamp.name} · $type"
+                      contentDescription =
+                        "${state.language.text("Place")} ${stamp.label(state.language)} · $type"
                     }
                     .padding(3.dp),
                   horizontalAlignment = Alignment.CenterHorizontally,
@@ -141,7 +145,7 @@ internal fun ObjectPalette(state: EditorState) {
                       tint = playerColors.getOrElse(slot) { MaterialTheme.colorScheme.primary },
                     )
                   Text(
-                    stamp.name,
+                    stamp.label(state.language),
                     Modifier.fillMaxWidth().padding(top = 3.dp).height(if (army) 30.dp else 18.dp),
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = if (army) 2 else 1,

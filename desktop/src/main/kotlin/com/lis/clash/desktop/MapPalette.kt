@@ -93,11 +93,13 @@ internal fun MapDock(state: EditorState, modifier: Modifier, action: (String, Re
         ) {
           Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Text(
-              when (panel) {
-                MapPanel.TOOLS -> "Palette"
-                MapPanel.INSPECTOR -> "Inspector"
-                MapPanel.HISTORY -> "History"
-              },
+              tr(
+                when (panel) {
+                  MapPanel.TOOLS -> "Palette"
+                  MapPanel.INSPECTOR -> "Inspector"
+                  MapPanel.HISTORY -> "History"
+                },
+              ),
               style = MaterialTheme.typography.labelLarge,
               color =
                 if (active) MaterialTheme.colorScheme.primary
@@ -132,7 +134,7 @@ private fun HistoryList(state: EditorState) {
   LaunchedEffect(current) { if (current >= 0) scroll.scrollToItem((current - 2).coerceAtLeast(0)) }
   SectionLabel("EDIT HISTORY", Modifier.padding(12.dp))
   Text(
-    "Choose a step to undo or restore changes.",
+    tr("Choose a step to undo or restore changes."),
     Modifier.padding(horizontal = 12.dp),
     style = MaterialTheme.typography.bodySmall,
   )
@@ -146,7 +148,9 @@ private fun HistoryList(state: EditorState) {
           .clickable(enabled = !state.busy && !item.current) { state.historyAt(item.index) }
           .semantics {
             selected = item.current
-            contentDescription = "History step ${item.index}"
+            contentDescription =
+              if (state.language == UiLanguage.POLISH) "Krok historii ${item.index}"
+              else "History step ${item.index}"
           }
           .padding(12.dp, 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -157,7 +161,7 @@ private fun HistoryList(state: EditorState) {
           style = MaterialTheme.typography.labelSmall,
         )
         Text(
-          item.label,
+          tr(item.label),
           Modifier.weight(1f),
           color =
             if (item.index > current) MaterialTheme.colorScheme.onSurfaceVariant
@@ -200,7 +204,7 @@ private fun SingleDockOverview(state: EditorState) {
         ) {
           Icon(page.icon(), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
           Text(
-            page.label,
+            tr(page.label),
             Modifier.padding(start = 5.dp),
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
@@ -244,7 +248,7 @@ private fun ToolPalette(state: EditorState) {
             Modifier.size(16.dp),
           )
           Text(
-            if (objects) "Objects" else "Tiles",
+            tr(if (objects) "Objects" else "Tiles"),
             Modifier.padding(start = 5.dp),
             style = MaterialTheme.typography.labelLarge,
           )
@@ -269,7 +273,7 @@ private fun TilePalette(state: EditorState) {
         tint = MaterialTheme.colorScheme.primary,
       )
       Text(
-        if (enabled) active?.label ?: state.tool.shortLabel() else "Choose a brush",
+        tr(if (enabled) active?.label ?: state.tool.shortLabel() else "Choose a brush"),
         Modifier.weight(1f).padding(start = 7.dp),
         style = MaterialTheme.typography.titleSmall,
         maxLines = 1,
@@ -281,7 +285,7 @@ private fun TilePalette(state: EditorState) {
     if (enabled) BrushValue(state)
     else
       Text(
-        "Select a tile below, then paint on the map.",
+        tr("Select a tile below, then paint on the map."),
         Modifier.padding(bottom = 8.dp),
         style = MaterialTheme.typography.bodySmall,
       )
@@ -306,7 +310,7 @@ private fun TilePalette(state: EditorState) {
             .semantics { selected = on },
           contentAlignment = Alignment.Center,
         ) {
-          Icon(mode.icon, mode.label, Modifier.size(17.dp))
+          Icon(mode.icon, tr(mode.label), Modifier.size(17.dp))
         }
       }
     }
@@ -329,7 +333,7 @@ private fun TilePalette(state: EditorState) {
               .semantics { selected = activeShape },
             contentAlignment = Alignment.Center,
           ) {
-            Icon(shape.icon, shape.label, Modifier.size(17.dp))
+            Icon(shape.icon, tr(shape.label), Modifier.size(17.dp))
           }
         }
         VerticalDivider(modifier = Modifier.height(31.dp))
@@ -346,7 +350,9 @@ private fun TilePalette(state: EditorState) {
               .clickable(enabled = !state.busy) { state.brushSize = size }
               .semantics {
                 selected = on
-                contentDescription = "Brush size $size"
+                contentDescription =
+                  if (state.language == UiLanguage.POLISH) "Rozmiar pędzla $size"
+                  else "Brush size $size"
               },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -370,7 +376,7 @@ private fun TilePalette(state: EditorState) {
       }
     } else
       Text(
-        state.brushMode.label,
+        tr(state.brushMode.label),
         Modifier.padding(vertical = 6.dp),
         style = MaterialTheme.typography.labelMedium,
       )
@@ -417,7 +423,7 @@ private fun TilePalette(state: EditorState) {
                     }
                     .semantics {
                       selected = checked
-                      contentDescription = "${brush.label} · ${brush.value}"
+                      contentDescription = "${state.language.text(brush.label)} · ${brush.value}"
                     }
                     .border(
                       if (checked) 3.dp else 1.dp,
@@ -457,7 +463,7 @@ private fun TilePalette(state: EditorState) {
           enabled = !state.busy,
         ) {
           Icon(Icons.Outlined.WarningAmber, null, Modifier.size(16.dp))
-          Text("Trap brush", Modifier.padding(start = 7.dp))
+          Text(tr("Trap brush"), Modifier.padding(start = 7.dp))
         }
       }
       VerticalScrollbar(

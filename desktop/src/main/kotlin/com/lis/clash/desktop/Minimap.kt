@@ -96,7 +96,7 @@ internal fun Minimap(
     Column(Modifier.padding(6.dp)) {
       Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-          if (forces) "Forces" else "Owners",
+          tr(if (forces) "Forces" else "Owners"),
           Modifier.weight(1f).padding(start = 4.dp),
           style = MaterialTheme.typography.labelMedium,
           maxLines = 1,
@@ -104,12 +104,12 @@ internal fun Minimap(
         IconButton(onClick = { state.minimapForces = !forces }, modifier = Modifier.size(28.dp)) {
           Icon(
             if (forces) Icons.Outlined.Flag else Icons.Outlined.Groups,
-            if (forces) "Show ownership" else "Show army concentrations",
+            tr(if (forces) "Show ownership" else "Show army concentrations"),
             Modifier.size(17.dp),
           )
         }
         IconButton(onClick = { state.showMinimap = false }, modifier = Modifier.size(28.dp)) {
-          Icon(Icons.Outlined.Close, "Close minimap", Modifier.size(15.dp))
+          Icon(Icons.Outlined.Close, tr("Close minimap"), Modifier.size(15.dp))
         }
       }
       fun navigate(point: Offset, size: IntSize) {
@@ -123,7 +123,9 @@ internal fun Minimap(
         Modifier.fillMaxWidth()
           .aspectRatio((columns.toFloat() / rows).coerceIn(1f, 2f))
           .background(Color(0xFF1F261C))
-          .semantics { contentDescription = "Minimap · click or drag to navigate" }
+          .semantics {
+            contentDescription = state.language.text("Minimap · click or drag to navigate")
+          }
           .pointerInput(rows, columns, canvasSize) { detectTapGestures { navigate(it, size) } }
           .pointerInput(rows, columns, canvasSize) {
             detectDragGestures { event, _ ->

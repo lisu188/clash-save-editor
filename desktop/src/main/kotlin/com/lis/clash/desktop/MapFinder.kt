@@ -116,7 +116,7 @@ internal fun MapFindBar(state: EditorState) {
                 else -> false
               }
           }
-          .semantics { contentDescription = "Find on map" },
+          .semantics { contentDescription = state.language.text("Find on map") },
       textStyle =
         MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
       cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -124,7 +124,7 @@ internal fun MapFindBar(state: EditorState) {
         Box {
           if (state.mapSearch.isEmpty())
             Text(
-              "Name, unit, player or row,column",
+              tr("Name, unit, player or row,column"),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
@@ -135,8 +135,10 @@ internal fun MapFindBar(state: EditorState) {
       },
     )
     Text(
-      if (matches.isEmpty()) "No matches"
-      else if (current < 0) "${matches.size} matches" else "${current+1} / ${matches.size}",
+      if (matches.isEmpty()) tr("No matches")
+      else if (current >= 0) "${current+1} / ${matches.size}"
+      else if (state.language == UiLanguage.POLISH) "Wyniki · ${matches.size}"
+      else if (matches.size == 1) "1 match" else "${matches.size} matches",
       style = MaterialTheme.typography.labelMedium,
     )
     StudioIconButton("Previous match", Icons.Outlined.KeyboardArrowUp, matches.isNotEmpty()) {

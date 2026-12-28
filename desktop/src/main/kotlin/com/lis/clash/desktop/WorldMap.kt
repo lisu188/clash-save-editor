@@ -703,14 +703,16 @@ fun WorldMap(state: EditorState) {
           shadowElevation = 6.dp,
         ) {
           Column(Modifier.padding(18.dp)) {
-            Text("Start with your players", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Start with your players"), style = MaterialTheme.typography.titleMedium)
             Text(
-              "Enable a human player, then place a starting army or castle in this world.",
+              tr("Enable a human player, then place a starting army or castle in this world."),
               Modifier.padding(top = 7.dp, bottom = 12.dp),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = { state.page = WorkspacePage.PLAYERS }) { Text("Configure players") }
+            Button(onClick = { state.page = WorkspacePage.PLAYERS }) {
+              Text(tr("Configure players"))
+            }
           }
         }
     }
@@ -720,27 +722,32 @@ fun WorldMap(state: EditorState) {
       horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(
-        "World canvas",
+        tr("World canvas"),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
       )
       Text(
-        if (problem != null) problem
+        if (problem != null) tr(problem)
+        else if (part != null && state.language == UiLanguage.POLISH)
+          "Wklej ${part.columns} × ${part.rows} · Obiekty ${part.entities.size} · Esc kończy"
         else if (part != null)
           "Paste ${part.columns} × ${part.rows} · ${part.entities.size} formations · Esc to finish"
         else if (drag != null)
-          "Move ${drag!!.entities.size} · ${target?.div(100)},${target?.rem(100)}"
-        else if (draggingArea != null) "${draggingArea!!.columns} × ${draggingArea!!.rows} tiles"
+          "${tr("Move")} ${drag!!.entities.size} · ${target?.div(100)},${target?.rem(100)}"
+        else if (draggingArea != null)
+          "${draggingArea!!.columns} × ${draggingArea!!.rows} ${tr("tiles")}"
         else if (stamp != null)
-          "Place ${stamp.name} · ${playerName(state,stamp.owner)} · Esc to finish"
-        else if (state.marquee) "Drag a rectangle to select · Esc to finish"
+          "${tr("Place")} ${stamp.label(state.language)} · ${playerName(state,stamp.owner)} · ${tr("Esc to finish")}"
+        else if (state.marquee) tr("Drag a rectangle to select · Esc to finish")
         else if (painting)
-          "${grid.mode.label}  ·  ${preview.size} tiles" +
+          "${tr(grid.mode.label)}  ·  ${preview.size} ${tr("tiles")}" +
             (hovered?.let { "  ·  ${it / 100},${it % 100}" } ?: "")
-        else if (state.placementLayer && hovered == null) "Amber · Occupied    Red · Blocked ground"
+        else if (state.placementLayer && hovered == null)
+          tr("Amber · Occupied    Red · Blocked ground")
         else
-          hovered?.let { "Row ${it / 100}  ·  Col ${it % 100}  ·  #$it" }
-            ?: "Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom",
+          hovered?.let {
+            "${state.language.text("Row")} ${it / 100}  ·  ${state.language.text("Col")} ${it % 100}  ·  #$it"
+          } ?: tr("Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom"),
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.labelSmall,
         color =
@@ -754,10 +761,11 @@ fun WorldMap(state: EditorState) {
       }
       Text(
         if (painting && hoveredTile != null)
-          "${state.tool.shortLabel()} ${state.tool.valueAt(hoveredTile)}"
+          "${tr(state.tool.shortLabel())} ${state.tool.valueAt(hoveredTile)}"
         else if (state.placementLayer)
-          hoveredTile?.let { it.placementBlock() ?: "Clear ground" } ?: "Placement limits"
-        else if (hoveredTile != null) "Terrain ${hoveredTile.terrain}"
+          tr(hoveredTile?.let { it.placementBlock() ?: "Clear ground" } ?: "Placement limits")
+        else if (hoveredTile != null) "${tr("Terrain")} ${hoveredTile.terrain}"
+        else if (state.language == UiLanguage.POLISH) "Warstwy · $activeLayers z 7"
         else "$activeLayers of 7 layers",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

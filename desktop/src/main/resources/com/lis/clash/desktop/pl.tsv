@@ -1,20 +1,30 @@
 A WORLD OF YOUR OWN	TWÓJ WŁASNY ŚWIAT
 A fresh start	Na dobry początek
+Advanced mask	Maska bitowa
+Advanced trap mask	Maska bitowa pułapki
 All changes saved	Zapisano wszystkie zmiany
 All players	Wszyscy gracze
+Amber · Occupied    Red · Blocked ground	Żółty · Zajęte    Czerwony · Teren niedostępny
 Armies	Armie
 Army	Armia
 Autumn	Jesień
+BRUSH MODE	TRYB PĘDZLA
+BUILDINGS	BUDYNKI
 Begin with an empty map. Add players, terrain and starting forces.	Zacznij od pustej mapy. Dodaj graczy, teren i siły początkowe.
 Blank map	Pusta mapa
 Browse instead	Przeglądaj…
+Brush mode	Tryb pędzla
 Building	Budynek
 Buildings	Budynki
 CLASH SAVE	ZAPIS CLASH
 Cancel	Anuluj
+Castle	Zamek
 Change GOG installer…	Zmień instalator z GOG…
 Check playable save	Sprawdź zapis przed eksportem
 Checking installer…	Sprawdzanie instalatora…
+Choose a brush	Wybierz pędzel
+Choose a building or a starting unit.	Wybierz budynek lub pierwszą jednostkę.
+Choose a step to undo or restore changes.	Wybierz krok, aby cofnąć lub ponowić zmiany.
 Choose installer…	Wybierz instalator…
 Choose the Clash GOG offline installer	Wybierz instalator offline Clash z GOG
 Choose the English offline installer for Clash. The editor reads the graphics locally. It never runs the installer or saves a copy of the game.	Wybierz instalator offline angielskiej wersji gry Clash. Edytor odczytuje grafikę lokalnie. Nie uruchamia instalatora ani nie zapisuje kopii gry.
@@ -26,37 +36,75 @@ Clash editor project (*.clashproj)	Projekt edytora Clash (*.clashproj)
 Clash save and editor projects	Zapisy Clash i projekty edytora
 Clash save slot (*.dat)	Zapis Clash (*.dat)
 Clash saves & scenarios	Zapisy i scenariusze Clash
+Clear ground	Wolne pole
+Clear overlay	Usuń obiekt terenu
+Clear player filter	Wyczyść filtr graczy
+Clear road	Usuń drogę
+Clear trap	Usuń pułapkę
 Click the top left of an empty area · Esc to finish	Kliknij lewy górny róg pustego obszaru · Esc kończy wklejanie
 Close	Zamknij
+Close inspector	Zamknij inspektor
+Close minimap	Zamknij minimapę
+Close search	Zamknij wyszukiwanie
+Col	Kol.
 Compare saves…	Porównaj zapisy…
 Compare with an earlier save or project	Porównaj z wcześniejszym zapisem lub projektem
+Configure players	Ustaw graczy
 Confirm replacement	Potwierdź nadpisanie
 Continue from a Clash save or an editor project.	Wczytaj zapis gry Clash lub projekt edytora.
 Control	Sterowanie
 Copy region	Kopiuj obszar
 Create a new scenario	Stwórz scenariusz
 Create scenario from scratch	Stwórz scenariusz od zera
+Crossroads	Skrzyżowanie
+Current step	Bieżący krok
+Custom mask	Własna maska
 Diagnostics	Diagnostyka
 Discard	Odrzuć
 Draft recovered · Choose Save project to keep your work	Odzyskano szkic · Wybierz Zapisz projekt, aby zachować zmiany
 Drag a rectangle to select tiles and formations	Przeciągnij, aby zaznaczyć pola i obiekty
+Drag a rectangle to select · Esc to finish	Przeciągnij, aby zaznaczyć obszar · Esc kończy zaznaczanie
+Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom	Przeciągnij obiekt lub mapę  ·  Ctrl / Shift zaznacza  ·  Kółko zmienia skalę
+EDIT HISTORY	HISTORIA ZMIAN
 Edit	Edycja
 Edit applied	Wprowadzono zmianę
 Edit history	Historia zmian
 Edit restored	Ponowiono zmianę
 Edit undone	Cofnięto zmianę
+Enable a human player, then place a starting army or castle in this world.	Włącz gracza sterowanego przez człowieka i dodaj jego pierwszą armię lub zamek.
+Enable a player to place a formation.	Włącz gracza, aby dodać armię lub budynek.
 Enter a path	Wpisz ścieżkę
+Enter a whole number for the brush value.	Podaj wartość pędzla jako liczbę całkowitą.
+Erase	Usuń
+Esc to finish	Esc kończy
 Export game save slot (DAT + FAC)	Eksportuj zapis gry (DAT + FAC)
 Export save	Eksportuj
+Eyedropper	Pipeta
+FREEHAND SIZE	ROZMIAR PĘDZLA
 File	Plik
 File kept	Zachowano plik
 Files you open will appear here for next time.	Pojawią się tu ostatnio otwierane pliki.
+Find on map	Znajdź na mapie
 Find on map…	Znajdź na mapie…
+Fit map to window	Dopasuj mapę do okna
+Flood fill	Wypełnij
+Forces	Siły
+Fortress	Twierdza
+Freehand	Odręcznie
 GAME ARTWORK	GRAFIKA Z GRY
 GAME SETUP	KONFIGURACJA GRY
 Game artwork	Grafika z gry
 Game options	Opcje gry
+Grass foundation	Fundament na trawie
+Grass treasure	Skarb na trawie
+Grassland	Trawa
 Hide inspector	Ukryj inspektor
+Hide minimap	Ukryj minimapę
+Hide placement limits	Ukryj ograniczenia rozmieszczania
+Hide rulers	Ukryj numerację
+Hide tile grid	Ukryj siatkę pól
+History	Historia
+Horizontal road	Droga pozioma
 Illustrated landscape with a river, forests and a castle	Krajobraz z rzeką, lasami i zamkiem
 Inspector	Inspektor
 Installer not found. Choose the GOG setup file again.	Nie znaleziono instalatora. Wybierz ponownie plik instalacyjny z GOG.
@@ -70,43 +118,68 @@ Local workspace	Obszar roboczy na tym komputerze
 Map	Mapa
 Map size and turn…	Rozmiar mapy i tura…
 Minimap	Minimapa
+Minimap · click or drag to navigate	Minimapa · kliknij lub przeciągnij, aby zmienić widok
+Move	Przenieś
+Name, unit, player or row,column	Nazwa, jednostka, gracz lub wiersz,kolumna
 New from template	Utwórz z szablonu
 New from template…	Utwórz z szablonu…
 New scenario	Nowy scenariusz
 New scenario · Place armies and buildings to prepare your world	Nowy scenariusz · Rozmieść armie i budynki
+Next match	Następny wynik
 No document is open	Brak otwartego dokumentu
 No drafts are available for recovery.	Brak szkiców do odzyskania.
+No matches	Brak wyników
+No matching objects	Brak pasujących obiektów
 No players configured	Brak skonfigurowanych graczy
 No recent files	Brak ostatnich plików
+North & east	Północ i wschód
+North, south & east	Północ, południe i wschód
+North, south & west	Północ, południe i zachód
 Numbered rulers	Numeracja pól
+Object palette	Paleta obiektów
+Objects	Obiekty
 Occupancy	Zajęte pola
+Occupied	Zajęte
 On this computer	Na tym komputerze
 Open	Otwórz
 Open Clash save or project	Otwórz zapis Clash lub projekt
 Open a recovery copy as an unsaved project. Your original files stay untouched.	Otwórz kopię awaryjną jako niezapisany projekt. Oryginalne pliki pozostaną bez zmian.
 Open an existing world	Wróć do rozgrywki
+Open document	Otwarcie dokumentu
 Open existing save	Otwórz zapis gry
 Open save or project	Otwórz zapis lub projekt
 Operation failed · Your document is still open	Operacja nie powiodła się · Dokument pozostał otwarty
+Original tile size	Oryginalny rozmiar pola
+Outside the map	Poza mapą
+Overlay	Obiekt terenu
 Overlays	Obiekty terenu
+Owner mask	Maska właścicieli
+Owners	Właściciele
 PLACED OBJECTS	OBIEKTY NA MAPIE
 PLAYER FILTER	FILTR GRACZY
 PROJECT	PROJEKT
+Paint	Maluj
 Paint overlay	Dodaj obiekty terenu
 Paint road	Wyznacz drogę
 Paint terrain	Maluj teren
+Palette	Paleta
+Paste	Wklej
 Paste region	Wklej obszar
+Place	Dodaj
 Place traps	Rozstaw pułapki
 Placement limits	Ograniczenia rozmieszczania
 Player	Gracz
 Player name	Nazwa gracza
 Player setup	Ustawienia graczy
 Players	Gracze
+Previous match	Poprzedni wynik
 Previous save restored · Recovery backups retained	Przywrócono poprzedni zapis · Zachowano kopie zapasowe
 RECENT FILES	OSTATNIE PLIKI
+ROADS & TRACKS	DROGI I ŚLADY
 Ready · Open a save or build a new scenario	Gotowe · Otwórz zapis lub stwórz nowy scenariusz
 Recent files	Ostatnie pliki
 Recover	Odzyskaj
+Recover draft	Odzyskanie szkicu
 Recover drafts…	Odzyskaj szkice…
 Recover interrupted game save	Odzyskaj przerwany zapis gry
 Recover unsaved work	Odzyskaj niezapisane zmiany
@@ -114,13 +187,25 @@ Recovered draft	Odzyskany szkic
 Recovery complete · This slot had no previous DAT to open	Zakończono odzyskiwanie · W tym miejscu nie było wcześniej pliku DAT
 Recovery copy saved	Zapisano kopię awaryjną
 Recovery failed	Błąd kopii awaryjnej
+Rectangle	Prostokąt
 Redo	Ponów
 Remember this file on this computer	Zapamiętaj ten plik na tym komputerze
 Remember this installer	Zapamiętaj instalator
+Replace matching	Zamień podobne
+Reset ground	Przywróć teren
 Resolve these issues before exporting a playable save	Rozwiąż te problemy przed eksportem zapisu gry
+Restore left sidebar	Przywróć lewy panel
 Restore slot	Przywróć zapis
 Review pending changes	Przejrzyj zmiany
+Road	Droga
 Roads & bridges	Drogi i mosty
+Round brush	Okrągły pędzel
+Row	Wiersz
+SITES & OVERLAYS	MIEJSCA I OBIEKTY
+STARTING ARMIES	ARMIE POCZĄTKOWE
+Sand	Piasek
+Sand foundation	Fundament na piasku
+Sand treasure	Skarb na piasku
 Save	Zapisz
 Save Editor	Edytor zapisów
 Save editor project	Zapisz projekt edytora
@@ -128,25 +213,54 @@ Save integrity	Spójność zapisu
 Save project	Zapisz projekt
 Save project and continue	Zapisz projekt i kontynuuj
 Save your changes?	Zapisać zmiany?
+Saved step	Zapisany krok
 Scenario	Scenariusz
 Scenario & save editor	Edytor scenariuszy i zapisów
 Scenario balance	Równowaga sił
 Scenario name	Nazwa scenariusza
 Scenario properties	Właściwości scenariusza
+Select	Wybierz
 Select / pan	Wybierz / przesuń
+Select a tile below, then paint on the map.	Wybierz pole poniżej i maluj na mapie.
+Select and pan	Wybierz i przesuń
+Select has no paint layer	Wybieranie nie używa warstwy malowania
+Select rectangle	Zaznacz prostokąt
 Select your GOG installer	Wskaż instalator z GOG
+Select · Drag a formation to move, or empty space to pan	Wybór · Przeciągnij obiekt lub puste pole, aby przesunąć widok
 Session start	Początek sesji
 Shape a new scenario or return to a world in progress.	Stwórz nowy scenariusz lub wróć do rozpoczętej rozgrywki.
+Show army concentrations	Pokaż skupiska wojsk
 Show inspector	Pokaż inspektor
+Show minimap	Pokaż minimapę
 Show more	Pokaż więcej
+Show ownership	Pokaż właścicieli
+Show placement limits	Pokaż ograniczenia rozmieszczania
+Show rulers	Pokaż numerację
+Show tile grid	Pokaż siatkę pól
 Single right sidebar	Jeden panel po prawej
+Site	Miejsce
+South & east	Południe i wschód
+Square brush	Kwadratowy pędzel
+Start with your players	Zacznij od graczy
+Starting army	Armia początkowa
+Stop painting	Zakończ malowanie
+Stop placing	Zakończ dodawanie
 Summer	Lato
+TERRAIN	TEREN
 Technology	Technologia
 Terrain	Teren
 Tile	Pole
+Tile ID	ID pola
 Tile grid	Siatka pól
+Tiles	Pola
 Tool palette	Paleta narzędzi
 Tools	Narzędzia
+Track east	Ślad na wschód
+Track north	Ślad na północ
+Track south	Ślad na południe
+Track west	Ślad na zachód
+Trap	Pułapka
+Trap brush	Pędzel pułapek
 Traps	Pułapki
 Turn	Tura
 UNOFFICIAL	NIEOFICJALNY
@@ -161,16 +275,29 @@ Unknown	Nieznane
 Unofficial Clash Save Editor	Nieoficjalny edytor zapisów Clash
 Unreadable draft	Nie można odczytać szkicu
 Unsaved changes	Niezapisane zmiany
+Unsupported ground	Niedozwolony teren
 Untitled	Bez nazwy
 Untitled scenario	Scenariusz bez nazwy
 Use Clash artwork	Użyj grafiki z Clash
+Use an exact bit mask when the trap needs more than one player. Each active player occupies its corresponding bit; zero clears the trap.	Wpisz maskę bitową pułapki dla kilku graczy. Każdy gracz ma własny bit. Wartość zero usuwa pułapkę.
 Use dark theme	Włącz ciemny motyw
 Use light theme	Włącz jasny motyw
+Use mask	Zastosuj maskę
 Use this file	Użyj tego pliku
 Version 1.0   ·   Build 32003   ·   457 MiB	Wersja 1.0   ·   Kompilacja 32003   ·   457 MiB
+Vertical road	Droga pionowa
 View	Widok
 Welcome	Witaj
+West & north	Zachód i północ
+West & south	Zachód i południe
+West, north & east	Zachód, północ i wschód
+West, south & east	Zachód, południe i wschód
+Whole number from 0 to 31	Liczba całkowita od 0 do 31
 Winter	Zima
+World canvas	Mapa świata
 World map	Mapa świata
 YOUR NEXT WORLD STARTS HERE	TU ZACZYNA SIĘ TWÓJ ŚWIAT
+Zoom in	Przybliż
+Zoom out	Oddal
 objects	obiektów
+tiles	pól

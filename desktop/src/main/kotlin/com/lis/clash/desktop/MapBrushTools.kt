@@ -116,7 +116,7 @@ internal fun BrushMenu(state: EditorState) {
       contentPadding = PaddingValues(horizontal = 8.dp),
       modifier = Modifier.height(32.dp),
     ) {
-      Icon(mode.icon, "Brush mode", Modifier.size(17.dp))
+      Icon(mode.icon, tr("Brush mode"), Modifier.size(17.dp))
       if (mode == BrushMode.DRAW)
         Text(
           "${state.brushSize}×",
@@ -127,14 +127,14 @@ internal fun BrushMenu(state: EditorState) {
     }
     DropdownMenu(expanded, { expanded = false }, Modifier.width(258.dp)) {
       Text(
-        "BRUSH MODE",
+        tr("BRUSH MODE"),
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       for (item in BrushMode.entries) {
         DropdownMenuItem(
-          text = { Text(item.label) },
+          text = { Text(tr(item.label)) },
           leadingIcon = { Icon(item.icon, null, Modifier.size(19.dp)) },
           trailingIcon = {
             if (item == mode) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
@@ -147,7 +147,7 @@ internal fun BrushMenu(state: EditorState) {
       }
       HorizontalDivider(Modifier.padding(vertical = 4.dp))
       Text(
-        "FREEHAND SIZE",
+        tr("FREEHAND SIZE"),
         Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

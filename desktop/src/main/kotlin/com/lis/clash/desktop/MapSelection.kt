@@ -46,6 +46,8 @@ internal data class PlacementStamp(val owner: Int, val army: Boolean, val type: 
       if (army) UnitTypes.metadata(type)?.displayName ?: "Unit $type"
       else listOf("Building", "Fortress", "Castle")[type]
 
+  fun label(language: UiLanguage): String = if (army) language.unit(type) else language.text(name)
+
   val extent
     get() = if (!army && type in 1..2) 2 else 1
 

@@ -112,7 +112,7 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
         .filter { it != MapTool.SELECT }
         .forEach { tool ->
           DropdownMenuItem(
-            text = { Text(tool.label) },
+            text = { Text(tr(tool.label)) },
             leadingIcon = { Icon(tool.mapIcon(), null, Modifier.size(20.dp)) },
             onClick = {
               if (state.tool != tool)
@@ -132,12 +132,12 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
         contentPadding = PaddingValues(horizontal = 6.dp),
       ) {
         Icon(Icons.Outlined.Add, null, Modifier.size(17.dp))
-        Text("Place", style = MaterialTheme.typography.labelLarge)
+        Text(tr("Place"), style = MaterialTheme.typography.labelLarge)
         Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(15.dp))
       }
       DropdownMenu(placementMenu, { placementMenu = false }) {
         DropdownMenuItem(
-          text = { Text("Starting army") },
+          text = { Text(tr("Starting army")) },
           leadingIcon = { Icon(Icons.Outlined.Flag, null) },
           onClick = {
             placementMenu = false
@@ -168,7 +168,9 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
             )
             .clickable(enabled = !state.busy) { state.ownerFilter = if (active) null else slot }
             .semantics {
-              contentDescription = "Filter player $slot · ${player.name}"
+              contentDescription =
+                if (state.language == UiLanguage.POLISH) "Filtr gracza $slot · ${player.name}"
+                else "Filter player $slot · ${player.name}"
               selected = active
             },
           contentAlignment = Alignment.Center,
@@ -303,7 +305,7 @@ internal fun BrushValue(state: EditorState) {
           cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
           modifier =
             Modifier.weight(1f).padding(start = 8.dp).semantics {
-              contentDescription = "Tile ID"
+              contentDescription = state.language.text("Tile ID")
             },
         )
       }
@@ -333,7 +335,7 @@ internal fun MapPlayerFilter(state: EditorState) {
   val label =
     owner?.let { slot ->
       state.snapshot.players.find { it.id.slot == slot }?.name ?: "Player $slot"
-    } ?: "All players"
+    } ?: tr("All players")
   LaunchedEffect(state.busy) { if (state.busy) expanded = false }
   Box {
     Surface(
@@ -347,7 +349,9 @@ internal fun MapPlayerFilter(state: EditorState) {
           contentPadding = PaddingValues(horizontal = 9.dp),
           modifier =
             Modifier.widthIn(max = 134.dp).semantics {
-              contentDescription = "Filter map by player: $label"
+              contentDescription =
+                if (state.language == UiLanguage.POLISH) "Filtr graczy · $label"
+                else "Filter map by player: $label"
             },
         ) {
           if (owner == null) Icon(Icons.Outlined.FilterList, null, Modifier.size(17.dp))
@@ -397,7 +401,7 @@ internal fun MapPlayerFilter(state: EditorState) {
               Column {
                 Text(player.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                  "Player ${player.id.slot}",
+                  tr("Player ${player.id.slot}"),
                   style = MaterialTheme.typography.labelSmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -458,7 +462,7 @@ private fun TrapBrushControl(state: EditorState) {
   var maskDraft by remember { mutableStateOf("") }
   val players = state.snapshot.players.filter { it.active }
   val player = players.find { state.paintValue.toIntOrNull() == (1 shl it.id.slot) }
-  val label = if (state.paintValue == "0") "Clear trap" else player?.name ?: "Custom mask"
+  val label = if (state.paintValue == "0") tr("Clear trap") else player?.name ?: tr("Custom mask")
   LaunchedEffect(state.busy) {
     if (state.busy) {
       expanded = false
@@ -472,7 +476,9 @@ private fun TrapBrushControl(state: EditorState) {
       contentPadding = PaddingValues(horizontal = 8.dp),
       modifier =
         Modifier.widthIn(max = 144.dp).height(34.dp).semantics {
-          contentDescription = "Trap player: $label"
+          contentDescription =
+            if (state.language == UiLanguage.POLISH) "Właściciel pułapki · $label"
+            else "Trap player: $label"
         },
     ) {
       Text(
@@ -511,7 +517,7 @@ private fun TrapBrushControl(state: EditorState) {
         )
       }
       DropdownMenuItem(
-        text = { Text("Clear trap") },
+        text = { Text(tr("Clear trap")) },
         leadingIcon = { Icon(Icons.Outlined.RestartAlt, null, Modifier.size(19.dp)) },
         onClick = {
           state.paintValue = "0"
@@ -520,7 +526,7 @@ private fun TrapBrushControl(state: EditorState) {
       )
       HorizontalDivider(Modifier.padding(vertical = 4.dp))
       DropdownMenuItem(
-        text = { Text("Advanced mask") },
+        text = { Text(tr("Advanced mask")) },
         leadingIcon = { Icon(Icons.Outlined.Tune, null, Modifier.size(19.dp)) },
         onClick = {
           maskDraft = state.paintValue
@@ -533,20 +539,22 @@ private fun TrapBrushControl(state: EditorState) {
   if (advanced)
     AlertDialog(
       onDismissRequest = { advanced = false },
-      title = { Text("Advanced trap mask") },
+      title = { Text(tr("Advanced trap mask")) },
       text = {
         Column(Modifier.width(320.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
           Text(
-            "Use an exact bit mask when the trap needs more than one player. Each active player occupies its corresponding bit; zero clears the trap.",
+            tr(
+              "Use an exact bit mask when the trap needs more than one player. Each active player occupies its corresponding bit; zero clears the trap.",
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
           OutlinedTextField(
             maskDraft,
             { maskDraft = it },
-            label = { Text("Owner mask") },
+            label = { Text(tr("Owner mask")) },
             singleLine = true,
-            supportingText = { Text("Whole number from 0 to 31") },
+            supportingText = { Text(tr("Whole number from 0 to 31")) },
             modifier = Modifier.fillMaxWidth(),
           )
         }
@@ -559,7 +567,7 @@ private fun TrapBrushControl(state: EditorState) {
           },
           enabled = !state.busy && maskDraft.toIntOrNull()?.let { it in 0..31 } == true,
         ) {
-          Text("Use mask")
+          Text(tr("Use mask"))
         }
       },
       dismissButton = { TextButton(onClick = { advanced = false }) { Text(tr("Cancel")) } },
