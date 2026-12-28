@@ -59,6 +59,11 @@ class WorkspaceLayoutTest(
       assertActionVisible(onNodeWithText("Otwórz zapis gry"))
       assertActionVisible(onNodeWithText("Stwórz scenariusz od zera"))
       savePreview("polish-welcome", captureToImage())
+      onNodeWithText("Utwórz z szablonu").performClick()
+      onNodeWithText("Lustrzane odbicie").performClick()
+      assertActionVisible(onNodeWithText("Utwórz mapę"))
+      savePreview("polish-template", captureToImage())
+      onNodeWithText("Anuluj").performClick()
       runOnIdle {
         state.install(SaveDocument.newScenario("Winter"))
       }

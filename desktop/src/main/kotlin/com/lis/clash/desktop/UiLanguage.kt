@@ -54,6 +54,16 @@ private fun polishMessage(source: String): String {
       if (unit.isEmpty()) "" else " · Jednostka $unit"
   }
   return when {
+    source.startsWith("Configure player ") ->
+      "Ustawienia gracza " + source.substringAfter("Configure player ")
+    source.startsWith("Move Army #") || source.startsWith("Move Building #") ->
+      "Przenieś · " + polishMessage(source.substringAfter("Move "))
+    source.startsWith("Clone Army #") || source.startsWith("Clone Building #") ->
+      "Klonuj · " + polishMessage(source.substringAfter("Clone "))
+    source.startsWith("Delete Army #") || source.startsWith("Delete Building #") ->
+      "Usuń · " +
+        polishMessage(source.substringAfter("Delete ").removeSuffix("?")) +
+        (if (source.endsWith("?")) "?" else "")
     source.startsWith("Opening ") -> "Otwieranie " + source.removePrefix("Opening ")
     source.startsWith("Opened ") -> "Otwarto " + source.removePrefix("Opened ")
     source.startsWith("Project saved · ") -> "Projekt zapisany · " + source.substringAfter(" · ")

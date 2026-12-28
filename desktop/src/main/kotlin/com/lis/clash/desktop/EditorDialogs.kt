@@ -192,14 +192,14 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
         modifier = Modifier.size(28.dp),
       )
     },
-    title = { Text(title, fontWeight = FontWeight.SemiBold) },
+    title = { Text(tr(title), fontWeight = FontWeight.SemiBold) },
     text = {
       Column(
         Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
         Text(
-          description,
+          tr(description),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -207,7 +207,7 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
           OutlinedTextField(
             values.getValue("Name"),
             { update("Name", it) },
-            label = { Text("Name") },
+            label = { Text(tr("Name")) },
             singleLine = true,
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
@@ -219,7 +219,7 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
             choices =
               activePlayers.map {
                 it.id.slot.toString() to
-                  "${it.name.ifBlank { "Player ${it.id.slot}" }} · Player ${it.id.slot}"
+                  "${it.name.ifBlank { state.language.text("Player ${it.id.slot}") }} · ${state.language.text("Player ${it.id.slot}")}"
               },
             enabled = !state.busy,
             onSelect = { update("Player", it) },
@@ -242,20 +242,20 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
           DialogChoice(
             label = "Unit type",
             value = values.getValue("Unit type"),
-            choices = UnitTypes.all.map { it.id.toString() to it.displayName },
+            choices = UnitTypes.all.map { it.id.toString() to state.language.unit(it.id) },
             enabled = !state.busy,
             onSelect = { update("Unit type", it) },
           )
         if (hasCoordinates) {
           HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-          Text("Map position", style = MaterialTheme.typography.labelLarge)
+          Text(tr("Map position"), style = MaterialTheme.typography.labelLarge)
           Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf("Row" to state.snapshot.mapHeight, "Column" to state.snapshot.mapWidth)
               .forEach { (label, limit) ->
                 OutlinedTextField(
                   values.getValue(label),
                   { update(label, it) },
-                  label = { Text(label) },
+                  label = { Text(tr(label)) },
                   singleLine = true,
                   enabled = !state.busy,
                   modifier = Modifier.weight(1f),
@@ -264,7 +264,7 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
               }
           }
           Text(
-            "The position must be clear of other armies and buildings.",
+            tr("The position must be clear of other armies and buildings."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -318,7 +318,7 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
                 tint = MaterialTheme.colorScheme.onErrorContainer,
               )
               Text(
-                message,
+                tr(message),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
               )
@@ -339,10 +339,10 @@ internal fun EditActionDialog(state: EditorState, request: ActionRequest, dismis
             )
           else ButtonDefaults.buttonColors(),
       ) {
-        Text(if (destructive) "Remove" else "Apply")
+        Text(tr(if (destructive) "Remove" else "Apply"))
       }
     },
-    dismissButton = { TextButton(onClick = dismiss, enabled = !state.busy) { Text("Cancel") } },
+    dismissButton = { TextButton(onClick = dismiss, enabled = !state.busy) { Text(tr("Cancel")) } },
   )
 }
 
@@ -357,22 +357,28 @@ internal fun DialogChoice(
   supportingText: String? = null,
 ) {
   var expanded by remember { mutableStateOf(false) }
-  val selected = choices.firstOrNull { it.first == value }?.second
+  val language = LocalLanguage.current
+  fun option(value: String): String =
+    if (label == "Building type" || label == "Religion" || label == "Intelligence")
+      language.text(value)
+    else value
+  val selected =
+    choices.firstOrNull { it.first == value }?.second?.let(::option) ?: language.text(emptyText)
   Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-    Text(label, style = MaterialTheme.typography.labelLarge)
+    Text(tr(label), style = MaterialTheme.typography.labelLarge)
     Box(Modifier.fillMaxWidth()) {
       OutlinedButton(
         onClick = { expanded = true },
         enabled = enabled && choices.isNotEmpty(),
         modifier =
           Modifier.fillMaxWidth().semantics {
-            contentDescription = "$label: ${selected ?: emptyText}"
+            contentDescription = "${language.text(label)}: $selected"
           },
         shape = RoundedCornerShape(8.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
       ) {
         Text(
-          selected ?: emptyText,
+          selected,
           Modifier.weight(1f),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
@@ -383,14 +389,18 @@ internal fun DialogChoice(
       DropdownMenu(expanded, { expanded = false }, modifier = Modifier.heightIn(max = 300.dp)) {
         choices.forEach { (key, text) ->
           DropdownMenuItem(
-            text = { Text(text) },
+            text = { Text(option(text)) },
             onClick = {
               expanded = false
               onSelect(key)
             },
             trailingIcon = {
               if (key == value)
-                Icon(Icons.Outlined.Check, contentDescription = "Selected", Modifier.size(18.dp))
+                Icon(
+                  Icons.Outlined.Check,
+                  contentDescription = tr("Selected"),
+                  Modifier.size(18.dp),
+                )
             },
           )
         }
@@ -398,7 +408,7 @@ internal fun DialogChoice(
     }
     if (supportingText != null)
       Text(
-        supportingText,
+        tr(supportingText),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -430,9 +440,9 @@ private fun DialogToggle(
       horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Column(Modifier.weight(1f)) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(tr(label), style = MaterialTheme.typography.labelLarge)
         Text(
-          description,
+          tr(description),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

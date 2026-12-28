@@ -97,7 +97,7 @@ internal fun TemplateDialog(state: EditorState) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
           EditorEmblem(compact = true)
           Text(
-            "New scenario from template",
+            tr("New scenario from template"),
             Modifier.weight(1f).padding(start = 12.dp),
             style = MaterialTheme.typography.titleLarge,
           )
@@ -132,7 +132,7 @@ internal fun TemplateDialog(state: EditorState) {
                 Modifier.size(18.dp),
               )
               Text(
-                item.title,
+                tr(item.title),
                 Modifier.padding(start = 7.dp),
                 style = MaterialTheme.typography.labelLarge,
               )
@@ -151,19 +151,19 @@ internal fun TemplateDialog(state: EditorState) {
             OutlinedTextField(
               scenarioName,
               { scenarioName = it },
-              label = { Text("Scenario name") },
+              label = { Text(tr("Scenario name")) },
               enabled = enabled,
               modifier = Modifier.fillMaxWidth(),
               singleLine = true,
             )
             Dimensions(columns, rows, { columns = it }, { rows = it }, enabled)
-            Text("16–100 tiles per side", style = MaterialTheme.typography.labelSmall)
+            Text(tr("16–100 tiles per side"), style = MaterialTheme.typography.labelSmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               for ((id, title) in listOf(0 to "Grassland", 4 to "Sand")) {
                 FilterChip(
                   selected = sand == (id == 4),
                   onClick = { sand = id == 4 },
-                  label = { Text(title) },
+                  label = { Text(tr(title)) },
                   enabled = enabled,
                   leadingIcon = {
                     val sprite = LocalArtwork.current?.tiles?.get(id)
@@ -180,7 +180,7 @@ internal fun TemplateDialog(state: EditorState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
               Checkbox(road, { road = it }, enabled = enabled)
               Text(
-                "Connect starting positions with roads",
+                tr("Connect starting positions with roads"),
                 style = MaterialTheme.typography.bodyMedium,
               )
             }
@@ -189,7 +189,7 @@ internal fun TemplateDialog(state: EditorState) {
               OutlinedTextField(
                 treasury,
                 { treasury = it },
-                label = { Text("Treasury") },
+                label = { Text(tr("Treasury")) },
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
@@ -197,7 +197,7 @@ internal fun TemplateDialog(state: EditorState) {
               OutlinedTextField(
                 population,
                 { population = it },
-                label = { Text("Population") },
+                label = { Text(tr("Population")) },
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
@@ -212,16 +212,26 @@ internal fun TemplateDialog(state: EditorState) {
             ) {
               SectionLabel("STARTING POSITIONS", Modifier.weight(1f))
               if (template == ScenarioTemplate.CUSTOM)
-                MenuButton("$count players", Icons.Outlined.People, enabled) { dismiss ->
+                MenuButton(
+                  if (state.language == UiLanguage.POLISH) "Gracze · $count" else "$count players",
+                  Icons.Outlined.People,
+                  enabled,
+                ) { dismiss ->
                   for (n in 2..5) DropdownMenuItem(
-                    text = { Text("$n players") },
+                    text = {
+                      Text(if (state.language == UiLanguage.POLISH) "Gracze · $n" else "$n players")
+                    },
                     onClick = {
                       customCount = n
                       dismiss()
                     },
                   )
                 }
-              else Text("$count players", style = MaterialTheme.typography.labelLarge)
+              else
+                Text(
+                  if (state.language == UiLanguage.POLISH) "Gracze · $count" else "$count players",
+                  style = MaterialTheme.typography.labelLarge,
+                )
             }
             val scroll = rememberScrollState()
             Box(Modifier.weight(1f)) {
@@ -252,7 +262,7 @@ internal fun TemplateDialog(state: EditorState) {
                       OutlinedTextField(
                         player.name,
                         { players[i] = player.copy(name = it) },
-                        label = { Text("Player $i") },
+                        label = { Text(tr("Player $i")) },
                         enabled = enabled,
                         modifier = Modifier.weight(1f),
                         singleLine = true,
@@ -261,7 +271,7 @@ internal fun TemplateDialog(state: EditorState) {
                         selected = player.human,
                         onClick = { players[i] = player.copy(human = !player.human) },
                         enabled = enabled,
-                        label = { Text(if (player.human) "Human" else "Computer") },
+                        label = { Text(tr(if (player.human) "Human" else "Computer")) },
                       )
                     }
                     Row(
@@ -282,7 +292,7 @@ internal fun TemplateDialog(state: EditorState) {
                       Column(Modifier.weight(1f)) {
                         if (linked)
                           Text(
-                            "Matches the first player's forces",
+                            tr("Matches the first player's forces"),
                             style = MaterialTheme.typography.labelMedium,
                           )
                         else
@@ -292,7 +302,7 @@ internal fun TemplateDialog(state: EditorState) {
                             enabled,
                           ) { dismiss ->
                             for (type in 1..2) DropdownMenuItem(
-                              text = { Text(if (type == 1) "Fortress" else "Castle") },
+                              text = { Text(tr(if (type == 1) "Fortress" else "Castle")) },
                               onClick = {
                                 players[i] = player.copy(castleType = type)
                                 dismiss()
@@ -301,12 +311,12 @@ internal fun TemplateDialog(state: EditorState) {
                           }
                         if (!linked)
                           MenuButton(
-                            UnitTypes.metadata(side.unitType)?.displayName.orEmpty(),
+                            state.language.unit(side.unitType),
                             Icons.Outlined.Shield,
                             enabled,
                           ) { dismiss ->
                             for (unit in UnitTypes.all) DropdownMenuItem(
-                              text = { Text(unit.displayName) },
+                              text = { Text(state.language.unit(unit.id)) },
                               leadingIcon = {
                                 art?.portrait(i, unit.id)?.let {
                                   Image(it, null, Modifier.size(26.dp, 38.dp))
@@ -345,15 +355,17 @@ internal fun TemplateDialog(state: EditorState) {
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(
-            error ?: "Each player starts with a stronghold and a field army.",
+            tr(error ?: "Each player starts with a stronghold and a field army."),
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
             color =
               if (error != null) MaterialTheme.colorScheme.error
               else MaterialTheme.colorScheme.onSurfaceVariant,
           )
-          TextButton(close, enabled = enabled) { Text("Cancel") }
-          Button(::create, enabled = enabled) { Text(if (enabled) "Create map" else "Creating…") }
+          TextButton(close, enabled = enabled) { Text(tr("Cancel")) }
+          Button(::create, enabled = enabled) {
+            Text(tr(if (enabled) "Create map" else "Creating…"))
+          }
         }
       }
     }
@@ -372,7 +384,7 @@ private fun Dimensions(
     OutlinedTextField(
       columns,
       onColumns,
-      label = { Text("Columns") },
+      label = { Text(tr("Columns")) },
       enabled = enabled,
       modifier = Modifier.weight(1f),
       singleLine = true,
@@ -380,7 +392,7 @@ private fun Dimensions(
     OutlinedTextField(
       rows,
       onRows,
-      label = { Text("Rows") },
+      label = { Text(tr("Rows")) },
       enabled = enabled,
       modifier = Modifier.weight(1f),
       singleLine = true,
@@ -406,24 +418,26 @@ internal fun MapSettingsDialog(state: EditorState) {
   val dismiss = { state.editingBounds = false }
   AlertDialog(
     onDismissRequest = dismiss,
-    title = { Text("Map size and turn") },
+    title = { Text(tr("Map size and turn")) },
     text = {
       Column(
         Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Text(
-          "Resize from the top left. Original tile records remain in the file. Move any affected formations and remove outlying sites before shrinking.",
+          tr(
+            "Resize from the top left. Original tile records remain in the file. Move any affected formations and remove outlying sites before shrinking.",
+          ),
         )
         Dimensions(columns, rows, { columns = it }, { rows = it }, !state.busy)
         if (choices.isNotEmpty()) {
           DialogChoice("Turn owner", turn, choices, !state.busy, { turn = it })
           DialogChoice("Viewed player", player, choices, !state.busy, { player = it })
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        error?.let { Text(tr(it), color = MaterialTheme.colorScheme.error) }
       }
     },
-    dismissButton = { TextButton(dismiss) { Text("Cancel") } },
+    dismissButton = { TextButton(dismiss) { Text(tr("Cancel")) } },
     confirmButton = {
       Button(
         {
@@ -449,7 +463,7 @@ internal fun MapSettingsDialog(state: EditorState) {
         },
         enabled = !state.busy,
       ) {
-        Text("Apply")
+        Text(tr("Apply"))
       }
     },
   )
@@ -476,10 +490,13 @@ internal fun BuildingSchemeControl(state: EditorState, entity: EntitySnapshot) {
       1 -> facts.single().last()
       else -> "Multiple"
     }
-  MenuButton("FAC scheme · $label", Icons.Outlined.AccountTree, !state.busy && facts != null) {
-    close ->
+  MenuButton(
+    "${tr("FAC scheme")} · ${tr(label)}",
+    Icons.Outlined.AccountTree,
+    !state.busy && facts != null,
+  ) { close ->
     for (value in 0..3) DropdownMenuItem(
-      text = { Text(if (value == 0) "No scheme" else "Scheme $value") },
+      text = { Text(if (value == 0) tr("No scheme") else "${tr("Scheme")} $value") },
       onClick = {
         close()
         state.execute(
