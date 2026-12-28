@@ -92,6 +92,23 @@ foreground relaunch (`relaunch.sh`, `relaunch.txt`, `wine-relaunch.log`) produce
 the confirmed intro/menu before the successful route. Failed and partial
 attempts have not been removed or relabelled as passes.
 
+## Additional scenario fixtures
+
+Run `./gradlew :core:writeAcceptanceMatrix` for three fresh, deterministic
+editor exports. Each run creates a separate `artifacts/acceptance/matrix-*`
+directory and checks each DAT/FAC pair against the in-memory document. Use
+the path printed as `ACCEPTANCE_MATRIX`. Adjacent slots are free for game
+saves before and after a reload.
+
+| Slot | Scenario | Size | Human sides | Test coverage |
+| --- | --- | --- | --- | --- |
+| 0 | River crossing | 40 × 24 | 2 | Mirrored starts and a straight road |
+| 3 | Four corners | 48 × 36 | 4 | Sand, roads, different starting units and treasuries |
+| 6 | Five houses | 100 × 100 | 5 | Seven armies, five garrisons and building schemes |
+
+The fixture test verifies repeatable exports and project round trips. Running
+the original is a separate, local acceptance step.
+
 ## Reproduction
 
 The fixture task writes `artifacts/acceptance/0.dat`, `0.fac` and

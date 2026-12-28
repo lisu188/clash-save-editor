@@ -33,3 +33,10 @@ tasks.register<JavaExec>("writeAcceptanceFixture") {
   mainClass.set("com.lis.clash.acceptance.WriteAcceptanceFixtureKt")
   args(rootProject.layout.projectDirectory.file("artifacts/acceptance/0.dat").asFile.absolutePath)
 }
+
+tasks.register<JavaExec>("writeAcceptanceMatrix") {
+  dependsOn("testClasses")
+  classpath = sourceSets.test.get().runtimeClasspath
+  mainClass.set("com.lis.clash.acceptance.WriteAcceptanceMatrixKt")
+  args(rootProject.layout.projectDirectory.dir("artifacts/acceptance").asFile.absolutePath)
+}
