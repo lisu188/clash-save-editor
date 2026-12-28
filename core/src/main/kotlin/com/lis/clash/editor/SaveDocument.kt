@@ -62,6 +62,13 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
    */
   fun detachedCopy() = SaveDocument(state.dat, state.fac, state.encoding)
 
+  /** A recovery file is a checkpoint, never the document's user-selected project. */
+  internal fun asRecoveredDraft() =
+    detachedCopy().apply {
+      state = state.copy(action = "Recover draft")
+      saved = null
+    }
+
   fun datBytes() = state.dat.copyOf()
 
   fun facBytes() = state.fac?.copyOf()

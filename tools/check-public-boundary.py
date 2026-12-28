@@ -10,7 +10,7 @@ blocked_prefixes = ("save/", "retail/", "reference/")
 blocked_suffixes = (
     ".exe", ".dll", ".res", ".avi", ".wav", ".iso", ".img",
     ".idb", ".i64", ".id0", ".id1", ".nam", ".til", ".gpr",
-    ".rep", ".dmp", ".dump", ".dat", ".fac", ".clashproj", ".s32", ".gfx", ".pcx",
+    ".rep", ".dmp", ".dump", ".dat", ".fac", ".clashproj", ".recovery", ".s32", ".gfx", ".pcx",
     ".pal", ".map", ".mab", ".mp3", ".ogg", ".mid", ".midi", ".flac", ".mp4",
     ".png", ".jpeg", ".jpg", ".bmp", ".webp", ".gif", ".zip", ".7z", ".rar", ".bin",
 )

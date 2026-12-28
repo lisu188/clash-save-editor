@@ -39,6 +39,7 @@ clash95.c
 *.dat
 *.fac
 *.clashproj
+*.recovery
 *.pcx
 *.s32
 *.gfx

@@ -5,6 +5,16 @@
 The desktop interface uses a shared light/dark Material theme, compact controls,
 clear navigation, and a map-focused workspace.
 
+## Project recovery files
+
+A recovery checkpoint is a separate, local project archive with a `.recovery`
+suffix. The writer takes a detached snapshot and replaces the previous file
+atomically. Each session has a unique ID and holds its own file lock while editing.
+A second editor cannot recover a live session. An interrupted writer leaves its
+last complete checkpoint available. Restoring opens a new, unsaved document
+with no destination path or earlier undo history. Corrupt checkpoints are kept
+for inspection. These files are separate from DAT/FAC export journals.
+
 ## Local Clash artwork
 
 Before opening a workspace, select your copy of the English GOG offline
