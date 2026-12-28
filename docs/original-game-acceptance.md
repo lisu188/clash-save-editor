@@ -125,8 +125,14 @@ destination for the new run.
 
 `tools/validate-original.sh` runs only under Linux/WSL. Its `start` mode copies a
 known working Wine prefix and a minimal original-game session into a fresh native
-`/tmp/clash-editor-validation.*` directory. Original retail assets are linked for
-reading; writable `save/` and `output/` directories are isolated. The original
+`/tmp/clash-editor-validation.*` directory. Set `CLASH_EDITOR_RUNTIME_ROOT=/dev/shm`
+to keep the runtime on a sufficiently large, executable Linux tmpfs. The launcher
+keeps home, cache, runtime files, temporary files and the Wine prefix in that
+session. Only the executable, startup configuration and links to the original
+DATA and AVI directories are used. The writable `save/`, `GFX/CACHE/` and
+`output/` directories start empty. Append `--matrix` to the start command
+with `EXPORTED_DAT` pointing to the generated `0.dat` to stage slots 3 and 6
+in that same test session. The original
 binary is checked against the installed original before launch. Audio drivers
 are disabled and the 640×480 Wine desktop runs inside an 800×600 Xvfb server.
 

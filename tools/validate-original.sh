@@ -14,38 +14,62 @@ if [[ "$mode" == start ]]; then
         printf 'Evidence directory must be empty; choose a new directory: %s\n' "$out" >&2
         exit 1
     fi
-    native=$(mktemp -d /tmp/clash-editor-validation.XXXXXXXX)
+    scratch=${CLASH_EDITOR_RUNTIME_ROOT:-/tmp}
+    [[ "$scratch" == /tmp || "$scratch" == /dev/shm ]] || { echo 'Choose /tmp or /dev/shm' >&2; exit 2; }
+    if [[ "$scratch" == /dev/shm ]]; then
+        [[ $(stat -f -c %T "$scratch") == tmpfs ]] || exit 1
+        df --output=size,avail -B1 "$scratch" | awk 'NR==2 { if ($2 - 1073741824 <= $1 / 10) exit 1 }'
+    fi
+    native=$(mktemp -d "$scratch/clash-editor-validation.XXXXXXXX")
     printf '%s\n' "$native" > "$out/native-session.txt"
-    mkdir "$native/game"
-    cp -a "$reference/session/." "$native/game/"
-    cp -a "$reference/wine-prefix" "$native/prefix"
-    # Writable game directories must not retain links into an installed/prior run.
-    for writable in save output; do
-        if [[ -L "$native/game/$writable" ]]; then unlink "$native/game/$writable"; fi
-        mkdir -p "$native/game/$writable"
+    mkdir -p "$native/game/"{save,output,GFX/CACHE} "$native/"{home,run,tmp}
+    chmod 700 "$native/run"
+    # Select only the program and startup configuration. A reference can contain links to
+    # personal saves, output, cached art or tools. Never copy or follow those links.
+    for name in clash95.exe CLASH.CFG options.cfg dxcfg.ini default.rec; do
+        if [[ -f "$reference/session/$name" ]]; then cp "$reference/session/$name" "$native/game/"; fi
     done
+    for name in DATA AVI; do
+        if [[ -d "$reference/session/$name" ]]; then ln -s "$(realpath "$reference/session/$name")" "$native/game/$name"; fi
+    done
+    cp -a "$reference/wine-prefix" "$native/prefix"
     cp "$dat" "$native/game/save/0.dat"
     cp "${dat%.*}.fac" "$native/game/save/0.fac"
     sha256sum "$dat" "${dat%.*}.fac" > "$out/editor-export.sha256"
     cp "$dat" "$out/editor-export.dat"
     cp "${dat%.*}.fac" "$out/editor-export.fac"
+    if [[ "${4:-}" == --matrix ]]; then
+        for slot in 3 6; do
+            for ext in dat fac; do
+                source_file="$(dirname "$dat")/$slot.$ext"
+                cp "$source_file" "$native/game/save/$slot.$ext"
+                cp "$source_file" "$out/editor-export-$slot.$ext"
+                sha256sum "$source_file" >> "$out/editor-export.sha256"
+            done
+        done
+    fi
     test -L "$native/prefix/drive_c/clash"
     ln -sfnT "$native/game" "$native/prefix/drive_c/clash"
     sha256sum /mnt/c/clash/clash95.exe "$native/game/clash95.exe" > "$out/executable.sha256"
     cmp /mnt/c/clash/clash95.exe "$native/game/clash95.exe"
     # Choose an unused explicit display; -displayfd cannot create sockets reliably on WSLg.
     number=245
-    while [[ -e /tmp/.X${number}-lock ]]; do number=$((number + 1)); done
-    Xvfb ":$number" -screen 0 800x600x24 -nolisten tcp >"$out/xvfb.log" 2>&1 &
+    while [[ -e /tmp/.X${number}-lock || -e /tmp/.X11-unix/X$number ]] || DISPLAY=":$number" xdpyinfo >/dev/null 2>&1; do number=$((number + 1)); done
+    export HOME="$native/home" TMPDIR="$native/tmp" XDG_RUNTIME_DIR="$native/run" XDG_CACHE_HOME="$native/home/.cache"
+    xvfb_args=()
+    if [[ "$scratch" == /dev/shm ]]; then xvfb_args+=(-nolock); fi
+    Xvfb ":$number" "${xvfb_args[@]}" -screen 0 800x600x24 -nolisten tcp >"$out/xvfb.log" 2>&1 &
     printf '%s\n' "$!" > "$out/xvfb.pid"
     export DISPLAY=":$number"
     for attempt in {1..50}; do xdpyinfo >/dev/null 2>&1 && break; sleep 0.2; done
     xdpyinfo >/dev/null
+    kill -0 "$(cat "$out/xvfb.pid")"
     printf '%s\n' "$number" > "$out/display-number"
     export WINEPREFIX="$native/prefix" WINEARCH=win32 WINEDEBUG=-all
     # Audio stays silent and the original game's binary remains unmodified.
     export WINEDLLOVERRIDES='ddraw=b;winepulse.drv,winealsa.drv='
     printf 'export DISPLAY=%q WINEPREFIX=%q WINEARCH=win32 WINEDEBUG=-all WINEDLLOVERRIDES=%q\n' "$DISPLAY" "$WINEPREFIX" "$WINEDLLOVERRIDES" > "$out/environment.sh"
+    printf 'export HOME=%q TMPDIR=%q XDG_RUNTIME_DIR=%q XDG_CACHE_HOME=%q\n' "$HOME" "$TMPDIR" "$XDG_RUNTIME_DIR" "$XDG_CACHE_HOME" >> "$out/environment.sh"
     cd "$native/game"
     setsid wine explorer /desktop=ClashOriginal,640x480 'C:\clash\clash95.exe' > "$out/wine.log" 2>&1 < /dev/null &
     printf '%s\n' "$!" > "$out/wine.pid"
@@ -82,7 +106,7 @@ case "$mode" in
         slot=${1:?physical save slot}; name=${2:?evidence label}
         [[ "$slot" =~ ^[0-9]$ && "$name" =~ ^[A-Za-z0-9_-]+$ ]]
         native=$(cat "$out/native-session.txt")
-        [[ "$native" == /tmp/clash-editor-validation.* ]]
+        [[ "$native" =~ ^/(tmp|dev/shm)/clash-editor-validation\.[a-zA-Z0-9]{8}$ ]]
         test "$(realpath "$native/game/save")" = "$native/game/save"
         cp "$native/game/save/$slot.dat" "$out/$name.dat"
         cp "$native/game/save/$slot.fac" "$out/$name.fac"
@@ -90,7 +114,7 @@ case "$mode" in
         ;;
     stop)
         native=$(cat "$out/native-session.txt")
-        [[ "$native" == /tmp/clash-editor-validation.* ]]
+        [[ "$native" =~ ^/(tmp|dev/shm)/clash-editor-validation\.[a-zA-Z0-9]{8}$ ]]
         pid=$(cat "$out/xvfb.pid")
         number=$(cat "$out/display-number")
         [[ "$pid" =~ ^[1-9][0-9]*$ && "$number" =~ ^[1-9][0-9]*$ ]] || {
