@@ -58,10 +58,10 @@ internal val mapBrushes = buildList {
       "North & east",
       "West, north & east",
       "West & north",
-      "Track north",
       "Track south",
-      "Track east",
+      "Track north",
       "Track west",
+      "Track east",
     )
   for ((i, id) in TileEditingPolicy.roadIds.filter { it != 65535 }.sorted().withIndex()) add(
     MapBrush(roads[i], MapTool.ROAD, id.toString(), Color(0xFFD8C698)),
@@ -273,6 +273,24 @@ private fun TilePalette(state: EditorState) {
         Modifier.fillMaxWidth().height(36.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
       ) {
+        for (shape in BrushShape.entries) {
+          val activeShape = state.brushShape == shape
+          Box(
+            Modifier.width(30.dp)
+              .height(31.dp)
+              .clip(RoundedCornerShape(3.dp))
+              .background(
+                if (activeShape) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+              )
+              .clickable(enabled = !state.busy) { state.brushShape = shape }
+              .semantics { selected = activeShape },
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(shape.icon, shape.label, Modifier.size(17.dp))
+          }
+        }
+        VerticalDivider(modifier = Modifier.height(31.dp))
         for (size in listOf(1, 3, 5, 7, 9)) {
           val on = state.brushSize == size
           Row(
@@ -291,7 +309,15 @@ private fun TilePalette(state: EditorState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
           ) {
-            Box(Modifier.size((size + 3).dp).background(MaterialTheme.colorScheme.primary))
+            Box(
+              Modifier.size((size + 3).dp)
+                .background(
+                  MaterialTheme.colorScheme.primary,
+                  if (state.brushShape == BrushShape.ROUND)
+                    androidx.compose.foundation.shape.CircleShape
+                  else RectangleShape,
+                ),
+            )
             Text(
               size.toString(),
               Modifier.padding(start = 5.dp),
@@ -340,7 +366,8 @@ private fun TilePalette(state: EditorState) {
                     .padding(bottom = 3.dp)
                     .aspectRatio(1f)
                     .background(
-                      if (LocalArtwork.current != null) Color(0xFF393526) else brush.color,
+                      if (LocalArtwork.current != null) Color(0xFF393526)
+                      else if (tool == MapTool.ROAD) Color(0xFF496749) else brush.color,
                     )
                     .clickable(enabled = !state.busy) {
                       state.tool = tool
@@ -360,6 +387,10 @@ private fun TilePalette(state: EditorState) {
                     Image(image, null, Modifier.fillMaxSize(), filterQuality = FilterQuality.None)
                   else if (brush.value == "65535")
                     Icon(Icons.Outlined.RestartAlt, null, Modifier.size(22.dp), tint = Color.White)
+                  else if (tool == MapTool.ROAD)
+                    Canvas(Modifier.fillMaxSize()) {
+                      drawRoad(brush.value.toInt(), 0f, 0f, size.minDimension)
+                    }
                   else Icon(tool.mapIcon(), null, Modifier.size(21.dp), tint = Color(0xff203634))
                   if (brush.value != "65535")
                     Text(

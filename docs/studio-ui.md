@@ -83,7 +83,8 @@ each player's army units into 8×8 sectors and scales each circle by headcount.
 Both views follow the player and entity layer filters.
 
 Choose a paint layer or preset, then open the brush mode button next to the
-tile ID. Freehand sizes range from 1×1 to 9×9. Drag a rectangle in either
+tile ID. Choose the square or round footprint beside the freehand sizes from
+1 to 9 tiles. The footprint clips at map edges. Drag a rectangle in either
 direction. Flood fill follows four connected neighbors with the same value on
 the selected layer. Replace matching includes every such cell on the active
 map, including disconnected regions. The preview shows the affected cells.

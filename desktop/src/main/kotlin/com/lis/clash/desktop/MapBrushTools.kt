@@ -12,6 +12,11 @@ import androidx.compose.ui.unit.dp
 import com.lis.clash.editor.DocumentSnapshot
 import com.lis.clash.editor.TileSnapshot
 
+internal enum class BrushShape(val label: String, val icon: ImageVector) {
+  SQUARE("Square brush", Icons.Outlined.CropSquare),
+  ROUND("Round brush", Icons.Outlined.RadioButtonUnchecked),
+}
+
 internal enum class BrushMode(val label: String, val icon: ImageVector) {
   DRAW("Freehand", Icons.Outlined.Brush),
   RECTANGLE("Rectangle", Icons.Outlined.CropSquare),
@@ -41,6 +46,7 @@ internal class BrushGrid(
   private val layer: MapTool,
   val mode: BrushMode,
   private val diameter: Int,
+  private val shape: BrushShape = BrushShape.SQUARE,
 ) {
   private val columns = snapshot.mapWidth.coerceIn(1, 100)
   private val rows = snapshot.mapHeight.coerceIn(1, 100)
@@ -53,7 +59,13 @@ internal class BrushGrid(
         val row = slot / 100
         val col = slot % 100
         for (r in maxOf(0, row - radius)..minOf(rows - 1, row + radius)) for (c in
-          maxOf(0, col - radius)..minOf(columns - 1, col + radius)) add(r * 100 + c)
+          maxOf(0, col - radius)..minOf(columns - 1, col + radius)) {
+          // Round off the corners of a square footprint, even for a 3-cell brush.
+          val dy = r - row
+          val dx = c - col
+          if (shape == BrushShape.SQUARE || dx * dx + dy * dy <= radius * radius + radius / 2)
+            add(r * 100 + c)
+        }
       }
     }
   }

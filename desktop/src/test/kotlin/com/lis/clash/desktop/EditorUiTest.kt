@@ -324,6 +324,28 @@ class EditorUiTest {
   }
 
   @Test
+  fun roundBrushPaintsOnlyPreviewedCellsAndUndoRestoresTheWholeStroke() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    doc.markSaved()
+    val state = EditorState(doc)
+    show(state)
+    compose.onNodeWithContentDescription("Tool palette").performClick()
+    compose.onNodeWithContentDescription("Sand · 4").performClick()
+    compose.onNodeWithContentDescription("Round brush").performClick()
+    compose.onNodeWithContentDescription("Brush size 5").performClick()
+    val canvas = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    canvas.performMouseInput { moveTo(center) }
+    compose.onNodeWithText("21 tiles", substring = true).assertExists()
+    canvas.performTouchInput { click(center) }
+    compose.runOnIdle {
+      assertEquals(21, state.snapshot.tiles.count { it.terrain == 4 })
+      state.undo()
+      assertFalse(doc.dirty)
+    }
+  }
+
+  @Test
   fun stampPaletteChecksBlockedCornersAcceptsMultiplePlacementsAndEscapes() {
     val doc = SaveDocument.newScenario()
     doc.execute(EditCommand.ConfigurePlayer(0, true, true))

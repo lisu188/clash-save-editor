@@ -133,8 +133,15 @@ fun WorldMap(state: EditorState) {
   val document = state.document
   val painting = state.tool != MapTool.SELECT
   val grid =
-    remember(document, snapshot.revision, state.tool, state.brushMode, state.brushSize) {
-      BrushGrid(snapshot, state.tool, state.brushMode, state.brushSize)
+    remember(
+      document,
+      snapshot.revision,
+      state.tool,
+      state.brushMode,
+      state.brushSize,
+      state.brushShape,
+    ) {
+      BrushGrid(snapshot, state.tool, state.brushMode, state.brushSize, state.brushShape)
     }
   var strokeSlots by remember(grid, state.busy) { mutableStateOf(setOf<Int>()) }
   val preview =
@@ -291,6 +298,11 @@ fun WorldMap(state: EditorState) {
                 }
               }
             }
+            .onPointerEvent(PointerEventType.Enter) { event ->
+              event.changes.firstOrNull()?.position?.let {
+                hovered = viewport.tileAt(it.x, it.y, rows, columns)
+              }
+            }
             .onPointerEvent(PointerEventType.Move) { event ->
               event.changes.firstOrNull()?.position?.let {
                 hovered = viewport.tileAt(it.x, it.y, rows, columns)
@@ -412,7 +424,15 @@ fun WorldMap(state: EditorState) {
               return@forEach
             val tile =
               if (part != null && placementSlot != null) part.previewTile(original, placementSlot)
-              else original
+              else if (brush != null && grid.mode != BrushMode.SAMPLE && original.slot in preview) {
+                val value = brush.value.toInt()
+                when (brush.tool) {
+                  MapTool.TERRAIN -> original.copy(terrain = value)
+                  MapTool.OVERLAY -> original.copy(overlay = value)
+                  MapTool.ROAD -> original.copy(road = value)
+                  else -> original
+                }
+              } else original
             val ground = if (state.showTerrain) art?.tiles?.get(tile.terrain) else null
             if (ground != null) sprite(ground, left, top, cell)
             else
@@ -460,13 +480,7 @@ fun WorldMap(state: EditorState) {
             if (state.showRoads && tile.road != 65535) {
               val road = art?.tiles?.get(tile.road)
               if (road != null) sprite(road, left, top, cell)
-              else
-                drawLine(
-                  Color(0xFFD8C698),
-                  Offset(left, top + cell / 2),
-                  Offset(left + cell, top + cell / 2),
-                  max(1f, cell * .14f),
-                )
+              else drawRoad(tile.road, left, top, cell)
             }
             if (state.showTraps && tile.trapMask != 0) {
               drawLine(
@@ -518,7 +532,9 @@ fun WorldMap(state: EditorState) {
             }
             if (tile.slot in preview) {
               drawRect(
-                (brush?.color ?: Color.White).copy(alpha = .45f),
+                (brush?.color ?: Color.White).copy(
+                  alpha = if (art != null || brush?.tool == MapTool.ROAD) .18f else .45f,
+                ),
                 Offset(left, top),
                 Size(cell, cell),
               )

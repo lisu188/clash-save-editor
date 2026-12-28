@@ -188,6 +188,14 @@ class WorkspaceLayoutTest(
       onNodeWithContentDescription("Grassland · 0").performClick()
       assertActionVisible(onNodeWithContentDescription("Brush size 5"))
       savePreview("clash-palette", captureToImage())
+      onNodeWithContentDescription("Sand · 4").performClick()
+      onNodeWithContentDescription("Round brush").performClick()
+      onNodeWithContentDescription("Brush size 5").performClick()
+      onNodeWithContentDescription("World map, 100 columns", substring = true).performMouseInput {
+        moveTo(center)
+      }
+      onNodeWithText("21 tiles", substring = true).assertExists()
+      savePreview("clash-brush", captureToImage())
       onNodeWithContentDescription("Object palette").performClick()
       assertActionVisible(onNodeWithContentDescription("Place Castle · 2"))
       onNodeWithContentDescription("Place Castle · 2").performClick()

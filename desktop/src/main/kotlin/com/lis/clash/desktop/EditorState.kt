@@ -236,6 +236,7 @@ class EditorState(initial: SaveDocument? = null) {
   var paintValue by mutableStateOf("0")
   internal var brushMode by mutableStateOf(BrushMode.DRAW)
   var brushSize by mutableStateOf(1)
+  internal var brushShape by mutableStateOf(BrushShape.SQUARE)
   var projectPath by mutableStateOf<Path?>(null)
   var sourcePath by mutableStateOf<Path?>(null)
   var busy by mutableStateOf(false)
@@ -312,6 +313,7 @@ class EditorState(initial: SaveDocument? = null) {
     tool = MapTool.SELECT
     brushMode = BrushMode.DRAW
     brushSize = 1
+    brushShape = BrushShape.SQUARE
     ownerFilter = null
     query = ""
     page = WorkspacePage.MAP

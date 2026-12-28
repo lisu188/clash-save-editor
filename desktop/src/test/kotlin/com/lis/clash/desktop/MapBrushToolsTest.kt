@@ -29,6 +29,17 @@ class MapBrushToolsTest {
   }
 
   @Test
+  fun roadThumbnailsCoverEveryPaintableIdWithTheCorrectEnds() {
+    val roads = TileEditingPolicy.roadIds.filter { it != 65535 }
+    assertEquals(roads.size, roads.map(::roadEdges).toSet().size)
+    assertTrue(roads.all { roadEdges(it).isNotBlank() })
+    assertEquals("S", roadEdges(949))
+    assertEquals("W", roadEdges(951))
+    assertEquals("NWSE", roadEdges(872))
+    assertEquals("", roadEdges(65535))
+  }
+
+  @Test
   fun brushExpansionClipsAtAllFourEdgesWithoutWrapping() {
     val scene = SaveDocument.newScenario().snapshot().copy(mapWidth = 5, mapHeight = 3)
     val brush = BrushGrid(scene, MapTool.TERRAIN, BrushMode.DRAW, 3)
@@ -37,6 +48,18 @@ class MapBrushToolsTest {
     assertEquals(15, brush.expand(setOf(101, 102, 103)).size)
     val big = BrushGrid(scene, MapTool.TERRAIN, BrushMode.DRAW, 9)
     assertEquals(15, big.cells(0).size)
+  }
+
+  @Test
+  fun roundBrushClipsAtMapEdgesAndExpandsEveryStepOfAStroke() {
+    val scene = SaveDocument.newScenario().snapshot().copy(mapWidth = 9, mapHeight = 8)
+    fun brush(size: Int) = BrushGrid(scene, MapTool.TERRAIN, BrushMode.DRAW, size, BrushShape.ROUND)
+    assertEquals(setOf(0, 1, 100), brush(3).cells(0))
+    assertEquals(setOf(607, 606, 608, 507, 707), brush(3).cells(607))
+    assertEquals(setOf(708, 608, 707), brush(3).cells(708))
+    assertEquals(21, brush(5).cells(404).size)
+    assertEquals(brush(5).cells(404) + brush(5).cells(405), brush(5).expand(setOf(404, 405)))
+    assertTrue(brush(9).expand(setOf(0, 708)).all { it / 100 < 8 && it % 100 < 9 })
   }
 
   @Test
