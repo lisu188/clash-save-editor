@@ -80,12 +80,12 @@ def package_files(archive, violations, parent=""):
             else:
                 with zipfile.ZipFile(io.BytesIO(archive.read(entry))) as jar:
                     count += package_files(jar, violations, label + "!/")
-        elif own_jar or not path.endswith(".class"):
+        else:
             with archive.open(entry) as stream:
                 header = stream.read(4)
                 if header in game_headers or header.startswith(b"MZ") or entry.file_size == 586414:
                     violations.append(f"unexpected media, executable or save: {label}")
-                elif own_jar and path.endswith(".class") and header != b"\xca\xfe\xba\xbe":
+                elif path.endswith(".class") and header != b"\xca\xfe\xba\xbe":
                     violations.append(f"blocked package file posing as bytecode: {label}")
     return count
 
@@ -118,18 +118,23 @@ def check_sources(violations):
             if header in game_headers or header.startswith(b"MZ") or file.stat().st_size == 586414:
                 violations.append(f"unexpected media, executable or save: {path}")
                 continue
-        if file.stat().st_size > 1_000_000:
-            continue
+        # Read all tracked sources with bounded memory. Keep enough overlap for
+        # a provenance marker to span two reads.
+        overlap = max(map(len, blocked_text)) - 1
+        tail = ""
         try:
-            text = file.read_text(encoding="utf-8")
+            with file.open("r", encoding="utf-8") as source:
+                while chunk := source.read(64 * 1024):
+                    if "\x00" in chunk:
+                        violations.append(f"unexpected binary source file: {path}")
+                        break
+                    text = tail + chunk
+                    for marker in blocked_text:
+                        if marker in text:
+                            violations.append(f"blocked provenance marker {marker!r}: {path}")
+                    tail = text[-overlap:]
         except UnicodeDecodeError:
             violations.append(f"unexpected binary source file: {path}")
-            continue
-        if "\x00" in text:
-            violations.append(f"unexpected binary source file: {path}")
-        for marker in blocked_text:
-            if marker in text:
-                violations.append(f"blocked provenance marker {marker!r}: {path}")
 
 
 def main():

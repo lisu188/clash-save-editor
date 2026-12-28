@@ -39,15 +39,24 @@ with tempfile.TemporaryDirectory() as temp:
     for name in ("a.md", "middle.res", "z.md"):
         (probe / name).write_bytes(b"fixture")
     (probe / "disguised.raw").write_bytes(b"\x89PNG")
-    subprocess.run(["git", "add", "--force", "--", "a.md", "middle.res", "z.md", "disguised.raw"],
+    # Keep a null byte outside the first megabyte, plus a legitimate large text file.
+    (probe / "large.raw").write_bytes(b"A" * 1_000_001 + b"\x00")
+    (probe / "notes.md").write_bytes(b"a" * 1_000_001)
+    subprocess.run(["git", "add", "--force", "--", "a.md", "middle.res", "z.md", "disguised.raw",
+                    "large.raw", "notes.md"],
                    cwd=probe, check=True)
     result = subprocess.run([sys.executable, str(checker)], cwd=probe,
                             capture_output=True, text=True, check=False)
     assert result.returncode != 0 and "blocked tracked file: middle.res" in result.stderr, result.stderr
     assert "unexpected media, executable or save: disguised.raw" in result.stderr, result.stderr
 
+    assert "unexpected binary source file: large.raw" in result.stderr, result.stderr
+    assert "notes.md" not in result.stderr, result.stderr
+
     scan(bundle("ClashSaveEditor/runtime/lib/tzdb.dat", b"fixture"), True)
-    scan(bundle("ClashSaveEditor/app/editor.jar", bundle("app/Main.class", b"fixture")), True)
+    scan(bundle("ClashSaveEditor/app/editor.jar", bundle("app/Main.class", b"\xca\xfe\xba\xbe")), True)
+    scan(bundle("ClashSaveEditor/app/editor.jar", bundle("app/Main.class", b"llrs_fake")), False)
+    scan(bundle("mcp/lib/common.jar", bundle("app/Extra.class", b"graphics")), False)
     editor = "ClashSaveEditor/app/desktop-2.0.0-example.jar"
     resource = "com/lis/clash/desktop/pl.tsv"
     scan(bundle(editor, bundle(resource, "Open\tOtwórz\n".encode())), True)
