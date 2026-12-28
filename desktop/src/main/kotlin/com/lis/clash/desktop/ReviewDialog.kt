@@ -64,14 +64,16 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
       ReviewFilter.entries.associateWith { filter -> delta.records.count(filter::accepts) }
     }
   val records =
-    remember(delta, query, filter) {
+    remember(delta, query, filter, state.language) {
       val term = query.trim()
       delta.records.filter { change ->
         filter.accepts(change) &&
           (term.isEmpty() ||
             recordLabel(change.id).contains(term, true) ||
+            state.language.text(recordLabel(change.id)).contains(term, true) ||
             change.fields.any { field ->
               field.label.contains(term, true) ||
+                state.language.text(field.label).contains(term, true) ||
                 field.offset.toString() == term ||
                 field.before.contains(term, true) ||
                 field.after.contains(term, true)
@@ -98,11 +100,11 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
           Column(Modifier.weight(1f)) {
             Text(
-              if (review.export) "Review export" else "Save comparison",
+              tr(if (review.export) "Review export" else "Save comparison"),
               style = MaterialTheme.typography.titleLarge,
             )
             Text(
-              "${review.reference}  →  ${state.snapshot.name} · current",
+              "${review.reference}  →  ${state.snapshot.name} · ${tr("current")}",
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
               style = MaterialTheme.typography.bodyMedium,
@@ -125,7 +127,7 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
               "Unresolved fields" to delta.unresolved,
             )) {
             Column {
-              Text(name, style = MaterialTheme.typography.labelMedium)
+              Text(tr(name), style = MaterialTheme.typography.labelMedium)
               Text(
                 n.toString(),
                 style = MaterialTheme.typography.titleLarge,
@@ -145,7 +147,10 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
               modifier = Modifier.size(18.dp),
             )
             Text(
-              if (review.issues.isEmpty()) "Playable save checks passed"
+              if (LocalLanguage.current == UiLanguage.POLISH)
+                if (review.issues.isEmpty()) "Weryfikacja zapisu zakończona pomyślnie"
+                else "Błędy · $errors    Ostrzeżenia · ${review.issues.size-errors}"
+              else if (review.issues.isEmpty()) "Playable save checks passed"
               else "$errors errors  ·  ${review.issues.size-errors} warnings",
               Modifier.weight(1f).padding(start = 6.dp),
               style = MaterialTheme.typography.labelLarge,
@@ -156,12 +161,12 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
                 state.bottomOpen = true
                 state.bottomTab = 0
               }) {
-                Text("Inspect diagnostics")
+                Text(tr("Inspect diagnostics"))
               }
           }
         if (delta.companionChanged || delta.beforeEncoding != delta.afterEncoding) {
           Text(
-            "FAC  ${delta.beforeFacSize?:"absent"} → ${delta.afterFacSize?:"absent"}  ·  ${delta.beforeEncoding} → ${delta.afterEncoding}",
+            "FAC ${delta.beforeFacSize?:tr("absent")} → ${delta.afterFacSize?:tr("absent")} · ${delta.beforeEncoding} → ${delta.afterEncoding}",
             style = MaterialTheme.typography.bodySmall,
           )
         }
@@ -173,7 +178,7 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
           MenuButton(filter.title, Icons.Outlined.FilterList) { close ->
             ReviewFilter.entries.forEach { item ->
               DropdownMenuItem(
-                text = { Text(item.title) },
+                text = { Text(tr(item.title)) },
                 trailingIcon = { Text(counts.getValue(item).toString()) },
                 onClick = {
                   close()
@@ -188,11 +193,15 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
             Modifier.weight(1f),
             singleLine = true,
             placeholder = {
-              Text("Record, field, value or offset", style = MaterialTheme.typography.bodySmall)
+              Text(tr("Record, field, value or offset"), style = MaterialTheme.typography.bodySmall)
             },
             leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
           )
-          Text("${records.size} results", style = MaterialTheme.typography.labelMedium)
+          Text(
+            if (LocalLanguage.current == UiLanguage.POLISH) "Wyniki · ${records.size}"
+            else "${records.size} results",
+            style = MaterialTheme.typography.labelMedium,
+          )
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
           LazyColumn(Modifier.fillMaxSize().padding(end = 9.dp), state = scroll) {
@@ -201,12 +210,12 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
                 SectionLabel("COMPANION FACTS", Modifier.padding(vertical = 6.dp))
                 if (delta.facts == null)
                   Text(
-                    "Unparsed FAC changes · Original bytes retained",
+                    tr("Unparsed FAC changes · Original bytes retained"),
                     style = MaterialTheme.typography.bodySmall,
                   )
                 else if (delta.facts.isNullOrEmpty())
                   Text(
-                    "Bytes changed without different fact counts or arguments.",
+                    tr("Bytes changed without different fact counts or arguments."),
                     style = MaterialTheme.typography.bodySmall,
                   )
               }
@@ -220,11 +229,13 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
             if (records.isEmpty())
               item {
                 Text(
-                  when {
-                    delta.identical -> "No changes in DAT, FAC or encoding."
-                    delta.records.isEmpty() -> "No DAT bytes changed."
-                    else -> "No matching records."
-                  },
+                  tr(
+                    when {
+                      delta.identical -> "No changes in DAT, FAC or encoding."
+                      delta.records.isEmpty() -> "No DAT bytes changed."
+                      else -> "No matching records."
+                    },
+                  ),
                   Modifier.padding(vertical = 12.dp),
                   style = MaterialTheme.typography.bodyMedium,
                 )
@@ -240,7 +251,7 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
               ) {
                 Text(
-                  recordLabel(entry.id),
+                  tr(recordLabel(entry.id)),
                   Modifier.weight(.85f),
                   style = MaterialTheme.typography.labelLarge,
                   fontWeight = FontWeight.Bold,
@@ -257,7 +268,7 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
                       horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                       Column(Modifier.weight(1f)) {
-                        Text(field.label, style = MaterialTheme.typography.labelMedium)
+                        Text(tr(field.label), style = MaterialTheme.typography.labelMedium)
                         Text(
                           "@${field.offset} · ${field.differentBytes} B",
                           style = MaterialTheme.typography.labelSmall,
@@ -291,10 +302,10 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
           TextButton({ copyDetails(state, delta.report(), "Comparison report copied") }) {
-            Text("Copy report")
+            Text(tr("Copy report"))
           }
           Spacer(Modifier.weight(1f))
-          TextButton(dismiss) { Text(if (review.export) "Cancel" else "Close") }
+          TextButton(dismiss) { Text(tr(if (review.export) "Cancel" else "Close")) }
           if (review.export)
             Button(
               {
@@ -305,7 +316,7 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
               },
               enabled = errors == 0 && !state.busy && review.revision == state.document.revision,
             ) {
-              Text("Choose export location…")
+              Text(tr("Choose export location…"))
             }
         }
       }

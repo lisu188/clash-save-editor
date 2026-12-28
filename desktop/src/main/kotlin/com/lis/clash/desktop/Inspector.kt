@@ -17,7 +17,6 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.lis.clash.UnitTypes
 import com.lis.clash.editor.*
 
 @Composable
@@ -61,7 +60,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-          "Inspector",
+          tr("Inspector"),
           Modifier.weight(1f).padding(start = 9.dp),
           style = MaterialTheme.typography.titleSmall,
         )
@@ -78,7 +77,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
         Icons.AutoMirrored.Outlined.Undo,
         action = {
           OutlinedButton({ state.undo() }, enabled = state.document.canUndo && !state.busy) {
-            Text("Undo removal")
+            Text(tr("Undo removal"))
           }
         },
       )
@@ -97,7 +96,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
             contentPadding = PaddingValues(0.dp),
           ) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, Modifier.size(15.dp))
-            Text("Back to formation", Modifier.padding(start = 6.dp))
+            Text(tr("Back to formation"), Modifier.padding(start = 6.dp))
           }
         SectionLabel(
           when (id.kind) {
@@ -109,7 +108,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
           },
         )
         Text(
-          entity?.name?.ifBlank { null } ?: recordLabel(id),
+          entity?.name?.ifBlank { null } ?: tr(recordLabel(id)),
           Modifier.padding(top = 7.dp, bottom = 12.dp),
           style = MaterialTheme.typography.titleLarge,
           fontWeight = FontWeight.SemiBold,
@@ -142,7 +141,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
               contentPadding = PaddingValues(8.dp),
             ) {
               Icon(Icons.Outlined.OpenWith, null, Modifier.size(15.dp))
-              Text("Move", Modifier.padding(start = 5.dp))
+              Text(tr("Move"), Modifier.padding(start = 5.dp))
             }
             OutlinedButton(
               { state.showOnMap(id) },
@@ -150,7 +149,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
               contentPadding = PaddingValues(8.dp),
             ) {
               Icon(Icons.Outlined.MyLocation, null, Modifier.size(15.dp))
-              Text("Locate", Modifier.padding(start = 5.dp))
+              Text(tr("Locate"), Modifier.padding(start = 5.dp))
             }
             Box {
               StudioIconButton(
@@ -162,7 +161,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
               }
               DropdownMenu(more, { more = false }) {
                 DropdownMenuItem(
-                  text = { Text("Duplicate") },
+                  text = { Text(tr("Duplicate")) },
                   leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
                   onClick = {
                     more = false
@@ -170,7 +169,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
                   },
                 )
                 DropdownMenuItem(
-                  text = { Text("Change player") },
+                  text = { Text(tr("Change player")) },
                   leadingIcon = { Icon(Icons.Outlined.PeopleOutline, null) },
                   onClick = {
                     more = false
@@ -179,7 +178,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
                 )
                 HorizontalDivider()
                 DropdownMenuItem(
-                  text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                  text = { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) },
                   leadingIcon = {
                     Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error)
                   },
@@ -199,7 +198,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Text("Configure player")
+            Text(tr("Configure player"))
           }
           Spacer(Modifier.height(16.dp))
         }
@@ -221,7 +220,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
             shape = RoundedCornerShape(8.dp),
           ) {
             Text(
-              "Use the map's paint tools to change terrain and features.",
+              tr("Use the map's paint tools to change terrain and features."),
               Modifier.padding(12.dp),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -238,7 +237,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
           contentPadding = PaddingValues(vertical = 12.dp),
         ) {
           Text(
-            "Advanced properties",
+            tr("Advanced properties"),
             Modifier.weight(1f),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -249,7 +248,11 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
           )
         }
         if (advanced) {
-          QuietBadge("Physical slot ${id.slot}", MaterialTheme.colorScheme.onSurfaceVariant)
+          QuietBadge(
+            if (state.language == UiLanguage.POLISH) "Numer rekordu ${id.slot}"
+            else "Physical slot ${id.slot}",
+            MaterialTheme.colorScheme.onSurfaceVariant,
+          )
           Spacer(Modifier.height(8.dp))
           properties.filterNot { it.name in essential }.forEach { PropertyEditor(state, id, it) }
           TextButton({
@@ -257,7 +260,7 @@ internal fun Inspector(state: EditorState, modifier: Modifier, action: (String, 
             state.bottomTab = 2
           }) {
             Icon(Icons.Outlined.Code, null, Modifier.size(16.dp))
-            Text("Inspect source bytes", Modifier.padding(start = 7.dp))
+            Text(tr("Inspect source bytes"), Modifier.padding(start = 7.dp))
           }
         }
       }
@@ -278,15 +281,17 @@ private fun GettingStarted(state: EditorState, action: (String, RecordId) -> Uni
       )
     }
     Text(
-      if (isDraft) "Build your scenario" else "Explore your world",
+      tr(if (isDraft) "Build your scenario" else "Explore your world"),
       Modifier.padding(top = 20.dp, bottom = 10.dp),
       style = MaterialTheme.typography.titleLarge,
       fontWeight = FontWeight.SemiBold,
     )
     Text(
-      if (isDraft)
-        "A blank world, ready for your ideas. Start with players, then give them a place to begin."
-      else "Select a tile, army or building to inspect and edit its details.",
+      tr(
+        if (isDraft)
+          "A blank world, ready for your ideas. Start with players, then give them a place to begin."
+        else "Select a tile, army or building to inspect and edit its details.",
+      ),
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -336,7 +341,7 @@ private fun GettingStarted(state: EditorState, action: (String, RecordId) -> Uni
     SummaryLine("Save project", "Ctrl + S")
     Spacer(Modifier.height(18.dp))
     Text(
-      "Projects can be saved at any stage.",
+      tr("Projects can be saved at any stage."),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -377,14 +382,14 @@ private fun SetupStep(
         )
       Column(Modifier.weight(1f)) {
         Text(
-          title,
+          tr(title),
           style = MaterialTheme.typography.labelLarge,
           color =
             if (enabled) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-          detail,
+          tr(detail),
           Modifier.padding(top = 4.dp),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -407,12 +412,12 @@ private fun SummaryLine(label: String, value: String) {
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Text(
-      label,
+      tr(label),
       Modifier.weight(1f),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text(value, style = MaterialTheme.typography.labelMedium)
+    Text(tr(value), style = MaterialTheme.typography.labelMedium)
   }
 }
 
@@ -430,8 +435,7 @@ private fun UnitRoster(
       contentPadding = PaddingValues(0.dp),
     ) {
       Text(
-        if (entity.id.kind == RecordKind.ARMY) "Units · ${entity.units.size}"
-        else "Garrison · ${entity.units.size}",
+        "${tr(if(entity.id.kind==RecordKind.ARMY)"Units" else "Garrison")} · ${entity.units.size}",
         Modifier.weight(1f),
       )
       Icon(
@@ -445,7 +449,7 @@ private fun UnitRoster(
   if (expanded) {
     if (entity.units.isEmpty())
       Text(
-        "No units assigned.",
+        tr("No units assigned."),
         Modifier.padding(vertical = 12.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -464,13 +468,16 @@ private fun UnitRoster(
           }
           Column(Modifier.weight(1f)) {
             Text(
-              UnitTypes.metadata(unit.type)?.displayName ?: "Unit ${unit.type}",
+              LocalLanguage.current.unit(unit.type),
               style = MaterialTheme.typography.labelLarge,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              if (unit.type in 31..32) "Quantity ${unit.health}"
+              if (LocalLanguage.current == UiLanguage.POLISH)
+                if (unit.type in 31..32) "Ilość ${unit.health}"
+                else "${unit.health}% PŻ · ${unit.actionPoints} PA · morale ${unit.morale}"
+              else if (unit.type in 31..32) "Quantity ${unit.health}"
               else "${unit.health}% HP  ·  ${unit.actionPoints} AP  ·  ${unit.morale} morale",
               Modifier.padding(top = 4.dp),
               style = MaterialTheme.typography.labelSmall,
@@ -479,7 +486,7 @@ private fun UnitRoster(
             if (unit.type !in 31..32) {
               HealthBar(unit)
               Text(
-                "Fatigue ${unit.fatigue}  ·  Status ${unit.statusLevel}",
+                "${tr("Fatigue")} ${unit.fatigue} · ${tr("Status")} ${unit.statusLevel}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -531,12 +538,25 @@ internal fun PropertyEditor(state: EditorState, id: RecordId, property: Property
   ) {
     Column(Modifier.weight(1f)) {
       Text(
-        label,
+        tr(label),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
-        propertyDisplayValue(property),
+        if (
+          property.name in
+            setOf(
+              "controllerMode",
+              "religionFlag",
+              "aiIntelligence",
+              "isHiddenOnWorldMap",
+              "terrainTileId",
+              "overlayTileId",
+              "roadOrBridgeTileId",
+            )
+        )
+          tr(propertyDisplayValue(property))
+        else propertyDisplayValue(property),
         Modifier.padding(top = 4.dp),
         style = MaterialTheme.typography.bodyMedium,
         maxLines = 2,
@@ -554,7 +574,7 @@ internal fun PropertyEditor(state: EditorState, id: RecordId, property: Property
   if (editing)
     AlertDialog(
       onDismissRequest = { editing = false },
-      title = { Text("Edit $label") },
+      title = { Text("${tr("Edit")} ${tr(label)}") },
       text = {
         Column(Modifier.width(340.dp)) {
           OutlinedTextField(
@@ -563,7 +583,7 @@ internal fun PropertyEditor(state: EditorState, id: RecordId, property: Property
               draft = it
               error = null
             },
-            label = { Text(label) },
+            label = { Text(tr(label)) },
             singleLine = true,
             enabled = !state.busy,
             isError = error != null,
@@ -580,13 +600,13 @@ internal fun PropertyEditor(state: EditorState, id: RecordId, property: Property
           )
           if (error != null)
             Text(
-              error!!,
+              tr(error!!),
               Modifier.padding(top = 8.dp),
               color = MaterialTheme.colorScheme.error,
               style = MaterialTheme.typography.bodySmall,
             )
           Text(
-            "Changes take effect when you apply them. You can undo this edit.",
+            tr("Changes take effect when you apply them. You can undo this edit."),
             Modifier.padding(top = 12.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -594,9 +614,9 @@ internal fun PropertyEditor(state: EditorState, id: RecordId, property: Property
         }
       },
       confirmButton = {
-        Button({ apply() }, enabled = !state.busy && draft != property.value) { Text("Apply") }
+        Button({ apply() }, enabled = !state.busy && draft != property.value) { Text(tr("Apply")) }
       },
-      dismissButton = { TextButton({ editing = false }) { Text("Cancel") } },
+      dismissButton = { TextButton({ editing = false }) { Text(tr("Cancel")) } },
     )
 }
 

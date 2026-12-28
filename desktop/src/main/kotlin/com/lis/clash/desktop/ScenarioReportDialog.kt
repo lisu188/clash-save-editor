@@ -16,7 +16,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.lis.clash.UnitTypes
 import com.lis.clash.editor.*
 
 @Composable
@@ -38,8 +37,12 @@ internal fun ScenarioReportDialog(state: EditorState, report: ScenarioReport) {
           Column(Modifier.weight(1f)) {
             Text(report.name, style = MaterialTheme.typography.titleLarge)
             Text(
-              "${report.columns} × ${report.rows}  ·  Turn ${report.turn}  ·  " +
-                if (report.mission == -1) "Free game" else "Campaign ${report.mission}",
+              if (LocalLanguage.current == UiLanguage.POLISH)
+                "${report.columns} × ${report.rows} · Tura ${report.turn} · " +
+                  if (report.mission == -1) "Gra swobodna" else "Kampania ${report.mission}"
+              else
+                "${report.columns} × ${report.rows}  ·  Turn ${report.turn}  ·  " +
+                  if (report.mission == -1) "Free game" else "Campaign ${report.mission}",
               style = MaterialTheme.typography.bodyMedium,
             )
           }
@@ -51,7 +54,7 @@ internal fun ScenarioReportDialog(state: EditorState, report: ScenarioReport) {
             FilterChip(
               selected = integrity == tab,
               onClick = { state.reportIntegrity = tab },
-              label = { Text(if (tab) "Save integrity" else "Scenario balance") },
+              label = { Text(tr(if (tab) "Save integrity" else "Scenario balance")) },
             )
           }
         }
@@ -61,9 +64,9 @@ internal fun ScenarioReportDialog(state: EditorState, report: ScenarioReport) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
           TextButton({ copyDetails(state, report.text(), "Scenario report copied") }) {
-            Text("Copy report")
+            Text(tr("Copy report"))
           }
-          Button(close) { Text("Done") }
+          Button(close) { Text(tr("Done")) }
         }
       }
     }
@@ -81,14 +84,18 @@ private fun IntegrityDetails(state: EditorState, report: ScenarioReport) {
     ) {
       item {
         Text(
-          "${report.errors} errors  ·  ${report.warnings} warnings",
+          if (LocalLanguage.current == UiLanguage.POLISH)
+            "Błędy · ${report.errors}    Ostrzeżenia · ${report.warnings}"
+          else "${report.errors} errors  ·  ${report.warnings} warnings",
           style = MaterialTheme.typography.titleMedium,
           color =
             if (report.errors > 0) MaterialTheme.colorScheme.error
             else MaterialTheme.colorScheme.primary,
         )
         Text(
-          "Checks cover dimensions, players, formations, queued movement, occupancy, terrain and linked rules. Errors block playable export. Select a finding to inspect its record.",
+          tr(
+            "Checks cover dimensions, players, formations, queued movement, occupancy, terrain and linked rules. Errors block playable export. Select a finding to inspect its record.",
+          ),
           style = MaterialTheme.typography.bodyMedium,
         )
       }
@@ -112,10 +119,10 @@ private fun IntegrityDetails(state: EditorState, report: ScenarioReport) {
               if (issue.severity == IssueSeverity.ERROR) MaterialTheme.colorScheme.error
               else MaterialTheme.colorScheme.tertiary,
           )
-          Text(issue.message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+          Text(tr(issue.message), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
           if (issue.recordId != null)
             Text(
-              recordLabel(requireNotNull(issue.recordId)),
+              tr(recordLabel(requireNotNull(issue.recordId))),
               style = MaterialTheme.typography.labelLarge,
             )
         }
@@ -123,29 +130,43 @@ private fun IntegrityDetails(state: EditorState, report: ScenarioReport) {
       item {
         SectionLabel("FILE STRUCTURE")
         Text(
-          "DAT · ${report.datSize} bytes  ·  100 × 100 physical tiles",
+          if (LocalLanguage.current == UiLanguage.POLISH)
+            "DAT · Bajty · ${report.datSize} · 100 × 100 pól fizycznych"
+          else "DAT · ${report.datSize} bytes  ·  100 × 100 physical tiles",
           style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-          "500 army slots  ·  100 building slots  ·  5 players",
+          tr("500 army slots  ·  100 building slots  ·  5 players"),
           style = MaterialTheme.typography.bodySmall,
         )
         Text(
-          "Active map dimensions control visible cells. The file always stores 100 cells per row.",
+          tr(
+            "Active map dimensions control visible cells. The file always stores 100 cells per row.",
+          ),
           style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(12.dp))
         SectionLabel("COMPANION RULES")
         Text(
-          when {
-            report.facSize == null -> "FAC is missing"
-            report.factCounts == null -> "Unable to parse the companion FAC"
-            else -> "FAC · ${report.facSize} bytes · ${report.factCounts?.values?.sum()} facts"
-          },
+          if (LocalLanguage.current == UiLanguage.POLISH)
+            when {
+              report.facSize == null -> "Brak pliku FAC"
+              report.factCounts == null -> "Nie można odczytać powiązanego pliku FAC"
+              else ->
+                "FAC · Bajty · ${report.facSize} · Fakty · ${report.factCounts?.values?.sum()}"
+            }
+          else
+            when {
+              report.facSize == null -> "FAC is missing"
+              report.factCounts == null -> "Unable to parse the companion FAC"
+              else -> "FAC · ${report.facSize} bytes · ${report.factCounts?.values?.sum()} facts"
+            },
           style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-          "Rule-dependent edits require supported free-game facts. Campaign files keep their original objectives.",
+          tr(
+            "Rule-dependent edits require supported free-game facts. Campaign files keep their original objectives.",
+          ),
           style = MaterialTheme.typography.bodySmall,
         )
       }
@@ -160,7 +181,9 @@ private fun IntegrityDetails(state: EditorState, report: ScenarioReport) {
       }
       item {
         Text(
-          "A clean report cannot establish executable compatibility. Verify an exported copy in Clash.",
+          tr(
+            "A clean report cannot establish executable compatibility. Verify an exported copy in Clash.",
+          ),
           style = MaterialTheme.typography.bodySmall,
         )
       }
@@ -176,7 +199,7 @@ private fun IntegrityDetails(state: EditorState, report: ScenarioReport) {
 private fun BalanceTable(state: EditorState, report: ScenarioReport) {
   val sides = report.players
   if (sides.isEmpty()) {
-    Text("Activate players to compare their starting positions.")
+    Text(tr("Activate players to compare their starting positions."))
     return
   }
   val scroll = rememberScrollState()
@@ -204,7 +227,7 @@ private fun BalanceTable(state: EditorState, report: ScenarioReport) {
             )
           }
           Text(
-            if (side.player.human) "Human" else "Computer",
+            tr(if (side.player.human) "Human" else "Computer"),
             style = MaterialTheme.typography.labelSmall,
           )
         }
@@ -213,7 +236,7 @@ private fun BalanceTable(state: EditorState, report: ScenarioReport) {
       fun measure(label: String, count: (PlayerBalance) -> Number?) {
         val highest = sides.maxOf { count(it)?.toFloat() ?: 0f }.coerceAtLeast(1f)
         Row(Modifier.fillMaxWidth().height(35.dp), verticalAlignment = Alignment.CenterVertically) {
-          Text(label, Modifier.width(153.dp), style = MaterialTheme.typography.bodyMedium)
+          Text(tr(label), Modifier.width(153.dp), style = MaterialTheme.typography.bodyMedium)
           for (side in sides) {
             val value = count(side)
             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
@@ -247,13 +270,15 @@ private fun BalanceTable(state: EditorState, report: ScenarioReport) {
       measure("Carried gold") { it.carriedGold }
       measure("Carried peasants") { it.carriedPeasants }
       Text(
-        "Each bar compares players on one row. Unit totals and averages exclude cargo. Carried amounts are raw quantities.",
+        tr(
+          "Each bar compares players on one row. Unit totals and averages exclude cargo. Carried amounts are raw quantities.",
+        ),
         Modifier.padding(vertical = 10.dp),
         style = MaterialTheme.typography.bodySmall,
       )
       SectionLabel("UNIT COMPOSITION", Modifier.padding(vertical = 6.dp))
       for (type in sides.flatMap { it.roster.keys }.distinct().sorted()) measure(
-        UnitTypes.metadata(type)?.displayName ?: "Unit $type",
+        LocalLanguage.current.unit(type),
       ) {
         it.roster[type] ?: 0
       }

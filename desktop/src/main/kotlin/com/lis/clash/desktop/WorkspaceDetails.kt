@@ -62,11 +62,11 @@ internal fun ScenarioPage(state: EditorState) {
         )
         Column(Modifier.weight(1f)) {
           Text(
-            if (mission == "-1") "Free game" else "Campaign save",
+            tr(if (mission == "-1") "Free game" else "Campaign save"),
             style = MaterialTheme.typography.titleMedium,
           )
           Text(
-            "Load this world through Clash's Load Game menu.",
+            tr("Load this world through Clash's Load Game menu."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -99,7 +99,9 @@ internal fun ScenarioPage(state: EditorState) {
       }
       if (!hasFac)
         Text(
-          "Open the companion FAC file with this save to edit changes that depend on game rules.",
+          tr(
+            "Open the companion FAC file with this save to edit changes that depend on game rules.",
+          ),
           Modifier.padding(top = 14.dp),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -107,7 +109,7 @@ internal fun ScenarioPage(state: EditorState) {
     }
     TextButton(onClick = { state.editingBounds = true }, enabled = !state.busy) {
       Icon(Icons.Outlined.AspectRatio, null, Modifier.size(17.dp))
-      Text("Map size and turn…", Modifier.padding(start = 7.dp))
+      Text(tr("Map size and turn…"), Modifier.padding(start = 7.dp))
     }
     DetailSection {
       SectionLabel("BASIC DETAILS", Modifier.padding(bottom = 8.dp))
@@ -125,9 +127,11 @@ internal fun ScenarioPage(state: EditorState) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
       ) {
         Column(Modifier.weight(1f)) {
-          Text("Name encoding", style = MaterialTheme.typography.titleSmall)
+          Text(tr("Name encoding"), style = MaterialTheme.typography.titleSmall)
           Text(
-            "Choose the character set used to read names. Original bytes stay intact until you edit a name.",
+            tr(
+              "Choose the character set used to read names. Original bytes stay intact until you edit a name.",
+            ),
             Modifier.padding(top = 4.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -145,7 +149,7 @@ internal fun ScenarioPage(state: EditorState) {
               )
               .forEach { (encoding, label) ->
                 DropdownMenuItem(
-                  text = { Text(label) },
+                  text = { Text(tr(label)) },
                   enabled = !state.busy,
                   onClick = {
                     try {
@@ -212,7 +216,7 @@ private fun WorldMetric(label: String, value: String, modifier: Modifier) {
   Column(modifier) {
     Text(value, style = MaterialTheme.typography.titleLarge)
     Text(
-      label,
+      tr(label),
       Modifier.padding(top = 3.dp),
       style = MaterialTheme.typography.labelSmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -232,9 +236,9 @@ private fun DisclosureHeading(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Column(Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.titleSmall)
+      Text(tr(title), style = MaterialTheme.typography.titleSmall)
       Text(
-        subtitle,
+        tr(subtitle),
         Modifier.padding(top = 4.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -260,7 +264,7 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
       verticalAlignment = Alignment.CenterVertically,
     ) {
       listOf(
-          "Diagnostics${if (issues.isNotEmpty()) " · ${issues.size}" else ""}",
+          "${tr("Diagnostics")}${if (issues.isNotEmpty()) " · ${issues.size}" else ""}",
           "Report",
           "Source bytes",
         )
@@ -269,7 +273,9 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
             { state.bottomTab = index },
             modifier =
               Modifier.semantics {
-                contentDescription = "${listOf("Diagnostics", "Report", "Source bytes")[index]} tab"
+                contentDescription =
+                  if (state.language == UiLanguage.POLISH) "Karta ${state.language.text(label)}"
+                  else "${listOf("Diagnostics", "Report", "Source bytes")[index]} tab"
               },
             colors =
               ButtonDefaults.textButtonColors(
@@ -278,7 +284,7 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
                   else MaterialTheme.colorScheme.onSurfaceVariant,
               ),
           ) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(tr(label), style = MaterialTheme.typography.labelMedium)
           }
         }
       Spacer(Modifier.weight(1f))
@@ -296,18 +302,26 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
         ) {
           Column(Modifier.weight(1f)) {
             Text(
-              if (checkedExport) "Playable save checks" else "Document structure",
+              tr(if (checkedExport) "Playable save checks" else "Document structure"),
               style = MaterialTheme.typography.labelMedium,
             )
             Text(
-              when {
-                !checkedExport -> "Playable save requirements have not been checked."
-                errors > 0 ->
-                  "$errors issue${if (errors == 1) "" else "s"} must be resolved before export."
-                issues.isNotEmpty() ->
-                  "Export checks passed with ${issues.size} warning${if (issues.size == 1) "" else "s"}."
-                else -> "Export checks passed for this revision."
-              },
+              if (LocalLanguage.current == UiLanguage.POLISH)
+                when {
+                  !checkedExport -> "Nie sprawdzono jeszcze wymagań zapisu gry."
+                  errors > 0 -> "Problemy do rozwiązania przed eksportem · $errors"
+                  issues.isNotEmpty() -> "Eksport możliwy · Ostrzeżenia · ${issues.size}"
+                  else -> "Ta wersja przeszła weryfikację eksportu."
+                }
+              else
+                when {
+                  !checkedExport -> "Playable save requirements have not been checked."
+                  errors > 0 ->
+                    "$errors issue${if (errors == 1) "" else "s"} must be resolved before export."
+                  issues.isNotEmpty() ->
+                    "Export checks passed with ${issues.size} warning${if (issues.size == 1) "" else "s"}."
+                  else -> "Export checks passed for this revision."
+                },
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -319,7 +333,7 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
           ) {
             Icon(Icons.AutoMirrored.Outlined.FactCheck, null, Modifier.size(16.dp))
             Text(
-              "Check playable save",
+              tr("Check playable save"),
               Modifier.padding(start = 7.dp),
               style = MaterialTheme.typography.labelMedium,
             )
@@ -338,7 +352,7 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
               tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-              if (checkedExport) "No export issues found." else "No structural issues found.",
+              tr(if (checkedExport) "No export issues found." else "No structural issues found."),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -364,7 +378,11 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
                     if (issue.severity == IssueSeverity.ERROR) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.tertiary,
                 )
-                Text(issue.message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Text(
+                  tr(issue.message),
+                  Modifier.weight(1f),
+                  style = MaterialTheme.typography.bodySmall,
+                )
                 if (issue.recordId != null)
                   Icon(
                     Icons.Outlined.ChevronRight,
@@ -378,25 +396,27 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
       }
       1 -> {
         val report =
-          remember(state.document, state.snapshot.revision) {
-            buildString {
-              appendLine(
-                "${state.snapshot.name}  |  ${state.snapshot.mapWidth} columns × ${state.snapshot.mapHeight} rows",
-              )
-              appendLine(
-                "${state.snapshot.players.count { it.active }} active players  ·  ${state.snapshot.entities.count { it.id.kind == RecordKind.ARMY }} armies  ·  ${state.snapshot.entities.count { it.id.kind == RecordKind.BUILDING }} buildings  ·  ${state.snapshot.entities.sumOf { it.units.size }} units",
-              )
-              appendLine(
-                "${state.document.datBytes().size} DAT bytes  ·  FAC ${state.document.facBytes()?.let { "${it.size} bytes" } ?: "missing"}  ·  Revision ${state.snapshot.revision}",
-              )
-              state.snapshot.players
-                .filter { it.active }
-                .forEach { player ->
-                  appendLine(
-                    "Player ${player.id.slot}: ${player.name} · ${if (player.human) "Human" else "Computer"} · ${state.snapshot.entities.count { it.owner == player.id.slot }} entities",
-                  )
-                }
-            }
+          remember(state.document, state.snapshot.revision, state.language) {
+            if (state.language == UiLanguage.POLISH) state.polishReport()
+            else
+              buildString {
+                appendLine(
+                  "${state.snapshot.name}  |  ${state.snapshot.mapWidth} columns × ${state.snapshot.mapHeight} rows",
+                )
+                appendLine(
+                  "${state.snapshot.players.count { it.active }} active players  ·  ${state.snapshot.entities.count { it.id.kind == RecordKind.ARMY }} armies  ·  ${state.snapshot.entities.count { it.id.kind == RecordKind.BUILDING }} buildings  ·  ${state.snapshot.entities.sumOf { it.units.size }} units",
+                )
+                appendLine(
+                  "${state.document.datBytes().size} DAT bytes  ·  FAC ${state.document.facBytes()?.let { "${it.size} bytes" } ?: "missing"}  ·  Revision ${state.snapshot.revision}",
+                )
+                state.snapshot.players
+                  .filter { it.active }
+                  .forEach { player ->
+                    appendLine(
+                      "Player ${player.id.slot}: ${player.name} · ${if (player.human) "Human" else "Computer"} · ${state.snapshot.entities.count { it.owner == player.id.slot }} entities",
+                    )
+                  }
+              }
           }
         Row(
           Modifier.fillMaxSize().padding(18.dp),
@@ -426,7 +446,10 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Text(
-              "${state.selection?.let(::recordLabel) ?: "Save label"}  ·  ${range.count()} bytes",
+              if (LocalLanguage.current == UiLanguage.POLISH)
+                "${state.selection?.let { state.language.text(recordLabel(it)) } ?: "Nazwa zapisu"} · Bajty · ${range.count()}"
+              else
+                "${state.selection?.let(::recordLabel) ?: "Save label"}  ·  ${range.count()} bytes",
               Modifier.weight(1f),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -455,6 +478,23 @@ internal fun DiagnosticsPane(state: EditorState, modifier: Modifier) {
       }
     }
   }
+}
+
+private fun EditorState.polishReport(): String = buildString {
+  appendLine("${snapshot.name}  |  ${snapshot.mapWidth} × ${snapshot.mapHeight}")
+  appendLine(
+    "Aktywni gracze · ${snapshot.players.count{it.active}}   Armie · ${snapshot.entities.count { it.id.kind==RecordKind.ARMY }}   Budynki · ${snapshot.entities.count { it.id.kind==RecordKind.BUILDING }}   Jednostki · ${snapshot.entities.sumOf{it.units.size}}",
+  )
+  appendLine(
+    "Bajty DAT · ${document.datBytes().size}   Bajty FAC · ${document.facBytes()?.size ?: "brak"}   Wersja · ${snapshot.revision}",
+  )
+  snapshot.players
+    .filter { it.active }
+    .forEach { player ->
+      appendLine(
+        "Gracz ${player.id.slot} · ${player.name} · ${if(player.human)"Człowiek" else "Komputer"}   Obiekty · ${snapshot.entities.count{it.owner==player.id.slot}}",
+      )
+    }
 }
 
 internal fun copyDetails(state: EditorState, text: String, message: String) {

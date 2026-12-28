@@ -79,6 +79,46 @@ class WorkspaceLayoutTest(
       savePreview("polish-map", captureToImage())
       onNodeWithText("Obiekty").performClick()
       onNodeWithText("Ustawienia graczy").assertIsDisplayed()
+      runOnIdle { assertEquals("Winter", state.snapshot.name) }
+    }
+  }
+
+  @Test
+  fun languageChoiceInReportsAndTablesPreservesUserNames() {
+    runDesktopComposeUiTest(width = width, height = height) {
+      val state =
+        EditorState().apply {
+          darkMode = dark
+          language = UiLanguage.POLISH
+        }
+      var language = "pl"
+      val actions = EditorActions({}, {}, {}, {}, {}, {}, rememberLanguage = { language = it })
+      setContent { EditorWindow(state, actions, false, {}, {}, {}) }
+      val example =
+        com.lis.clash.editor
+          .ScenarioPlan(
+            "Winter",
+            com.lis.clash.editor.ScenarioTemplate.MIRRORED,
+            100,
+            100,
+            listOf(
+              com.lis.clash.editor.StartingSide("North"),
+              com.lis.clash.editor.StartingSide("Summer"),
+            ),
+          )
+          .create()
+      runOnIdle {
+        state.install(example)
+        state.openReport(false)
+      }
+      onNode(hasText("Summer") and hasText("Człowiek")).assertIsDisplayed()
+      onNodeWithText("Lato").assertDoesNotExist()
+      onNodeWithText("Jednostki w polu").assertIsDisplayed()
+      savePreview("polish-balance", captureToImage())
+      onNodeWithText("Gotowe").performClick()
+      runOnIdle { state.page = WorkspacePage.ARMIES }
+      onNodeWithText("+ Dodaj armię").assertIsDisplayed()
+      savePreview("polish-armies", captureToImage())
       onNodeWithText("Widok").performClick()
       onNodeWithText("English").performClick()
       onNode(hasText("Save project") and hasClickAction()).assertIsDisplayed()

@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.lis.clash.UnitTypes
 import com.lis.clash.editor.*
 
 @Composable
@@ -41,24 +40,26 @@ internal fun UnitOverview(owner: Int, unit: UnitSnapshot) {
     }
     Column(Modifier.weight(1f)) {
       Text(
-        UnitTypes.metadata(unit.type)?.displayName ?: "Unit ${unit.type}",
+        LocalLanguage.current.unit(unit.type),
         style = MaterialTheme.typography.titleMedium,
       )
       if (unit.type in 31..32)
-        Text("Quantity ${unit.health}", style = MaterialTheme.typography.bodyMedium)
+        Text("${tr("Quantity")} ${unit.health}", style = MaterialTheme.typography.bodyMedium)
       else {
         Text(
-          "${unit.health}% HP  ·  ${unit.actionPoints} AP",
+          if (LocalLanguage.current == UiLanguage.POLISH)
+            "${unit.health}% PŻ  ·  ${unit.actionPoints} PA"
+          else "${unit.health}% HP  ·  ${unit.actionPoints} AP",
           style = MaterialTheme.typography.bodyMedium,
         )
         HealthBar(unit)
         Text(
-          "Morale ${unit.morale} · Fatigue ${unit.fatigue}",
+          "Morale ${unit.morale} · ${tr("Fatigue")} ${unit.fatigue}",
           style = MaterialTheme.typography.bodySmall,
         )
       }
       Text(
-        "Status ${unit.statusLevel} · Order ${unit.orderState}",
+        "${tr("Status")} ${unit.statusLevel} · ${tr("Order")} ${unit.orderState}",
         style = MaterialTheme.typography.bodySmall,
       )
     }
@@ -70,9 +71,15 @@ internal fun GroupDeletion(state: EditorState, dismiss: () -> Unit) {
   val selection = remember { state.groupOnMap().map { it.id } }
   AlertDialog(
     onDismissRequest = dismiss,
-    title = { Text("Delete ${selection.size} formations?") },
+    title = {
+      Text(
+        if (LocalLanguage.current == UiLanguage.POLISH)
+          "Usunąć zaznaczone obiekty (${selection.size})?"
+        else "Delete ${selection.size} formations?",
+      )
+    },
     text = {
-      Text("All units in these formations will also be removed. One undo restores the group.")
+      Text(tr("All units in these formations will also be removed. One undo restores the group."))
     },
     confirmButton = {
       Button(
@@ -88,10 +95,10 @@ internal fun GroupDeletion(state: EditorState, dismiss: () -> Unit) {
         },
         enabled = !state.busy && selection.isNotEmpty(),
       ) {
-        Text("Delete group")
+        Text(tr("Delete group"))
       }
     },
-    dismissButton = { TextButton(dismiss) { Text("Cancel") } },
+    dismissButton = { TextButton(dismiss) { Text(tr("Cancel")) } },
   )
 }
 
@@ -114,13 +121,22 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
     verticalArrangement = Arrangement.spacedBy(9.dp),
   ) {
     SectionLabel("SELECTION")
-    Text("${entities.size} formations", style = MaterialTheme.typography.titleLarge)
     Text(
-      "$armies armies  ·  ${entities.size-armies} buildings  ·  ${units.size} units",
+      if (LocalLanguage.current == UiLanguage.POLISH) "Obiekty · ${entities.size}"
+      else "${entities.size} formations",
+      style = MaterialTheme.typography.titleLarge,
+    )
+    Text(
+      if (LocalLanguage.current == UiLanguage.POLISH)
+        "Armie $armies  ·  Budynki ${entities.size-armies}  ·  Jednostki ${units.size}"
+      else "$armies armies  ·  ${entities.size-armies} buildings  ·  ${units.size} units",
       style = MaterialTheme.typography.bodySmall,
     )
     if (ids.size != state.selectedIds.size)
-      Text("Hidden and removed objects are excluded.", style = MaterialTheme.typography.bodySmall)
+      Text(
+        tr("Hidden and removed objects are excluded."),
+        style = MaterialTheme.typography.bodySmall,
+      )
     if (entities.isNotEmpty()) {
       Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         MenuButton("Transfer to", Icons.Outlined.Flag, enabled && active.isNotEmpty()) { close ->
@@ -150,7 +166,9 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
       HorizontalDivider()
       SectionLabel("UNIT CONDITION")
       Text(
-        "${eligible.size} editable units · Cargo quantities are preserved.",
+        if (LocalLanguage.current == UiLanguage.POLISH)
+          "Jednostki do edycji · ${eligible.size}. Ilość ładunków pozostanie bez zmian."
+        else "${eligible.size} editable units · Cargo quantities are preserved.",
         style = MaterialTheme.typography.bodySmall,
       )
       OutlinedButton(
@@ -163,14 +181,14 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
         enabled = enabled && eligible.isNotEmpty(),
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Text("Heal to 100%")
+        Text(tr("Heal to 100%"))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
           morale,
           { morale = it },
           enabled = enabled,
-          label = { Text("Morale") },
+          label = { Text(tr("Morale")) },
           placeholder = { Text("0–20") },
           modifier = Modifier.weight(1f),
           singleLine = true,
@@ -180,7 +198,7 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
           fatigue,
           { fatigue = it },
           enabled = enabled,
-          label = { Text("Fatigue") },
+          label = { Text(tr("Fatigue")) },
           placeholder = { Text("0–100") },
           modifier = Modifier.weight(1f),
           singleLine = true,
@@ -188,7 +206,10 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
         )
       }
       Text(
-        if (valid) "Leave a field empty to preserve its value." else "Morale 0–20 · Fatigue 0–100",
+        tr(
+          if (valid) "Leave a field empty to preserve its value."
+          else "Morale 0–20 · Fatigue 0–100",
+        ),
         style = MaterialTheme.typography.labelSmall,
       )
       Button(
@@ -211,7 +232,7 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
             (morale.isNotBlank() || fatigue.isNotBlank()),
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Text("Apply to selection")
+        Text(tr("Apply to selection"))
       }
       HorizontalDivider()
       for (entity in entities) {
@@ -221,7 +242,7 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
         ) {
           PlayerDot(entity.owner)
           Text(
-            entity.name.ifBlank { recordLabel(entity.id) },
+            entity.name.ifBlank { state.language.text(recordLabel(entity.id)) },
             Modifier.weight(1f).padding(start = 7.dp),
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
@@ -231,6 +252,6 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
         }
       }
     }
-    TextButton({ state.selection = null }) { Text("Clear selection") }
+    TextButton({ state.selection = null }) { Text(tr("Clear selection")) }
   }
 }

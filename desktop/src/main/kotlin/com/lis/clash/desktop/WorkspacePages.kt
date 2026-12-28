@@ -39,7 +39,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
       else "Place settlements and prepare their garrisons.",
     ) {
       Button({ create(if (armies) "army" else "building") }, enabled = !state.busy && hasPlayers) {
-        Text(if (armies) "+ Add army" else "+ Add building")
+        Text(tr(if (armies) "+ Add army" else "+ Add building"))
       }
     }
     if (!hasPlayers)
@@ -56,11 +56,11 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
           )
           Text(
-            "Set up a player before placing ${if (armies) "an army" else "a building"}.",
+            tr("Set up a player before placing ${if (armies) "an army" else "a building"}."),
             Modifier.weight(1f).padding(horizontal = 10.dp),
             style = MaterialTheme.typography.bodySmall,
           )
-          TextButton({ state.page = WorkspacePage.PLAYERS }) { Text("Set up players") }
+          TextButton({ state.page = WorkspacePage.PLAYERS }) { Text(tr("Set up players")) }
         }
       }
     Row(
@@ -73,7 +73,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
         { state.query = it },
         modifier = Modifier.weight(1f),
         singleLine = true,
-        placeholder = { Text("Search $noun…") },
+        placeholder = { Text(tr("Search $noun…")) },
         leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(19.dp)) },
         trailingIcon = {
           if (state.query.isNotEmpty())
@@ -85,7 +85,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
           Icon(Icons.Outlined.FilterList, null, Modifier.size(17.dp))
           Spacer(Modifier.width(6.dp))
           Text(
-            state.ownerFilter?.let { playerName(state, it) } ?: "All players",
+            state.ownerFilter?.let { playerName(state, it) } ?: tr("All players"),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 95.dp),
@@ -94,7 +94,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
         }
         DropdownMenu(playerMenu, { playerMenu = false }) {
           DropdownMenuItem(
-            text = { Text("All players") },
+            text = { Text(tr("All players")) },
             onClick = {
               state.ownerFilter = null
               playerMenu = false
@@ -117,7 +117,9 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
     }
     Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
       Text(
-        "${entities.size} of ${all.size} $noun",
+        if (LocalLanguage.current == UiLanguage.POLISH)
+          "${if (armies) "Armie" else "Budynki"} · ${entities.size} z ${all.size}"
+        else "${entities.size} of ${all.size} $noun",
         Modifier.weight(1f),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -130,7 +132,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
           },
           contentPadding = PaddingValues(horizontal = 4.dp),
         ) {
-          Text("Clear filters", style = MaterialTheme.typography.labelSmall)
+          Text(tr("Clear filters"), style = MaterialTheme.typography.labelSmall)
         }
     }
     Spacer(Modifier.height(10.dp))
@@ -162,7 +164,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
             action = {
               if (all.isEmpty() && hasPlayers)
                 OutlinedButton({ create(if (armies) "army" else "building") }) {
-                  Text(if (armies) "Create first army" else "Create first building")
+                  Text(tr(if (armies) "Create first army" else "Create first building"))
                 }
             },
           )
@@ -187,7 +189,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
                 TableText("#${entity.id.slot}", .55f)
                 Column(Modifier.weight(2.3f).padding(end = 8.dp)) {
                   Text(
-                    entity.name.ifBlank { recordLabel(entity.id) },
+                    entity.name.ifBlank { state.language.text(recordLabel(entity.id)) },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -195,12 +197,14 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
                   )
                   if (!armies)
                     Text(
-                      when (entity.type) {
-                        0 -> "Small building"
-                        1 -> "Fortress"
-                        2 -> "Castle"
-                        else -> "Building"
-                      },
+                      tr(
+                        when (entity.type) {
+                          0 -> "Small building"
+                          1 -> "Fortress"
+                          2 -> "Castle"
+                          else -> "Building"
+                        },
+                      ),
                       style = MaterialTheme.typography.labelSmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -232,7 +236,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
 @Composable
 private fun RowScope.TableText(value: String, weight: Float) {
   Text(
-    value,
+    tr(value),
     Modifier.weight(weight),
     style = MaterialTheme.typography.labelSmall,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -250,8 +254,15 @@ internal fun PlayersPage(state: EditorState, edit: (RecordId) -> Unit) {
       "Choose who takes part and prepare their starting forces.",
     )
     Row(Modifier.padding(vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      QuietBadge("${active.size} / 5 active")
-      QuietBadge("${active.count { it.human }} human", MaterialTheme.colorScheme.secondary)
+      QuietBadge(
+        if (state.language == UiLanguage.POLISH) "Aktywni · ${active.size} / 5"
+        else "${active.size} / 5 active",
+      )
+      QuietBadge(
+        if (state.language == UiLanguage.POLISH) "Ludzie · ${active.count { it.human }}"
+        else "${active.count { it.human }} human",
+        MaterialTheme.colorScheme.secondary,
+      )
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
       if (active.size < 2 || active.none { it.human })
@@ -268,7 +279,9 @@ internal fun PlayersPage(state: EditorState, edit: (RecordId) -> Unit) {
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
               )
               Text(
-                "A playable scenario needs at least two active players, including one human. You can save your project at any time.",
+                tr(
+                  "A playable scenario needs at least two active players, including one human. You can save your project at any time.",
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
@@ -311,20 +324,22 @@ internal fun PlayersPage(state: EditorState, edit: (RecordId) -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
               Text(
-                player.name.ifBlank { "Player ${player.id.slot}" },
+                player.name.ifBlank { state.language.text("Player ${player.id.slot}") },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
               )
               Text(
-                if (!player.active) "Inactive · Available player slot"
+                if (!player.active) tr("Inactive · Available player slot")
                 else
-                  "${if (player.human) "Human" else "Computer"} · ${if (player.religion == 1) "Christian" else "Pagan"}",
+                  "${tr(if(player.human) "Human" else "Computer")} · ${tr(if(player.religion==1)"Christian" else "Pagan")}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
               if (player.active)
                 Text(
-                  if (assets == 0) "No starting forces placed"
+                  if (LocalLanguage.current == UiLanguage.POLISH)
+                    if (assets == 0) "Brak sił początkowych" else "Armie i osady · $assets"
+                  else if (assets == 0) "No starting forces placed"
                   else
                     "$assets ${if (assets == 1) "formation or settlement" else "formations and settlements"}",
                   style = MaterialTheme.typography.labelSmall,
@@ -333,7 +348,7 @@ internal fun PlayersPage(state: EditorState, edit: (RecordId) -> Unit) {
                     else MaterialTheme.colorScheme.primary,
                 )
             }
-            OutlinedButton({ edit(player.id) }, enabled = !state.busy) { Text("Configure") }
+            OutlinedButton({ edit(player.id) }, enabled = !state.busy) { Text(tr("Configure")) }
           }
         }
       }

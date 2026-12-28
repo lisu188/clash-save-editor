@@ -1,36 +1,71 @@
++ Add army	+ Dodaj armię
++ Add building	+ Dodaj budynek
 16–100 tiles per side	Od 16 do 100 pól na bok
+500 army slots  ·  100 building slots  ·  5 players	500 miejsc na armie  ·  100 miejsc na budynki  ·  5 graczy
 A WORLD OF YOUR OWN	TWÓJ WŁASNY ŚWIAT
+A blank world, ready for your ideas. Start with players, then give them a place to begin.	Zacznij od dodania graczy. Następnie przygotuj dla nich pozycje startowe.
+A clean report cannot establish executable compatibility. Verify an exported copy in Clash.	Pozytywny wynik nie gwarantuje zgodności z grą. Sprawdź wyeksportowaną kopię w Clash.
 A fresh start	Na dobry początek
+A playable scenario needs at least two active players, including one human. You can save your project at any time.	Do gry potrzeba co najmniej dwóch aktywnych graczy, w tym jednego człowieka. Projekt możesz zapisać w każdej chwili.
+ACTIVE PLAYERS	AKTYWNI GRACZE
+Action points	Punkty akcji
+Activate players to compare their starting positions.	Włącz graczy, aby porównać pozycje startowe.
 Active	Aktywny
+Active map dimensions control visible cells. The file always stores 100 cells per row.	Rozmiar mapy określa widoczne pola. Każdy wiersz w pliku zawiera zawsze 100 pól.
+Active players	Aktywni gracze
+Add a settlement to give your players a place to begin.	Umieść pierwszą osadę gracza.
 Add a unit	Dodaj jednostkę
+Add unit	Dodaj jednostkę
 Advanced mask	Maska bitowa
+Advanced properties	Zaawansowane właściwości
+Advanced session fields	Zaawansowane pola sesji
 Advanced trap mask	Maska bitowa pułapki
 All changes saved	Zapisano wszystkie zmiany
 All players	Wszyscy gracze
+All records	Wszystkie rekordy
+All units in these formations will also be removed. One undo restores the group.	Wszystkie jednostki w wybranych obiektach również zostaną usunięte. Jedno cofnięcie przywróci całą grupę.
 Amber · Occupied    Red · Blocked ground	Żółty · Zajęte    Czerwony · Teren niedostępny
+An army or settlement for each player.	Armia lub osada dla każdego gracza.
 Apply	Zastosuj
+Apply to selection	Zastosuj do zaznaczenia
 Armies	Armie
+Armies & buildings	Armie i budynki
 Army	Armia
 At least one player must be human	Przynajmniej jednym graczem musi sterować człowiek
+At least two players, with one human.	Minimum dwóch graczy, w tym jeden człowiek.
 Autumn	Jesień
+BASIC DETAILS	DANE PODSTAWOWE
 BRUSH MODE	TRYB PĘDZLA
 BUILDINGS	BUDYNKI
+Back to formation	Wróć do oddziału
 Begin with an empty map. Add players, terrain and starting forces.	Zacznij od pustej mapy. Dodaj graczy, teren i siły początkowe.
 Blank map	Pusta mapa
+Block	Blokuj
 Browse instead	Przeglądaj…
 Brush mode	Tryb pędzla
+Build your scenario	Stwórz scenariusz
 Building	Budynek
 Building type	Typ budynku
 Buildings	Budynki
+Bytes changed without different fact counts or arguments.	Zmieniono bajty bez zmian liczby faktów ani ich argumentów.
 CLASH SAVE	ZAPIS CLASH
+COMPANION FACTS	FAKTY FAC
+COMPANION RULES	POWIĄZANE REGUŁY
+Campaign	Kampania
+Campaign save	Zapis kampanii
 Cancel	Anuluj
+Carried gold	Przewożone złoto
+Carried peasants	Przewożeni chłopi
 Castle	Zamek
 Castle · 2 × 2 tiles	Zamek · 2 × 2 pola
 Change GOG installer…	Zmień instalator z GOG…
 Change player	Zmień gracza
+Changes take effect when you apply them. You can undo this edit.	Zmiany wchodzą w życie po zatwierdzeniu. Można je cofnąć.
+Check playability	Sprawdź gotowość do gry
 Check playable save	Sprawdź zapis przed eksportem
 Check the scenario settings	Sprawdź ustawienia scenariusza
 Checking installer…	Sprawdzanie instalatora…
+Checks cover dimensions, players, formations, queued movement, occupancy, terrain and linked rules. Errors block playable export. Select a finding to inspect its record.	Sprawdzamy wymiary, graczy, obiekty, rozkazy ruchu, zajęte pola, teren i powiązane reguły. Błędy blokują eksport. Wybierz problem, aby przejść do rekordu.
 Choose a brush	Wybierz pędzel
 Choose a building or a starting unit.	Wybierz budynek lub pierwszą jednostkę.
 Choose a free position for this formation.	Wybierz wolne pole dla tego obiektu.
@@ -39,14 +74,17 @@ Choose a player and the first unit for your new army.	Wybierz gracza i pierwszą
 Choose a starting unit and fortress or castle	Wybierz jednostkę początkową oraz twierdzę lub zamek
 Choose a step to undo or restore changes.	Wybierz krok, aby cofnąć lub ponowić zmiany.
 Choose an option	Wybierz opcję
+Choose export location…	Wybierz miejsce eksportu…
 Choose installer…	Wybierz instalator…
 Choose the Clash GOG offline installer	Wybierz instalator offline Clash z GOG
 Choose the English offline installer for Clash. The editor reads the graphics locally. It never runs the installer or saves a copy of the game.	Wybierz instalator offline angielskiej wersji gry Clash. Edytor odczytuje grafikę lokalnie. Nie uruchamia instalatora ani nie zapisuje kopii gry.
 Choose the GOG installer to load local graphics.	Wybierz instalator z GOG, aby wczytać grafikę.
+Choose the character set used to read names. Original bytes stay intact until you edit a name.	Wybierz kodowanie używane do odczytu nazw. Oryginalne bajty pozostaną bez zmian do czasu edycji nazwy.
 Choose the complete English Clash GOG offline installer, version 1.0 (build 32003).	Wybierz pełny instalator offline angielskiej wersji Clash z GOG, wersja 1.0 (kompilacja 32003).
 Choose the number of players for this layout	Wybierz liczbę graczy dla tego układu
 Choose the unit to add to this formation.	Wybierz jednostkę do dodania.
 Choose who takes part and how this player is controlled.	Określ, czy gracz bierze udział w grze i kto nim steruje.
+Choose who takes part and prepare their starting forces.	Wybierz uczestników i przygotuj ich siły początkowe.
 Christian	Chrześcijańska
 Clash GOG offline installer (*.exe)	Instalator offline Clash z GOG (*.exe)
 Clash Save Editor	Edytor zapisów Clash
@@ -54,50 +92,75 @@ Clash editor project (*.clashproj)	Projekt edytora Clash (*.clashproj)
 Clash save and editor projects	Zapisy Clash i projekty edytora
 Clash save slot (*.dat)	Zapis Clash (*.dat)
 Clash saves & scenarios	Zapisy i scenariusze Clash
+Clear filters	Wyczyść filtry
 Clear ground	Wolne pole
 Clear overlay	Usuń obiekt terenu
 Clear player filter	Wyczyść filtr graczy
 Clear road	Usuń drogę
+Clear search	Wyczyść wyszukiwanie
+Clear selection	Wyczyść zaznaczenie
 Clear trap	Usuń pułapkę
 Click the top left of an empty area · Esc to finish	Kliknij lewy górny róg pustego obszaru · Esc kończy wklejanie
 Clone	Klonuj
 Close	Zamknij
 Close inspector	Zamknij inspektor
 Close minimap	Zamknij minimapę
+Close report	Zamknij raport
+Close review	Zamknij przegląd
 Close search	Zamknij wyszukiwanie
 Close templates	Zamknij szablony
 Col	Kol.
+Collapse diagnostics	Zwiń diagnostykę
 Column	Kolumna
 Columns	Kolumny
 Compare saves…	Porównaj zapisy…
 Compare with an earlier save or project	Porównaj z wcześniejszym zapisem lub projektem
+Comparison report copied	Skopiowano raport porównania
 Computer	Komputer
+Concealed on map	Ukryte na mapie
+Configure	Ustawienia
 Configure player	Ustawienia gracza
 Configure players	Ustaw graczy
 Confirm replacement	Potwierdź nadpisanie
 Connect starting positions with roads	Połącz pozycje startowe drogami
+Construction work remaining	Pozostałe prace budowlane
 Continue from a Clash save or an editor project.	Wczytaj zapis gry Clash lub projekt edytora.
 Control	Sterowanie
 Copy region	Kopiuj obszar
+Copy report	Kopiuj raport
+Copy source bytes	Kopiuj bajty źródłowe
 Create a copy with the same player and units at a new position.	Umieść kopię z tym samym właścicielem i jednostkami w innym miejscu.
+Create a formation to give your players a place to begin.	Utwórz pierwszą armię dla gracza.
 Create a new scenario	Stwórz scenariusz
 Create army	Utwórz armię
 Create building	Utwórz budynek
+Create first army	Utwórz pierwszą armię
+Create first building	Utwórz pierwszy budynek
 Create map	Utwórz mapę
 Create scenario from scratch	Stwórz scenariusz od zera
 Creating…	Tworzenie…
 Crossroads	Skrzyżowanie
 Current step	Bieżący krok
+Current turn	Bieżąca tura
 Custom mask	Własna maska
 Custom starts	Własne ustawienia
+DAT bytes	Bajty DAT
+DETAILS	SZCZEGÓŁY
 Delete	Usuń
+Delete group	Usuń grupę
+Delete selected formations	Usuń zaznaczone obiekty
 Diagnostics	Diagnostyka
 Discard	Odrzuć
+Document structure	Struktura dokumentu
+Done	Gotowe
 Draft recovered · Choose Save project to keep your work	Odzyskano szkic · Wybierz Zapisz projekt, aby zachować zmiany
+Drag	Przeciągnij
 Drag a rectangle to select tiles and formations	Przeciągnij, aby zaznaczyć pola i obiekty
 Drag a rectangle to select · Esc to finish	Przeciągnij, aby zaznaczyć obszar · Esc kończy zaznaczanie
 Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom	Przeciągnij obiekt lub mapę  ·  Ctrl / Shift zaznacza  ·  Kółko zmienia skalę
+Duplicate	Powiel
 EDIT HISTORY	HISTORIA ZMIAN
+Each bar compares players on one row. Unit totals and averages exclude cargo. Carried amounts are raw quantities.	Paski w jednym wierszu porównują graczy. Stan oddziałów i średnie nie uwzględniają ładunku. Transport pokazuje dokładne ilości.
 Each player starts with a stronghold and a field army.	Każdy gracz zaczyna z warownią i armią polową.
 Easy	Łatwy
 Edit	Edycja
@@ -111,12 +174,20 @@ Enter a path	Wpisz ścieżkę
 Enter a scenario name and a name for every player	Podaj nazwę scenariusza i nazwy wszystkich graczy
 Enter a whole number for the brush value.	Podaj wartość pędzla jako liczbę całkowitą.
 Erase	Usuń
+Error	Błąd
 Esc to finish	Esc kończy
+Explore your world	Poznaj swój świat
+Export checks passed for this revision.	Ta wersja przeszła weryfikację eksportu.
 Export game save slot (DAT + FAC)	Eksportuj zapis gry (DAT + FAC)
 Export save	Eksportuj
 Eyedropper	Pipeta
+FAC is missing	Brak pliku FAC
 FAC scheme	Schemat FAC
+FILE STRUCTURE	STRUKTURA PLIKU
+FORMATION	ARMIA
 FREEHAND SIZE	ROZMIAR PĘDZLA
+Fatigue	Zmęczenie
+Field units	Jednostki w polu
 File	Plik
 File kept	Zachowano plik
 Files you open will appear here for next time.	Pojawią się tu ostatnio otwierane pliki.
@@ -128,15 +199,23 @@ Forces	Siły
 Fortress	Twierdza
 Fortress · 2 × 2 tiles	Twierdza · 2 × 2 pola
 Four corners	Cztery rogi
+Free game	Gra swobodna
 Freehand	Odręcznie
 GAME ARTWORK	GRAFIKA Z GRY
 GAME SETUP	KONFIGURACJA GRY
 Game artwork	Grafika z gry
 Game options	Opcje gry
+Garrison	Garnizon
+Garrison units	Jednostki w garnizonach
 Grass foundation	Fundament na trawie
 Grass treasure	Skarb na trawie
 Grassland	Trawa
+Grassland variant · 4	Piasek · 4
+Grassland · 0	Trawa · 0
 Hard	Trudny
+Heal to 100%	Wylecz do 100%
+Health (%)	Zdrowie (%)
+Hidden and removed objects are excluded.	Pominięto ukryte i usunięte obiekty.
 Hide inspector	Ukryj inspektor
 Hide minimap	Ukryj minimapę
 Hide placement limits	Ukryj ograniczenia rozmieszczania
@@ -145,8 +224,13 @@ Hide tile grid	Ukryj siatkę pól
 History	Historia
 Horizontal road	Droga pozioma
 Human	Człowiek
+IBM852 · DOS Central European	IBM852 · DOS, Europa Środkowa
 Illustrated landscape with a river, forests and a castle	Krajobraz z rzeką, lasami i zamkiem
+Inactive · Available player slot	Nieaktywny · Wolne miejsce dla gracza
 Include this player in the scenario	Dodaj gracza do scenariusza
+Inspect diagnostics	Zobacz diagnostykę
+Inspect related record	Pokaż powiązany rekord
+Inspect source bytes	Pokaż bajty źródłowe
 Inspector	Inspektor
 Installer not found. Choose the GOG setup file again.	Nie znaleziono instalatora. Wybierz ponownie plik instalacyjny z GOG.
 Installer path	Ścieżka do instalatora
@@ -155,21 +239,35 @@ Interrupted game save detected · Recovery is available	Wykryto przerwany zapis 
 Language	Język
 Later	Później
 Layers	Warstwy
+Leave a field empty to preserve its value.	Pozostaw puste pole, aby zachować wartość.
+Load this world through Clash's Load Game menu.	Otwórz tę mapę w Clash przez opcję wczytywania gry.
 Loading graphics…	Wczytywanie grafiki…
 Local workspace	Obszar roboczy na tym komputerze
+Locate	Pokaż na mapie
+MAP TILE	POLE MAPY
+Manage formations and their starting positions.	Zarządzaj armiami i ich pozycjami startowymi.
 Map	Mapa
 Map position	Pozycja na mapie
+Map size	Rozmiar mapy
 Map size and turn	Rozmiar mapy i tura
 Map size and turn…	Rozmiar mapy i tura…
 Matches the first player's forces	Siły takie jak u pierwszego gracza
+Mean health (%)	Średnie zdrowie (%)
+Mean morale	Średnie morale
 Medium	Średni
 Minimap	Minimapa
 Minimap · click or drag to navigate	Minimapa · kliknij lub przeciągnij, aby zmienić widok
 Mirror match	Lustrzane odbicie
 Mirror match needs identical starting forces and resources	W lustrzanej rozgrywce gracze muszą mieć takie same siły i zasoby
+Mission state, map theme, camera and port data	Stan misji, motyw mapy, kamera i dane portu
+Morale	Morale
+Morale 0–20 · Fatigue 0–100	Morale 0–20 · Zmęczenie 0–100
+More object actions	Więcej działań
 Move	Przenieś
+Movement orders	Rozkazy ruchu
 Multiple	Kilka
 Name	Nazwa
+Name encoding	Kodowanie nazw
 Name, unit, player or row,column	Nazwa, jednostka, gracz lub wiersz,kolumna
 New from template	Utwórz z szablonu
 New from template…	Utwórz z szablonu…
@@ -177,13 +275,25 @@ New scenario	Nowy scenariusz
 New scenario from template	Nowy scenariusz z szablonu
 New scenario · Place armies and buildings to prepare your world	Nowy scenariusz · Rozmieść armie i budynki
 Next match	Następny wynik
+No	Nie
+No DAT bytes changed.	Nie zmieniono żadnych bajtów DAT.
+No armies yet	Brak armii
+No buildings yet	Brak budynków
+No changes in DAT, FAC or encoding.	Nie zmieniono DAT, FAC ani kodowania.
 No document is open	Brak otwartego dokumentu
 No drafts are available for recovery.	Brak szkiców do odzyskania.
+No export issues found.	Nie znaleziono problemów z eksportem.
 No matches	Brak wyników
+No matching armies	Brak pasujących armii
+No matching buildings	Brak pasujących budynków
 No matching objects	Brak pasujących obiektów
+No matching records.	Brak pasujących rekordów.
 No players configured	Brak skonfigurowanych graczy
 No recent files	Brak ostatnich plików
 No scheme	Bez schematu
+No starting forces placed	Brak sił początkowych
+No structural issues found.	Nie znaleziono problemów ze strukturą.
+No units assigned.	Brak jednostek.
 None	Brak
 North & east	Północ i wschód
 North, south & east	Północ, południe i wschód
@@ -202,7 +312,9 @@ Open an existing world	Wróć do rozgrywki
 Open document	Otwarcie dokumentu
 Open existing save	Otwórz zapis gry
 Open save or project	Otwórz zapis lub projekt
+Open the companion FAC file with this save to edit changes that depend on game rules.	Umieść pasujący plik FAC obok tego zapisu, aby edytować dane zależne od reguł gry.
 Operation failed · Your document is still open	Operacja nie powiodła się · Dokument pozostał otwarty
+Order	Rozkaz
 Original tile size	Oryginalny rozmiar pola
 Outside the map	Poza mapą
 Overlay	Obiekt terenu
@@ -210,32 +322,49 @@ Overlays	Obiekty terenu
 Owner mask	Maska właścicieli
 Owners	Właściciele
 PLACED OBJECTS	OBIEKTY NA MAPIE
+PLAYER	GRACZ
 PLAYER FILTER	FILTR GRACZY
+POSITION	POZYCJA
 PROJECT	PROJEKT
+PROPERTIES	WŁAŚCIWOŚCI
 Pagan	Pogańska
 Paint	Maluj
 Paint overlay	Dodaj obiekty terenu
 Paint road	Wyznacz drogę
 Paint terrain	Maluj teren
 Palette	Paleta
+Pan the map	Przesuń mapę
 Paste	Wklej
 Paste region	Wklej obszar
 Place	Dodaj
+Place settlements and prepare their garrisons.	Rozmieść osady i przygotuj garnizony.
+Place starting forces	Rozmieść siły początkowe
 Place traps	Rozstaw pułapki
 Placement limits	Ograniczenia rozmieszczania
+Playable save checks	Weryfikacja zapisu gry
+Playable save checks passed	Weryfikacja zapisu zakończona pomyślnie
+Playable save requirements have not been checked.	Nie sprawdzono jeszcze wymagań zapisu gry.
 Player	Gracz
+Player control	Sterowanie graczem
 Player name	Nazwa gracza
 Player setup	Ustawienia graczy
 Players	Gracze
+Players & starting setup	Gracze i pozycje startowe
 Please check the values.	Sprawdź podane wartości.
 Population	Ludność
 Previous match	Poprzedni wynik
 Previous save restored · Recovery backups retained	Przywrócono poprzedni zapis · Zachowano kopie zapasowe
+Projects can be saved at any stage.	Projekt można zapisać na każdym etapie.
+QUICK CONTROLS	SKRÓTY
+Quantity	Ilość
 RECENT FILES	OSTATNIE PLIKI
 RESOURCES PER PLAYER	ZASOBY GRACZA
 ROADS & TRACKS	DROGI I ŚLADY
+Read only	Tylko do odczytu
 Ready · Open a save or build a new scenario	Gotowe · Otwórz zapis lub stwórz nowy scenariusz
 Recent files	Ostatnie pliki
+Record, field, value or offset	Rekord, pole, wartość lub pozycja
+Records	Rekordy
 Recover	Odzyskaj
 Recover draft	Odzyskanie szkicu
 Recover drafts…	Odzyskaj szkice…
@@ -254,17 +383,28 @@ Remove	Usuń
 Remove this unit from its formation. You can restore it with Undo.	Usuń jednostkę z oddziału. Możesz ją przywrócić poleceniem Cofnij.
 Remove unit?	Usunąć jednostkę?
 Replace matching	Zamień podobne
+Report	Raport
+Report copied	Skopiowano raport
 Reset ground	Przywróć teren
 Resize from the top left. Original tile records remain in the file. Move any affected formations and remove outlying sites before shrinking.	Stałym punktem jest lewy górny róg mapy. Dane pól pozostają w pliku. Przed zmniejszeniem mapy przenieś armie i budynki oraz usuń miejsca spoza nowego obszaru.
 Resolve these issues before exporting a playable save	Rozwiąż te problemy przed eksportem zapisu gry
 Restore left sidebar	Przywróć lewy panel
 Restore slot	Przywróć zapis
+Review export	Przegląd eksportu
 Review pending changes	Przejrzyj zmiany
+Review what is needed before exporting.	Sprawdź wymagania przed eksportem.
+Revision	Wersja
 Road	Droga
+Road or bridge	Droga lub most
 Roads & bridges	Drogi i mosty
 Round brush	Okrągły pędzel
 Row	Wiersz
 Rows	Wiersze
+Rule-dependent edits require supported free-game facts. Campaign files keep their original objectives.	Edycja reguł wymaga obsługiwanych faktów gry swobodnej. Pliki kampanii zachowują oryginalne cele.
+Rules connected	Reguły wczytane
+Rules missing	Brak reguł
+SELECTION	ZAZNACZENIE
+SETTLEMENT	OSADA
 SITES & OVERLAYS	MIEJSCA I OBIEKTY
 STARTING ARMIES	ARMIE POCZĄTKOWE
 STARTING POSITIONS	POZYCJE STARTOWE
@@ -273,6 +413,7 @@ Sand foundation	Fundament na piasku
 Sand treasure	Skarb na piasku
 Save	Zapisz
 Save Editor	Edytor zapisów
+Save comparison	Porównanie zapisów
 Save editor project	Zapisz projekt edytora
 Save integrity	Spójność zapisu
 Save project	Zapisz projekt
@@ -284,18 +425,29 @@ Scenario & save editor	Edytor scenariuszy i zapisów
 Scenario balance	Równowaga sił
 Scenario name	Nazwa scenariusza
 Scenario properties	Właściwości scenariusza
+Scenario report copied	Skopiowano raport scenariusza
+Scenario settings	Ustawienia scenariusza
 Scheme	Schemat
+Scroll	Kółko myszy
+Search armies…	Szukaj armii…
+Search buildings…	Szukaj budynków…
 Select	Wybierz
 Select / pan	Wybierz / przesuń
 Select a tile below, then paint on the map.	Wybierz pole poniżej i maluj na mapie.
+Select a tile, army or building to inspect and edit its details.	Wybierz pole, armię lub budynek, aby sprawdzić i zmienić szczegóły.
 Select and pan	Wybierz i przesuń
 Select has no paint layer	Wybieranie nie używa warstwy malowania
 Select rectangle	Zaznacz prostokąt
 Select your GOG installer	Wskaż instalator z GOG
 Select · Drag a formation to move, or empty space to pan	Wybór · Przeciągnij obiekt lub puste pole, aby przesunąć widok
 Selected	Wybrano
+Selection removed	Usunięto zaznaczony obiekt
 Session start	Początek sesji
+Set up a player before placing a building.	Skonfiguruj gracza przed dodaniem budynku.
+Set up a player before placing an army.	Skonfiguruj gracza przed dodaniem armii.
 Set up an active player first	Najpierw włącz gracza
+Set up players	Skonfiguruj graczy
+Set up your world and the way it plays.	Ustal parametry świata i zasady gry.
 Shape a new scenario or return to a world in progress.	Stwórz nowy scenariusz lub wróć do rozpoczętej rozgrywki.
 Show army concentrations	Pokaż skupiska wojsk
 Show inspector	Pokaż inspektor
@@ -307,20 +459,28 @@ Show rulers	Pokaż numerację
 Show tile grid	Pokaż siatkę pól
 Single right sidebar	Jeden panel po prawej
 Site	Miejsce
+Small building	Mały budynek
 Small building · 1 tile	Mały budynek · 1 pole
+Sound, movement and the in-game display	Dźwięk, ruch i wyświetlanie w grze
+Source bytes	Bajty źródłowe
+Source bytes copied	Skopiowano bajty źródłowe
 South & east	Południe i wschód
 Square brush	Kwadratowy pędzel
 Start with your players	Zacznij od graczy
 Starting army	Armia początkowa
 Starting layouts need 16–100 columns and rows	Układ początkowy wymaga od 16 do 100 kolumn i wierszy
+Status	Stan
 Stop painting	Zakończ malowanie
 Stop placing	Zakończ dodawanie
 Summer	Lato
 TERRAIN	TEREN
+TERRAIN & FEATURES	TEREN I OBIEKTY
+TEXT & LANGUAGE	TEKST I JĘZYK
 Technology	Technologia
 Terrain	Teren
 The position must be clear of other armies and buildings.	Tego miejsca nie mogą zajmować inne armie ani budynki.
 This formation and its units will be removed. You can restore them with Undo.	Obiekt i jego jednostki zostaną usunięte. Możesz je przywrócić poleceniem Cofnij.
+This object is no longer in the scenario. Undo restores it to its original place.	Tego obiektu już nie ma w scenariuszu. Cofnij zmianę, aby przywrócić go na jego miejsce.
 Tile	Pole
 Tile ID	ID pola
 Tile grid	Siatka pól
@@ -332,28 +492,38 @@ Track north	Ślad na północ
 Track south	Ślad na południe
 Track west	Ślad na zachód
 Transfer this formation and its units to another active player.	Przekaż obiekt i jego jednostki innemu aktywnemu graczowi.
+Transfer to	Przekaż
 Trap	Pułapka
 Trap brush	Pędzel pułapek
 Traps	Pułapki
 Treasury	Skarbiec
 Treasury must be 0–4294967295 and population 0–4095	Skarbiec musi mieścić się w zakresie 0–4294967295, a ludność 0–4095
+Try another name or clear the current filters.	Wpisz inną nazwę lub wyczyść filtry.
 Turn	Tura
 Turn owner	Gracz w tej turze
 Two players	Dwóch graczy
+UNIT COMPOSITION	SKŁAD JEDNOSTEK
+UNIT CONDITION	STAN JEDNOSTEK
+UNITS	JEDN.
 UNOFFICIAL	NIEOFICJALNY
 UNOFFICIAL CLASH SAVE EDITOR	NIEOFICJALNY EDYTOR ZAPISÓW CLASH
 Unable to complete this action	Nie można wykonać tej czynności
 Unable to open file · Choose another save or create a scenario	Nie udało się otworzyć pliku · Wybierz inny zapis lub stwórz scenariusz
+Unable to parse the companion FAC	Nie można odczytać powiązanego pliku FAC
 Unable to read the selected installer	Nie można odczytać wybranego instalatora
 Unavailable	Niedostępny
 Understood	Rozumiem
 Undo	Cofnij
+Undo removal	Cofnij usunięcie
 Unit	Jednostka
 Unit type	Typ jednostki
+Units	Jednostki
 Unknown	Nieznane
 Unknown operation	Nieznana operacja
 Unofficial Clash Save Editor	Nieoficjalny edytor zapisów Clash
+Unparsed FAC changes · Original bytes retained	Nieodczytane zmiany FAC · Zachowano oryginalne bajty
 Unreadable draft	Nie można odczytać szkicu
+Unresolved fields	Nieopisane pola
 Unsaved changes	Niezapisane zmiany
 Unsupported ground	Niedozwolony teren
 Untitled	Bez nazwy
@@ -364,6 +534,7 @@ Use an exact bit mask when the trap needs more than one player. Each active play
 Use dark theme	Włącz ciemny motyw
 Use light theme	Włącz jasny motyw
 Use mask	Zastosuj maskę
+Use the map's paint tools to change terrain and features.	Użyj narzędzi do malowania na mapie, aby zmienić teren i obiekty.
 Use this file	Użyj tego pliku
 Used when the computer controls this player.	Dotyczy gracza sterowanego przez komputer.
 Version 1.0   ·   Build 32003   ·   457 MiB	Wersja 1.0   ·   Kompilacja 32003   ·   457 MiB
@@ -371,17 +542,28 @@ Vertical road	Droga pionowa
 View	Widok
 Viewed player	Widok gracza
 WORLD	ŚWIAT
+WORLD OVERVIEW	PODSUMOWANIE MAPY
+Wall tier	Poziom murów
+Warning	Ostrzeżenie
 Welcome	Witaj
 West & north	Zachód i północ
 West & south	Zachód i południe
 West, north & east	Zachód, północ i wschód
 West, south & east	Zachód, południe i wschód
 Whole number from 0 to 31	Liczba całkowita od 0 do 31
+Windows-1250 · Central European	Windows-1250 · Europa Środkowa
+Windows-1252 · Western European	Windows-1252 · Europa Zachodnia
 Winter	Zima
+World & options	Świat i opcje
 World canvas	Mapa świata
 World map	Mapa świata
 YOUR NEXT WORLD STARTS HERE	TU ZACZYNA SIĘ TWÓJ ŚWIAT
+Yes	Tak
+Zoom	Skala
 Zoom in	Przybliż
 Zoom out	Oddal
+absent	brak
+current	obecnie
+missing	brak
 objects	obiektów
 tiles	pól
