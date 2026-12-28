@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.lis.clash.editor.DocumentSnapshot
 import com.lis.clash.editor.TileSnapshot
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
+import com.lis.clash.toIndex
 
 internal enum class BrushShape(val label: String, val icon: ImageVector) {
   SQUARE("Square brush", Icons.Outlined.CropSquare),
@@ -35,9 +38,9 @@ internal fun MapTool.valueAt(tile: TileSnapshot): Int =
   }
 
 internal fun rectangleSlots(first: Int, last: Int): Set<Int> = buildSet {
-  val rows = minOf(first / 100, last / 100)..maxOf(first / 100, last / 100)
-  val cols = minOf(first % 100, last % 100)..maxOf(first % 100, last % 100)
-  for (row in rows) for (col in cols) add(row * 100 + col)
+  val rows = minOf(mapRow(first), mapRow(last))..maxOf(mapRow(first), mapRow(last))
+  val cols = minOf(mapColumn(first), mapColumn(last))..maxOf(mapColumn(first), mapColumn(last))
+  for (row in rows) for (col in cols) add(toIndex(row, col))
 }
 
 /** A stroke always reads the layer as it was at pointer down. Only release commits the edit. */
@@ -56,15 +59,15 @@ internal class BrushGrid(
     val radius = diameter / 2
     return buildSet {
       for (slot in centers) {
-        val row = slot / 100
-        val col = slot % 100
+        val row = mapRow(slot)
+        val col = mapColumn(slot)
         for (r in maxOf(0, row - radius)..minOf(rows - 1, row + radius)) for (c in
           maxOf(0, col - radius)..minOf(columns - 1, col + radius)) {
           // Round off the corners of a square footprint, even for a 3-cell brush.
           val dy = r - row
           val dx = c - col
           if (shape == BrushShape.SQUARE || dx * dx + dy * dy <= radius * radius + radius / 2)
-            add(r * 100 + c)
+            add(toIndex(r, c))
         }
       }
     }
@@ -79,7 +82,7 @@ internal class BrushGrid(
         val target = layer.valueAt(snapshot.tiles[start])
         buildSet {
           for (row in 0 until rows) for (col in 0 until columns) {
-            val slot = row * 100 + col
+            val slot = toIndex(row, col)
             if (layer.valueAt(snapshot.tiles[slot]) == target) add(slot)
           }
         }
@@ -95,10 +98,10 @@ internal class BrushGrid(
         visit(start)
         while (pending.isNotEmpty()) {
           val slot = pending.removeFirst()
-          if (slot % 100 > 0) visit(slot - 1)
-          if (slot % 100 + 1 < columns) visit(slot + 1)
-          if (slot / 100 > 0) visit(slot - 100)
-          if (slot / 100 + 1 < rows) visit(slot + 100)
+          if (mapRow(slot) > 0) visit(slot - 1)
+          if (mapRow(slot) + 1 < rows) visit(slot + 1)
+          if (mapColumn(slot) > 0) visit(slot - 100)
+          if (mapColumn(slot) + 1 < columns) visit(slot + 100)
         }
         cells
       }

@@ -32,10 +32,14 @@ structured editing.
 
 ## Storage and display conventions
 
-On-disk terrain, occupancy, and traps always use `100 * row + column`. The
-documented `MAP_WIDTH` field is the row count and `MAP_HEIGHT` is the column
-count. Historical scalar property names preserve that binary mapping; desktop
-snapshots adapt it to conventional screen width and height.
+Clash stores vertical strips. For a screen position at column X and row Y,
+terrain, occupancy and traps use physical slot `100 * X + Y`. The two map
+dimensions store the horizontal span first, then the vertical span. Keep
+display coordinates in row/column order for `SaveDocument` commands and
+use `toIndex(row, column)` and `fromIndex(slot)` for the conversion.
+The legacy scalar names on raw record objects and in MCP properties are
+unchanged for compatibility. `tileRow` is the first stored coordinate (X)
+and `tileColumn` the second (Y). Derived map rows and columns are visual.
 
 Army/building IDs are their physical table slots. Sparse inactive entries do
 not terminate those tables. Unit arrays are packed sequences ending at signed

@@ -102,7 +102,7 @@ class CompatibilityInvariantReviewTest {
   }
 
   @Test
-  fun `site commands emit exact recovered ordered facts with row before column`() {
+  fun `site commands emit exact recovered ordered facts with column before row`() {
     val document = configured()
     document.execute(EditCommand.PaintTiles(listOf(1234), terrain = 752, overlay = 728))
     document.execute(EditCommand.PaintTiles(listOf(2234), terrain = 707))
@@ -115,18 +115,23 @@ class CompatibilityInvariantReviewTest {
   }
 
   @Test
-  fun `raw map width is the row count and raw map height is the column count`() {
+  fun `stored width bounds X and stored height bounds Y as shown in the original game`() {
     val initial = configured()
     val raw = initial.datBytes()
     put(raw, SaveFormat.MAP_WIDTH_FILE_OFFSET, 40, 4)
     put(raw, SaveFormat.MAP_HEIGHT_FILE_OFFSET, 60, 4)
     val document = SaveDocument.fromDat(raw, initial.facBytes())
     val snapshot = document.snapshot()
-    assertEquals(60, snapshot.mapWidth)
-    assertEquals(40, snapshot.mapHeight)
-    document.execute(EditCommand.CreateArmy(39, 59, 0))
-    assertFails { document.execute(EditCommand.CreateArmy(40, 0, 0)) }
-    assertFails { document.execute(EditCommand.CreateArmy(0, 60, 0)) }
+    assertEquals(40, snapshot.mapWidth)
+    assertEquals(60, snapshot.mapHeight)
+    val army = document.execute(EditCommand.CreateArmy(59, 39, 0))!!
+    val bytes = document.datBytes()
+    val address = SaveFormat.ARMY_RECORDS_FILE_OFFSET + SaveFormat.ARMY_RECORD_SIZE * army.slot
+    assertEquals(39, bytes[address].toInt())
+    assertEquals(59, bytes[address + 2].toInt())
+    assertEquals(army.slot, document.snapshot().tiles[3959].occupancy)
+    assertFails { document.execute(EditCommand.CreateArmy(60, 0, 0)) }
+    assertFails { document.execute(EditCommand.CreateArmy(0, 40, 0)) }
   }
 
   private fun put(bytes: ByteArray, offset: Int, value: Int, size: Int) {

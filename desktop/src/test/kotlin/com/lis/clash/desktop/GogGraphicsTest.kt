@@ -86,7 +86,19 @@ class GogGraphicsTest {
       assertEquals(64, ui.sprite("GFX/MAP_BUTT", 0, palette)?.width)
       val map = reader.read(GraphicsPart.MAP)
       assertEquals(64, map.sprite("GFX/UNITS_GO/INFL1", 0, palette)?.height)
-      assertEquals(64, map.sprite("GFX/BACKGR1", 866, palette)?.width)
+      // The nontransparent borders identify the exits of each original stone road.
+      for (set in 1..3) for (index in 866..876) {
+        val road = requireNotNull(map.sprite("GFX/BACKGR$set", index, palette))
+        val exits = buildSet {
+          for (position in 0..63) {
+            if (road.getRGB(position, 0) != 0) add('N')
+            if (road.getRGB(63, position) != 0) add('E')
+            if (road.getRGB(position, 63) != 0) add('S')
+            if (road.getRGB(0, position) != 0) add('W')
+          }
+        }
+        assertEquals(exits, roadEdges(index).toSet(), "Season $set, road $index")
+      }
       assertEquals(
         640,
         ClashArtwork.decodePcx(reader.read(GraphicsPart.MENU).bytes("GFX/MENU/MAIN.GFX")).width,

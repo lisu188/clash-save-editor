@@ -63,11 +63,11 @@ class SaveDocumentTest {
     val beforeFac = doc.facBytes()
     doc.execute(EditCommand.Move(id, 8, 9))
     val after = doc.datBytes()
-    for (slot in listOf(405, 406, 505, 506)) assertEquals(
+    for (slot in listOf(504, 505, 604, 605)) assertEquals(
       65535,
       after.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + slot * 2),
     )
-    for (slot in listOf(809, 810, 909, 910)) assertEquals(
+    for (slot in listOf(908, 909, 1008, 1009)) assertEquals(
       32768,
       after.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + slot * 2),
     )
@@ -189,17 +189,17 @@ class SaveDocumentTest {
   }
 
   @Test
-  fun rectangularVisibleBoundsUseOriginalRowDimensionAndFixedStorageStride() {
+  fun rectangularVisibleBoundsUseOriginalColumnStride() {
     val original = draft()
     val b = original.datBytes()
     b.put(F.MAP_WIDTH_FILE_OFFSET, 4, 4)
     b.put(F.MAP_HEIGHT_FILE_OFFSET, 4, 3)
     val doc = SaveDocument.fromDat(b, original.facBytes())
-    val id = doc.execute(EditCommand.CreateArmy(3, 2, 0))!!
-    assertEquals(3, doc.snapshot().mapWidth)
-    assertEquals(4, doc.snapshot().mapHeight)
+    val id = doc.execute(EditCommand.CreateArmy(2, 3, 0))!!
+    assertEquals(4, doc.snapshot().mapWidth)
+    assertEquals(3, doc.snapshot().mapHeight)
     assertEquals(id.slot, doc.datBytes().u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 302 * 2))
-    assertFailsWith<IllegalArgumentException> { doc.execute(EditCommand.Move(id, 4, 2)) }
+    assertFailsWith<IllegalArgumentException> { doc.execute(EditCommand.Move(id, 2, 4)) }
     assertFailsWith<IllegalArgumentException> { doc.execute(EditCommand.Move(id, 3, 3)) }
   }
 

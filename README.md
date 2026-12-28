@@ -137,8 +137,10 @@ complete interface workflow.
 The game's DAT/FAC format is unchanged. No-op DAT/FAC round trips preserve
 original bytes and formatting, including names, padding, unknown fields, and
 unused records. The DAT format has no version marker or checksum. Its map and
-occupancy storage always use a **100-cell row stride**, independently of visible
-map bounds.
+occupancy tables store each column in **100 fixed slots**. A screen tile at
+column X and row Y always has physical slot `100 × X + Y`, independent of the
+active map bounds. Older projects reopen in the game's orientation without a
+byte conversion. Roads already painted by earlier versions keep their saved IDs.
 
 Names default to **Windows-1250** interpretation. The **Scenario** page lets you
 change the document encoding without transcoding existing bytes; the choice is

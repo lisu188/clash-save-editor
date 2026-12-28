@@ -89,7 +89,7 @@ object Scripts {
     }
 
     val lines = hiddenArmies.map { (armyIndex, army) ->
-      "army#$armyIndex row=${army.tileRow} column=${army.tileColumn} owner=${army.ownerPlayerIndex} units=${army.units.size} queuedWaypoints=${army.queuedPathWaypointCount}"
+      "army#$armyIndex row=${army.tileColumn} column=${army.tileRow} owner=${army.ownerPlayerIndex} units=${army.units.size} queuedWaypoints=${army.queuedPathWaypointCount}"
     }
     return renderSection("Hidden army stacks", hiddenArmies.size, lines)
   }
@@ -142,7 +142,7 @@ object Scripts {
             "(${waypoint.tileRow},${waypoint.tileColumn};cost=${waypoint.cumulativeCost})"
           }
           .ifEmpty { "no decoded waypoints" }
-      "army#$armyIndex row=${army.tileRow} column=${army.tileColumn} owner=${army.ownerPlayerIndex} hidden=${army.isHiddenOnWorldMap} waypointCount=${army.queuedPathWaypointCount} preview=$waypointPreview"
+      "army#$armyIndex row=${army.tileColumn} column=${army.tileRow} owner=${army.ownerPlayerIndex} hidden=${army.isHiddenOnWorldMap} waypointCount=${army.queuedPathWaypointCount} preview=$waypointPreview"
     }
     return renderSection("Queued army paths", queuedArmies.size, lines)
   }
@@ -259,7 +259,7 @@ object Scripts {
       save.castles.mapIndexed { castleIndex, castle ->
         val buildings = castle.buildingNames().ifEmpty { listOf("none") }
         val addons = castle.addonTypeNames().ifEmpty { listOf("none") }
-        "castle#$castleIndex row=${castle.tileRow} column=${castle.tileColumn} owner=${castle.ownerPlayerIndex} flags=${castle.castleAddonFlags.toHex(2)} buildings=${buildings.joinToString(",")} addonTypes=${addons.joinToString(",")}"
+        "castle#$castleIndex row=${castle.tileColumn} column=${castle.tileRow} owner=${castle.ownerPlayerIndex} flags=${castle.castleAddonFlags.toHex(2)} buildings=${buildings.joinToString(",")} addonTypes=${addons.joinToString(",")}"
       }
     return renderSection("Castle add-on flags", save.castles.size, lines)
   }
@@ -280,7 +280,7 @@ object Scripts {
               "slot#$slotIndex(raw=${order.rawValue.toHex(2)},train=${order.trainCountdown},repair=${order.repairCountdown})"
             }
           }
-        "castle#$castleIndex row=${castle.tileRow} column=${castle.tileColumn} activeOrders=${activeOrders.size}${if (activeOrders.isEmpty()) "" else " ${activeOrders.joinToString(" ")}"}"
+        "castle#$castleIndex row=${castle.tileColumn} column=${castle.tileRow} activeOrders=${activeOrders.size}${if (activeOrders.isEmpty()) "" else " ${activeOrders.joinToString(" ")}"}"
       }
     return renderSection("Castle garrison orders", save.castles.size, lines)
   }
@@ -486,13 +486,16 @@ object Scripts {
       }
 
       is Army -> {
-        result["tileIndex"] =
-          toIndex(tileRow, tileColumn, (parent as? Save)?.mapWidthOrDefault() ?: 100)
+        result["mapColumn"] = tileRow
+        result["mapRow"] = tileColumn
+        result["tileIndex"] = toIndex(tileColumn, tileRow)
         result["queuedPathWaypoints"] =
           queuedPathWaypoints().map { waypoint ->
             linkedMapOf(
               "tileRow" to waypoint.tileRow,
               "tileColumn" to waypoint.tileColumn,
+              "mapColumn" to waypoint.tileRow,
+              "mapRow" to waypoint.tileColumn,
               "cumulativeCost" to waypoint.cumulativeCost,
             )
           }
@@ -511,6 +514,8 @@ object Scripts {
       }
 
       is Castle -> {
+        result["mapColumn"] = tileRow
+        result["mapRow"] = tileColumn
         result["buildingNames"] = buildingNames()
         result["addonSlots"] =
           addonSlots().map { slot ->

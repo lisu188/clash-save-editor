@@ -50,7 +50,7 @@ blocked by the shared policy; deliberate raw writes remain the caller's responsi
 
 ## Active map and rule changes
 
-Resizing writes row count to the first dimension and column count to the
+Resizing writes column count to the first dimension and row count to the
 second. It keeps all 10,000 physical tile records in place. A crop is rejected
 if an army (even a hidden one), building, route, trap, site, port, occupancy
 entry or active prisoner transfer would leave the map. Expansion checks the

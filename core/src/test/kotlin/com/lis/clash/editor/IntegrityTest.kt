@@ -54,7 +54,7 @@ class IntegrityTest {
   fun occupancyTerrainOwnerAndBuildingDiagnosticsNameTheExactRecord() {
     val source = scenario()
     val dat = source.datBytes()
-    dat[F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * 4530] = (-1).toByte()
+    dat[F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * 3045] = (-1).toByte()
     dat[F.TILE_RECORDS_FILE_OFFSET + 14 * 4310 + 1] = 64
     dat[F.ARMY_RECORDS_FILE_OFFSET + 8] = 1
     dat[F.ARMY_RECORDS_FILE_OFFSET + 316] = 101
@@ -63,7 +63,7 @@ class IntegrityTest {
     val issues = doc.validate(true)
     assertTrue(
       issues.any {
-        it.recordId == RecordId(RecordKind.TILE, 4530) && it.message.contains("Occupancy")
+        it.recordId == RecordId(RecordKind.TILE, 3045) && it.message.contains("Occupancy")
       },
     )
     assertTrue(

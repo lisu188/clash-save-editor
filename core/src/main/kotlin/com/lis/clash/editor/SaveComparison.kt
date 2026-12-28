@@ -172,7 +172,7 @@ private class DatComparison(before: SaveDocument, after: SaveDocument) {
           0 -> "None"
           in 1..100 -> {
             val last = p + 4 + (count - 1) * 4
-            "$count waypoint(s) to ${bytes.number(last,1)},${bytes.number(last+1,1)} · cost ${bytes.number(last+2,2)}"
+            "$count waypoint(s) to ${bytes.number(last+1,1)},${bytes.number(last,1)} · cost ${bytes.number(last+2,2)}"
           }
           else -> "Invalid count $count"
         }
@@ -212,8 +212,8 @@ private class DatComparison(before: SaveDocument, after: SaveDocument) {
     val save = RecordId(RecordKind.SAVE)
     record(save, 0, 16) { text(0, 16, "Save name") }
     record(save, F.MAP_WIDTH_FILE_OFFSET, 24) {
-      int(0, 4, "Rows")
-      int(4, 4, "Columns")
+      int(0, 4, "Columns")
+      int(4, 4, "Rows")
       int(8, 4, "Camera left", true)
       int(12, 4, "Camera top", true)
       int(16, 1, "Map theme")
@@ -227,8 +227,8 @@ private class DatComparison(before: SaveDocument, after: SaveDocument) {
     }
     record(save, F.PORT_ROW_FILE_OFFSET, 24) {
       listOf(
-          "Port row",
           "Port column",
+          "Port row",
           "Reinforcement turn",
           "Reinforcement ready",
           "Reinforcement units",
@@ -278,8 +278,8 @@ private class DatComparison(before: SaveDocument, after: SaveDocument) {
       val p = F.ARMY_RECORDS_FILE_OFFSET + slot * F.ARMY_RECORD_SIZE
       if (same(p, F.ARMY_RECORD_SIZE)) return@repeat
       Fields(RecordId(RecordKind.ARMY, slot), p).apply {
-        int(0, 2, "Row", true)
-        int(2, 2, "Column", true)
+        int(0, 2, "Column", true)
+        int(2, 2, "Row", true)
         int(4, 1, "Owner")
         int(5, 1, "Facing")
         orders()
@@ -292,8 +292,8 @@ private class DatComparison(before: SaveDocument, after: SaveDocument) {
       val p = F.BUILDING_RECORDS_FILE_OFFSET + slot * F.BUILDING_RECORD_SIZE
       if (same(p, F.BUILDING_RECORD_SIZE)) return@repeat
       Fields(RecordId(RecordKind.BUILDING, slot), p).apply {
-        int(0, 1, "Row")
-        int(1, 1, "Column")
+        int(0, 1, "Column")
+        int(1, 1, "Row")
         int(2, 1, "Owner")
         int(3, 1, "Appearance")
         int(4, 1, "Building type", true)

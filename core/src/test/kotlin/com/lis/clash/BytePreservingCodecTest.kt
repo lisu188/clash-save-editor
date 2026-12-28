@@ -161,10 +161,11 @@ class BytePreservingCodecTest {
   }
 
   @Test
-  fun `rectangular visible bounds keep fixed disk row stride`() {
-    assertEquals(3934, tileIndexAt(34 * 8, 39 * 8, 8, 60, 40, 10000))
-    assertEquals(1234, toIndex(12, 34, 60))
-    assertEquals(12 to 34, fromIndex(1234, 60))
+  fun `rectangular visible bounds keep fixed disk column stride`() {
+    assertEquals(3439, tileIndexAt(34 * 8, 39 * 8, 8, 60, 40, 10000))
+    assertEquals(5939, tileIndexAt(59 * 8, 39 * 8, 8, 60, 40, 10000))
+    assertEquals(1234, toIndex(34, 12, 60))
+    assertEquals(34 to 12, fromIndex(1234, 60))
   }
 
   @Test

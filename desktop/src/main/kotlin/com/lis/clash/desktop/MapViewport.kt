@@ -3,6 +3,7 @@ package com.lis.clash.desktop
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.lis.clash.toIndex
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -24,12 +25,12 @@ internal class MapCamera {
   }
 }
 
-/** Screen coordinates are column/x and row/y; DAT storage always has 100 cells per row. */
+/** Screen coordinates are column/x and row/y; DAT storage has 100 cells per column. */
 data class MapViewport(val cellSize: Float = 8f, val x: Float = 24f, val y: Float = 24f) {
   fun tileAt(screenX: Float, screenY: Float, rows: Int = 100, columns: Int = 100): Int? {
     val column = floor((screenX - x) / cellSize).toInt()
     val row = floor((screenY - y) / cellSize).toInt()
-    return if (row in 0 until rows && column in 0 until columns) row * 100 + column else null
+    return if (row in 0 until rows && column in 0 until columns) toIndex(row, column) else null
   }
 
   fun tilesAlong(start: Offset, end: Offset, rows: Int, columns: Int): Set<Int> {
@@ -55,7 +56,7 @@ data class MapViewport(val cellSize: Float = 8f, val x: Float = 24f, val y: Floa
       fun addAt(fraction: Double) {
         val column = floor(startColumn + fraction * deltaColumn).toInt()
         val row = floor(startRow + fraction * deltaRow).toInt()
-        if (row in 0 until rows && column in 0 until columns) add(row * 100 + column)
+        if (row in 0 until rows && column in 0 until columns) add(toIndex(row, column))
       }
       addAt(0.0)
       for (i in 1 until crossings.size) {

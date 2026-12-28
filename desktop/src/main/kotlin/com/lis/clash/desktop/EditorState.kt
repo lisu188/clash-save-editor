@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lis.clash.editor.*
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
+import com.lis.clash.toIndex
 import java.nio.file.Path
 import java.util.prefs.Preferences
 
@@ -167,9 +170,11 @@ class EditorState(initial: SaveDocument? = null) {
     val copy = clipboard ?: return
     if (busy || !pasting) return
     try {
-      val ids = document.pasteRegion(copy, slot / 100, slot % 100)
-      val end = slot + 100 * (copy.rows - 1) + copy.columns - 1
-      refresh("Pasted ${copy.columns} × ${copy.rows} at ${slot/100},${slot%100} · Esc to finish")
+      val ids = document.pasteRegion(copy, mapRow(slot), mapColumn(slot))
+      val end = slot + toIndex(copy.rows - 1, copy.columns - 1)
+      refresh(
+        "Pasted ${copy.columns} × ${copy.rows} at ${mapRow(slot)},${mapColumn(slot)} · Esc to finish",
+      )
       selectGroup(ids.toSet(), MapRegion(slot, end), open = false)
     } catch (failure: Exception) {
       notice = failure.message ?: failure.javaClass.simpleName
@@ -462,7 +467,8 @@ class EditorState(initial: SaveDocument? = null) {
     when (id.kind) {
       RecordKind.TILE ->
         if (
-          id.slot / 100 in 0 until snapshot.mapHeight && id.slot % 100 in 0 until snapshot.mapWidth
+          mapRow(id.slot) in 0 until snapshot.mapHeight &&
+            mapColumn(id.slot) in 0 until snapshot.mapWidth
         )
           showOnMap(id)
         else select(id, true)
@@ -535,7 +541,7 @@ fun recordLabel(id: RecordId): String =
   when (id.kind) {
     RecordKind.SAVE -> "Scenario"
     RecordKind.OPTIONS -> "Game options"
-    RecordKind.TILE -> "Tile ${id.slot / 100}, ${id.slot % 100}"
+    RecordKind.TILE -> "Tile ${mapRow(id.slot)}, ${mapColumn(id.slot)}"
     RecordKind.PLAYER -> "Player ${id.slot}"
     RecordKind.ARMY -> "Army #${id.slot}"
     RecordKind.BUILDING -> "Building #${id.slot}"

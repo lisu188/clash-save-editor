@@ -341,7 +341,7 @@ class WorkspaceLayoutTest(
             else -> 0
           }
         data[
-          SaveFormat.TILE_RECORDS_FILE_OFFSET + (row * 100 + col) * SaveFormat.TILE_RECORD_SIZE] =
+          SaveFormat.TILE_RECORDS_FILE_OFFSET + (col * 100 + row) * SaveFormat.TILE_RECORD_SIZE] =
           terrain.toByte()
       }
       val doc = SaveDocument.fromDat(data, draft.facBytes())
@@ -353,11 +353,11 @@ class WorkspaceLayoutTest(
       doc.execute(EditCommand.CreateBuilding(18, 19, 0, 2, "Ironhold"))
       doc.execute(EditCommand.CreateBuilding(21, 25, 1, 1, "Outpost"))
       doc.execute(EditCommand.CreateArmy(20, 25, 1, 7))
-      doc.execute(EditCommand.PaintTiles((0..99).map { 2000 + it }, road = 867))
-      doc.execute(EditCommand.PaintTiles((21..40).map { it * 100 + 23 }, road = 866))
-      doc.execute(EditCommand.PaintTiles(listOf(2023), road = 869))
-      doc.execute(EditCommand.PaintTiles(listOf(2320), overlay = 728))
-      doc.execute(EditCommand.PaintTiles(listOf(2224), terrain = 752))
+      doc.execute(EditCommand.PaintTiles((0..99).map { it * 100 + 20 }, road = 867))
+      doc.execute(EditCommand.PaintTiles((21..40).map { 2300 + it }, road = 866))
+      doc.execute(EditCommand.PaintTiles(listOf(2320), road = 869))
+      doc.execute(EditCommand.PaintTiles(listOf(2023), overlay = 728))
+      doc.execute(EditCommand.PaintTiles(listOf(2422), terrain = 752))
       runOnIdle {
         state.install(doc)
         state.select(army)
@@ -560,7 +560,7 @@ class WorkspaceLayoutTest(
       val river =
         (0 until 100).flatMap { row ->
           val col = 52 + (sin(row / 12.0) * 5).toInt()
-          (col..col + 2).map { row * 100 + it }
+          (col..col + 2).map { it * 100 + row }
         }
       // Exercise rendering of imported water. Creating water through brushes is deliberately
       // unsupported; this synthetic DAT fixture does not bypass that production policy.
@@ -574,7 +574,7 @@ class WorkspaceLayoutTest(
         names.forEachIndexed { slot, name ->
           execute(EditCommand.ConfigurePlayer(slot, true, slot < 2, name = name))
         }
-        execute(EditCommand.PaintTiles((10..31).map { 29 * 100 + it }, road = 872))
+        execute(EditCommand.PaintTiles((10..31).map { it * 100 + 29 }, road = 872))
         execute(EditCommand.CreateArmy(22, 20, 0, 1))
         execute(EditCommand.CreateArmy(35, 70, 1, 2))
         execute(EditCommand.CreateArmy(65, 30, 2, 3))

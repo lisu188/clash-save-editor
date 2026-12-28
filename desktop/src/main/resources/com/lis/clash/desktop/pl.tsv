@@ -112,6 +112,7 @@ Close templates	Zamknij szablony
 Col	Kol.
 Collapse diagnostics	Zwiń diagnostykę
 Column	Kolumna
+Column (X)	Kolumna (X)
 Columns	Kolumny
 Compare saves…	Porównaj zapisy…
 Compare with an earlier save or project	Porównaj z wcześniejszym zapisem lub projektem
@@ -210,7 +211,6 @@ Garrison units	Jednostki w garnizonach
 Grass foundation	Fundament na trawie
 Grass treasure	Skarb na trawie
 Grassland	Trawa
-Grassland variant · 4	Piasek · 4
 Grassland · 0	Trawa · 0
 Hard	Trudny
 Heal to 100%	Wylecz do 100%
@@ -352,6 +352,8 @@ Players	Gracze
 Players & starting setup	Gracze i pozycje startowe
 Please check the values.	Sprawdź podane wartości.
 Population	Ludność
+Port column (X)	Kolumna portu (X)
+Port row (Y)	Wiersz portu (Y)
 Previous match	Poprzedni wynik
 Previous save restored · Recovery backups retained	Przywrócono poprzedni zapis · Zachowano kopie zapasowe
 Projects can be saved at any stage.	Projekt można zapisać na każdym etapie.
@@ -399,6 +401,7 @@ Road or bridge	Droga lub most
 Roads & bridges	Drogi i mosty
 Round brush	Okrągły pędzel
 Row	Wiersz
+Row (Y)	Wiersz (Y)
 Rows	Wiersze
 Rule-dependent edits require supported free-game facts. Campaign files keep their original objectives.	Edycja reguł wymaga obsługiwanych faktów gry swobodnej. Pliki kampanii zachowują oryginalne cele.
 Rules connected	Reguły wczytane
@@ -411,6 +414,7 @@ STARTING POSITIONS	POZYCJE STARTOWE
 Sand	Piasek
 Sand foundation	Fundament na piasku
 Sand treasure	Skarb na piasku
+Sand · 4	Piasek · 4
 Save	Zapisz
 Save Editor	Edytor zapisów
 Save comparison	Porównanie zapisów

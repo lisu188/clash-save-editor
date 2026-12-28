@@ -629,9 +629,9 @@ class EditorUiTest {
     val draft = SaveDocument.newScenario()
     draft.execute(EditCommand.ConfigurePlayer(0, true, true, name = "Amber"))
     val bytes = draft.datBytes()
-    // The on-disk first dimension is rows; snapshot dimensions are conventional width/height.
-    bytes[SaveFormat.MAP_WIDTH_FILE_OFFSET] = 20
-    bytes[SaveFormat.MAP_HEIGHT_FILE_OFFSET] = 40
+    // On screen X is the outer axis of the physical tile table.
+    bytes[SaveFormat.MAP_WIDTH_FILE_OFFSET] = 40
+    bytes[SaveFormat.MAP_HEIGHT_FILE_OFFSET] = 20
     val state = EditorState(SaveDocument.fromDat(bytes, draft.facBytes()))
     show(state)
     val canvas =
@@ -643,7 +643,7 @@ class EditorUiTest {
     canvas.performTouchInput {
       click(Offset(viewport.x + 7.5f * viewport.cellSize, viewport.y + 2.5f * viewport.cellSize))
     }
-    compose.runOnIdle { assertEquals(RecordId(RecordKind.TILE, 207), state.selection) }
+    compose.runOnIdle { assertEquals(RecordId(RecordKind.TILE, 702), state.selection) }
   }
 
   @Test
@@ -781,7 +781,7 @@ class EditorUiTest {
     compose.runOnIdle {
       assertEquals(revision + 1, document.revision)
       assertEquals(
-        (20..60).map { 6000 + it },
+        (20..60).map { it * 100 + 60 },
         state.snapshot.tiles.filter { it.road == 872 }.map { it.slot },
       )
       state.undo()
@@ -821,7 +821,7 @@ class EditorUiTest {
       )
     }
     compose.runOnIdle {
-      val slot = row * 100 + column
+      val slot = column * 100 + row
       assertEquals(
         2,
         document.datBytes()[SaveFormat.TRAP_MASK_RECORDS_FILE_OFFSET + slot].toInt() and 255,

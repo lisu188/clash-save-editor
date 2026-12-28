@@ -1,5 +1,7 @@
 package com.lis.clash.editor
 
+import com.lis.clash.toIndex
+
 enum class ScenarioTemplate(val title: String) {
   DUEL("Two players"),
   CORNERS("Four corners"),
@@ -26,7 +28,7 @@ data class ScenarioPlan(
   val sand: Boolean = false,
 ) {
   /**
-   * All coordinates are physical DAT rows and columns. Templates start from an unused slot table.
+   * Rows run down the screen and columns run across it. Templates start from an unused slot table.
    */
   fun create(): SaveDocument {
     require(columns in 16..100 && rows in 16..100) {
@@ -65,7 +67,7 @@ data class ScenarioPlan(
     if (sand)
       commands +=
         EditCommand.PaintTiles(
-          (0 until rows).flatMap { r -> (0 until columns).map { c -> 100 * r + c } },
+          (0 until rows).flatMap { r -> (0 until columns).map { c -> toIndex(r, c) } },
           terrain = 4,
         )
     if (roads) commands += roadNetwork()
@@ -79,6 +81,7 @@ data class ScenarioPlan(
       if (template == ScenarioTemplate.MIRRORED) listOf(mid to west, mid to east)
       else
         listOf(upper to west, lower to east, upper to east, lower to west, mid to (columns - 2) / 2)
+    val first = players.indexOfFirst { it.human }
     players.forEachIndexed { i, p ->
       val (row, col) = points[i]
       val castle = RecordId(RecordKind.BUILDING, i)
@@ -86,6 +89,18 @@ data class ScenarioPlan(
       val line = if (row == lower) row else row + 1
       commands += EditCommand.CreateBuilding(row, col, i, p.castleType, p.name)
       commands += EditCommand.CreateArmy(line, outer, i, p.unitType)
+      // The original 640 × 480 game shows nine columns by seven rows.
+      // Its "next army" action centers the selected army and clamps to the map edges.
+      val cameraLeft = (outer - 4).coerceIn(0, columns - 9).toString()
+      val cameraTop = (line - 3).coerceIn(0, rows - 7).toString()
+      val player = RecordId(RecordKind.PLAYER, i)
+      commands += EditCommand.SetProperty(player, "cameraLeft", cameraLeft)
+      commands += EditCommand.SetProperty(player, "cameraTop", cameraTop)
+      if (i == first) {
+        val save = RecordId(RecordKind.SAVE)
+        commands += EditCommand.SetProperty(save, "mapViewLeft", cameraLeft)
+        commands += EditCommand.SetProperty(save, "mapViewTop", cameraTop)
+      }
       val stock = if (p.human) 200L else 300L
       val population = if (p.castleType == 1) 0 else if (p.human) 100 else 250
       if (p.treasury != stock)
@@ -93,7 +108,6 @@ data class ScenarioPlan(
       if (p.population != population)
         commands += EditCommand.SetProperty(castle, "peasantCount", p.population.toString())
     }
-    val first = players.indexOfFirst { it.human }
     commands += EditCommand.TurnPlayers(first, first)
     doc.executeAll(commands, "Create ${template.title} · $columns × $rows")
     val errors = doc.validate(true).filter { it.severity == IssueSeverity.ERROR }
@@ -104,7 +118,7 @@ data class ScenarioPlan(
   private fun roadNetwork(): List<EditCommand> {
     val roads = linkedMapOf<Int, Int>()
     fun road(row: Int, col: Int, id: Int) {
-      roads[row * 100 + col] = id
+      roads[toIndex(row, col)] = id
     }
     if (template == ScenarioTemplate.MIRRORED) {
       for (col in 4 until columns - 4) road(rows / 2, col, 867)

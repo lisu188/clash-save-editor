@@ -10,13 +10,16 @@ const val EMPTY_TILE_ID = 0xFFFF
 
 val EMPTY_TILE_COLOR: Color = Color(24, 24, 24)
 
-fun toIndex(tileRow: Int, tileColumn: Int, mapWidth: Int = DEFAULT_MAP_WIDTH): Int {
-  return tileRow * SaveFormat.MAP_STORAGE_STRIDE + tileColumn
-}
+/** Clash stores vertical strips. Column is the horizontal X coordinate, row is Y. */
+fun toIndex(tileRow: Int, tileColumn: Int, mapWidth: Int = DEFAULT_MAP_WIDTH): Int =
+  tileColumn * SaveFormat.MAP_STORAGE_STRIDE + tileRow
 
-fun fromIndex(index: Int, mapWidth: Int = DEFAULT_MAP_WIDTH): Pair<Int, Int> {
-  return index / SaveFormat.MAP_STORAGE_STRIDE to index % SaveFormat.MAP_STORAGE_STRIDE
-}
+fun mapRow(slot: Int): Int = slot % SaveFormat.MAP_STORAGE_STRIDE
+
+fun mapColumn(slot: Int): Int = slot / SaveFormat.MAP_STORAGE_STRIDE
+
+fun fromIndex(index: Int, mapWidth: Int = DEFAULT_MAP_WIDTH): Pair<Int, Int> =
+  mapRow(index) to mapColumn(index)
 
 fun tileIndexAt(
   pixelX: Int,
@@ -69,9 +72,9 @@ data class MapRenderModel(
 }
 
 fun buildMapRenderModel(save: Save, selectedTileIndex: Int = -1): MapRenderModel {
-  // The on-disk MAP_WIDTH field bounds rows; MAP_HEIGHT bounds columns.
-  val width = resolvedMapWidth(save.mapHeightTiles)
-  val height = resolvedMapHeight(save.mapWidthTiles, width, save.tiles.size)
+  val width = resolvedMapWidth(save.mapWidthTiles)
+  val height = resolvedMapHeight(save.mapHeightTiles, width, save.tiles.size)
+  // The two legacy object property names follow storage order. The first is X, the second Y.
   val selected =
     selectedTileIndex.takeIf {
       val (row, column) = fromIndex(it)
@@ -80,14 +83,14 @@ fun buildMapRenderModel(save: Save, selectedTileIndex: Int = -1): MapRenderModel
 
   val armies =
     save.armies.mapNotNull { army ->
-      if (army.tileRow !in 0 until height || army.tileColumn !in 0 until width) {
+      if (army.tileColumn !in 0 until height || army.tileRow !in 0 until width) {
         return@mapNotNull null
       }
 
       MapObjectMarker(
         type = MapMarkerType.ARMY,
-        tileRow = army.tileRow,
-        tileColumn = army.tileColumn,
+        tileRow = army.tileColumn,
+        tileColumn = army.tileRow,
         ownerPlayerIndex = army.ownerPlayerIndex,
         label = "Army ${army.physicalSlot}",
         physicalSlot = army.physicalSlot,
@@ -97,14 +100,14 @@ fun buildMapRenderModel(save: Save, selectedTileIndex: Int = -1): MapRenderModel
 
   val castles =
     save.castles.mapNotNull { castle ->
-      if (castle.tileRow !in 0 until height || castle.tileColumn !in 0 until width) {
+      if (castle.tileColumn !in 0 until height || castle.tileRow !in 0 until width) {
         return@mapNotNull null
       }
 
       MapObjectMarker(
         type = MapMarkerType.CASTLE,
-        tileRow = castle.tileRow,
-        tileColumn = castle.tileColumn,
+        tileRow = castle.tileColumn,
+        tileColumn = castle.tileRow,
         ownerPlayerIndex = castle.ownerPlayerIndex,
         label = castle.displayName.ifBlank { "Castle ${castle.physicalSlot}" },
         physicalSlot = castle.physicalSlot,

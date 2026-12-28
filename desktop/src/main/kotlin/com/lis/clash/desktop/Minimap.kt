@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.lis.clash.editor.*
+import com.lis.clash.toIndex
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -140,7 +141,7 @@ internal fun Minimap(
         val corner = projection.at(columns.toFloat(), rows.toFloat())
         clipRect(origin.x, origin.y, corner.x, corner.y) {
           for (row in 0 until rows) for (col in 0 until columns) {
-            val tile = snapshot.tiles[row * 100 + col]
+            val tile = snapshot.tiles[toIndex(row, col)]
             val color =
               if (state.showRoads && tile.road != 65535) Color(0xFFBBAB83)
               else terrainColor(tile.terrain)

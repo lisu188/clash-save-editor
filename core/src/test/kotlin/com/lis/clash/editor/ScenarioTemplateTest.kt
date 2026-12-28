@@ -19,8 +19,8 @@ class ScenarioTemplateTest {
       val doc = ScenarioPlan("Test", template, columns, rows, sides, sand = i % 2 == 1).create()
       val b = doc.datBytes()
       assertEquals(F.DAT_SIZE, b.size)
-      assertEquals(rows, b.int(F.MAP_WIDTH_FILE_OFFSET))
-      assertEquals(columns, b.int(F.MAP_HEIGHT_FILE_OFFSET))
+      assertEquals(columns, b.int(F.MAP_WIDTH_FILE_OFFSET))
+      assertEquals(rows, b.int(F.MAP_HEIGHT_FILE_OFFSET))
       val loaded = SaveDocument.fromDat(b, doc.facBytes())
       val report = loaded.scenarioReport()
       assertEquals(0, report.errors)
@@ -75,7 +75,7 @@ class ScenarioTemplateTest {
     doc.undo()
     assertContentEquals(dat, doc.datBytes())
     assertContentEquals(original.facBytes(), doc.facBytes())
-    for (slot in listOf(2020, 1510, 1019)) {
+    for (slot in listOf(2020, 1015, 1910)) {
       val draft = doc.detachedCopy()
       draft.execute(EditCommand.SetTrap(slot, 1))
       assertFails { draft.execute(EditCommand.ResizeMap(18, 14)) }

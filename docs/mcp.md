@@ -48,6 +48,18 @@ A request with a fractional offset fails before any backup or write. Entity page
 a zero-based offset and a limit of 1–500 (default 50). Map pages decode only the
 requested records and retain global indexes, even beyond the playable rectangle.
 
+## Map coordinates
+
+Coordinates are zero-based. The first stored coordinate is X (column) and the
+second is Y (row). Each column occupies 100 physical tile slots. For example,
+the tile at X 12 and Y 34 is `tiles[1234]`, even on a 60 × 40 map. Tile pages
+show `row` and `column`. Use `mapColumn` and `mapRow` in the derived fields for
+tiles, armies and buildings, and in waypoint and port summaries.
+
+The raw properties keep their historical names and byte offsets. In raw army
+and building properties and waypoints, `tileRow` is X and `tileColumn` is Y.
+Reading these values continues to return the same bytes from existing saves.
+
 ## Stable record selection
 
 Legacy `objectPath` selectors retain filtered-index meaning, so `armies[0]`

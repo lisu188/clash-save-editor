@@ -320,6 +320,8 @@ internal class SaveMcpTools {
         linkedMapOf(
           "tileRow" to save.portTileRow,
           "tileColumn" to save.portTileColumn,
+          "mapRow" to save.portTileColumn,
+          "mapColumn" to save.portTileRow,
           "nextReinforcementTurn" to save.portNextReinforcementTurn,
           "reinforcementReadyFlag" to save.portReinforcementReadyFlag,
           "pendingReinforcementUnitCount" to save.portPendingReinforcementUnitCount,
@@ -702,6 +704,8 @@ internal class SaveMcpTools {
       is Army ->
         linkedMapOf(
           "recordIndex" to armyRecordIndex(obj),
+          "mapRow" to obj.tileColumn,
+          "mapColumn" to obj.tileRow,
           "tileIndex" to (obj.tileRow * 100 + obj.tileColumn),
           "unitCount" to obj.units.size,
           "queuedPathWaypoints" to
@@ -709,6 +713,8 @@ internal class SaveMcpTools {
               linkedMapOf(
                 "tileRow" to waypoint.tileRow,
                 "tileColumn" to waypoint.tileColumn,
+                "mapRow" to waypoint.tileColumn,
+                "mapColumn" to waypoint.tileRow,
                 "cumulativeCost" to waypoint.cumulativeCost,
               )
             },
@@ -749,6 +755,8 @@ internal class SaveMcpTools {
       is Castle ->
         linkedMapOf(
           "recordIndex" to buildingRecordIndex(obj),
+          "mapRow" to obj.tileColumn,
+          "mapColumn" to obj.tileRow,
           "buildingNames" to obj.buildingNames(),
           "unitLicenceSlots" to
             obj.unitLicenceSlots().map { slot ->
@@ -834,6 +842,8 @@ internal class SaveMcpTools {
       "recordIndex" to armyRecordIndex(army),
       "tileRow" to army.tileRow,
       "tileColumn" to army.tileColumn,
+      "mapRow" to army.tileColumn,
+      "mapColumn" to army.tileRow,
       "tileIndex" to (army.tileRow * 100 + army.tileColumn),
       "ownerPlayerIndex" to army.ownerPlayerIndex,
       "facingDirection" to army.facingDirection,
@@ -852,6 +862,8 @@ internal class SaveMcpTools {
       "displayName" to castle.displayName,
       "tileRow" to castle.tileRow,
       "tileColumn" to castle.tileColumn,
+      "mapRow" to castle.tileColumn,
+      "mapColumn" to castle.tileRow,
       "ownerPlayerIndex" to castle.ownerPlayerIndex,
       "appearance" to castle.appearance,
       "footprintClass" to castle.footprintClass,
@@ -911,6 +923,8 @@ internal class SaveMcpTools {
           "slotIndex" to slotIndex,
           "tileRow" to army.tileRow,
           "tileColumn" to army.tileColumn,
+          "mapRow" to army.tileColumn,
+          "mapColumn" to army.tileRow,
           "tileIndex" to (army.tileRow * 100 + army.tileColumn),
         ),
     )
@@ -932,6 +946,8 @@ internal class SaveMcpTools {
           "slotIndex" to slotIndex,
           "tileRow" to castle.tileRow,
           "tileColumn" to castle.tileColumn,
+          "mapRow" to castle.tileColumn,
+          "mapColumn" to castle.tileRow,
         ),
     )
   }
@@ -1450,11 +1466,11 @@ internal class SaveMcpTools {
   }
 
   private fun mapWidthOrDefault(save: Save): Int {
-    return save.mapHeightTiles.takeIf { it in 1..100 } ?: 100
+    return save.mapWidthTiles.takeIf { it in 1..100 } ?: 100
   }
 
   private fun mapHeightOrDefault(save: Save): Int {
-    return save.mapWidthTiles.takeIf { it in 1..100 } ?: 100
+    return save.mapHeightTiles.takeIf { it in 1..100 } ?: 100
   }
 
   private fun countBits(byte: Byte): Int {

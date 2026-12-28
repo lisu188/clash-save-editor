@@ -1,5 +1,8 @@
 package com.lis.clash.editor
 
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
+
 enum class RecordKind {
   SAVE,
   OPTIONS,
@@ -173,7 +176,7 @@ internal fun EditCommand.label(): String {
         )
       "Paint ${layers.joinToString()} · ${slots.distinct().size} tiles"
     }
-    is EditCommand.SetTrap -> "Set trap at ${slot/100},${slot%100}"
+    is EditCommand.SetTrap -> "Set trap at ${mapRow(slot)},${mapColumn(slot)}"
     is EditCommand.SetTraps -> "Set traps · ${slots.distinct().size} tiles"
   }
 }

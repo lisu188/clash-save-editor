@@ -2,7 +2,10 @@ package com.lis.clash.editor
 
 import com.lis.clash.SaveFormat as F
 import com.lis.clash.getClassDescriptor
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
 import com.lis.clash.objects.*
+import com.lis.clash.toIndex
 import java.nio.CharBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -185,7 +188,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     }
     val cells = buildList {
       for (dy in 0 until rows) for (dx in 0 until columns) {
-        val tile = snap.tiles[(row + dy) * 100 + column + dx]
+        val tile = snap.tiles[toIndex(row + dy, column + dx)]
         fun checked(value: Int, enabled: Boolean, supported: Set<Int>, layer: String): Int? {
           if (!enabled) return null
           require(value in supported) {
@@ -269,8 +272,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           EntitySnapshot(
             id,
             "Army $slot",
-            b.signed16(p),
             b.signed16(p + 2),
+            b.signed16(p),
             b.u8(p + 4),
             0,
             units(b, id),
@@ -284,8 +287,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           EntitySnapshot(
             id,
             b.text(p + 5, 11),
-            b.u8(p),
             b.u8(p + 1),
+            b.u8(p),
             b.u8(p + 2),
             b.u8(p + 4),
             units(b, id),
@@ -293,17 +296,16 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         )
       }
     }
-    // The original width field bounds rows; expose conventional column/row dimensions to Canvas.
     return DocumentSnapshot(
       b.text(0, 16),
-      b.int(F.MAP_HEIGHT_FILE_OFFSET),
       b.int(F.MAP_WIDTH_FILE_OFFSET),
+      b.int(F.MAP_HEIGHT_FILE_OFFSET),
       List(10000) { slot ->
         val p = F.TILE_RECORDS_FILE_OFFSET + slot * 14
         TileSnapshot(
           slot,
-          slot / 100,
-          slot % 100,
+          mapRow(slot),
+          mapColumn(slot),
           b.u16(p),
           b.u16(p + 2),
           b.u16(p + 4),
@@ -340,8 +342,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     fun error(message: String, id: RecordId? = null) {
       issues += ValidationIssue(IssueSeverity.ERROR, message, id)
     }
-    val rows = b.int(F.MAP_WIDTH_FILE_OFFSET)
-    val columns = b.int(F.MAP_HEIGHT_FILE_OFFSET)
+    val columns = b.int(F.MAP_WIDTH_FILE_OFFSET)
+    val rows = b.int(F.MAP_HEIGHT_FILE_OFFSET)
     if (rows !in 1..100 || columns !in 1..100)
       error("Map dimensions must each be within 1–100", RecordId(RecordKind.SAVE))
     val fac =
@@ -382,8 +384,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         val id = RecordId(kind, slot)
         val p = byteOffset(id)
         val owner = b.u8(p + if (kind == RecordKind.ARMY) 4 else 2)
-        val row = if (kind == RecordKind.ARMY) b.signed16(p) else b.u8(p)
-        val col = if (kind == RecordKind.ARMY) b.signed16(p + 2) else b.u8(p + 1)
+        val col = if (kind == RecordKind.ARMY) b.signed16(p) else b.u8(p)
+        val row = if (kind == RecordKind.ARMY) b.signed16(p + 2) else b.u8(p + 1)
         if (owner !in 0..4 || b.int(playerOffset(owner.coerceIn(0, 4))) == 0)
           error("Entity owner must be an active player", id)
         else if (kind == RecordKind.ARMY || b.u8(p + 4) in 1..2 || b.signed16(p + 18) in 0..40)
@@ -405,7 +407,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           else
             for (index in 0 until count) {
               val pos = p + 320 + index * 4
-              if (b.u8(pos) >= minOf(100, rows) || b.u8(pos + 1) >= minOf(100, columns)) {
+              if (b.u8(pos) >= minOf(100, columns) || b.u8(pos + 1) >= minOf(100, rows)) {
                 error("Movement waypoint $index is outside the active map", id)
                 break
               }
@@ -417,7 +419,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           error("Entity footprint is outside the map", id)
         else if (!(kind == RecordKind.ARMY && b.u8(p + 720) != 0)) {
           for (r in row until row + width) for (c in col until col + width) {
-            val tile = r * 100 + c
+            val tile = toIndex(r, c)
             if (expected[tile] != 65535) error("Entity footprints overlap at $r,$c", id)
             expected[tile] = occupant(id)
           }
@@ -450,14 +452,14 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       val actual = b.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * slot)
       if (actual != expected[slot])
         error(
-          "Occupancy at ${slot/100},${slot%100} is $actual, expected ${expected[slot]} from footprints",
+          "Occupancy at ${mapRow(slot)},${mapColumn(slot)} is $actual, expected ${expected[slot]} from footprints",
           RecordId(RecordKind.TILE, slot),
         )
     }
     if (forExport) {
       val visibleTiles =
         (0 until rows.coerceIn(0, 100)).flatMap { r ->
-          (0 until columns.coerceIn(0, 100)).map { c -> r * 100 + c }
+          (0 until columns.coerceIn(0, 100)).map { c -> toIndex(r, c) }
         }
       for (slot in visibleTiles) {
         val p = F.TILE_RECORDS_FILE_OFFSET + slot * 14
@@ -473,7 +475,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
             (road != 65535 && road !in 0..1023)
         ) {
           error(
-            "Visible terrain cannot contain empty cells or sprite IDs outside the supported 1024-entry table · ${slot/100},${slot%100}",
+            "Visible terrain cannot contain empty cells or sprite IDs outside the supported 1024-entry table · ${mapRow(slot)},${mapColumn(slot)}",
             id,
           )
         }
@@ -481,14 +483,14 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           issues +=
             ValidationIssue(
               IssueSeverity.WARNING,
-              "Trap on occupied or nonstandard ground · Check tile ${slot/100},${slot%100}",
+              "Trap on occupied or nonstandard ground · Check tile ${mapRow(slot)},${mapColumn(slot)}",
               id,
             )
         if (occupied && (ground == 752 || ground == 755 || overlay in 728..739))
           issues +=
             ValidationIssue(
               IssueSeverity.WARNING,
-              "Treasure or religious site overlaps a formation at ${slot/100},${slot%100}",
+              "Treasure or religious site overlaps a formation at ${mapRow(slot)},${mapColumn(slot)}",
               id,
             )
       }
@@ -501,7 +503,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
             "Trap owner mask must reference active players only",
             RecordId(RecordKind.TILE, slot),
           )
-        if (trapMask != 0 && (slot / 100 >= rows || slot % 100 >= columns))
+        if (trapMask != 0 && (mapRow(slot) >= rows || mapColumn(slot) >= columns))
           error("Trap is outside the active map", RecordId(RecordKind.TILE, slot))
       }
       if (active.size < 2) error("Playable export requires at least two active players")
@@ -579,8 +581,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         if (
           siteFacts.keys.any {
             it.size != 3 ||
-              it[1].toIntOrNull() !in 0 until rows ||
-              it[2].toIntOrNull() !in 0 until columns
+              it[1].toIntOrNull() !in 0 until columns ||
+              it[2].toIntOrNull() !in 0 until rows
           }
         )
           error("FAC site facts reference cells outside the active map")
@@ -593,10 +595,10 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
               "zamek_place" to (b.u16(p) in setOf(707, 711)),
               "pulapka" to (b.u8(F.TRAP_MASK_RECORDS_FILE_OFFSET + slot) != 0),
             )) {
-            val count = siteFacts[listOf(kind, "${slot / 100}", "${slot % 100}")] ?: 0
+            val count = siteFacts[listOf(kind, "${mapColumn(slot)}", "${mapRow(slot)}")] ?: 0
             if ((present && count != 1) || (!present && count != 0))
               error(
-                "FAC $kind facts do not match tile ${slot / 100},${slot % 100}",
+                "FAC $kind facts do not match tile ${mapRow(slot)},${mapColumn(slot)}",
                 RecordId(RecordKind.TILE, slot),
               )
           }
@@ -654,8 +656,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     }
 
     private fun position(row: Int, col: Int, width: Int, moving: Set<Int> = emptySet()): List<Int> {
-      val rows = dat.int(F.MAP_WIDTH_FILE_OFFSET)
-      val columns = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
+      val columns = dat.int(F.MAP_WIDTH_FILE_OFFSET)
+      val rows = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
       require(rows in 1..100 && columns in 1..100) {
         "Map bounds must be within 1–100 before placing entities"
       }
@@ -668,7 +670,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         "Footprint is outside the map"
       }
       return (row until row + width)
-        .flatMap { r -> (col until col + width).map { c -> r * 100 + c } }
+        .flatMap { r -> (col until col + width).map { c -> toIndex(r, c) } }
         .also { cells ->
           require(
             cells.all {
@@ -745,8 +747,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         planMoves(moves).filter { (move, _) ->
           val p = byteOffset(move.id)
           if (move.id.kind == RecordKind.ARMY)
-            dat.signed16(p) != move.row || dat.signed16(p + 2) != move.column
-          else dat.u8(p) != move.row || dat.u8(p + 1) != move.column
+            dat.signed16(p) != move.column || dat.signed16(p + 2) != move.row
+          else dat.u8(p) != move.column || dat.u8(p + 1) != move.row
         }
       changed.forEach { (move, _) -> clearOccupancy(move.id) }
       changed.forEach { (move, cells) -> place(move.id, move.row, move.column, cells) }
@@ -764,8 +766,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     private fun place(id: RecordId, row: Int, column: Int, cells: List<Int>) {
       val p = byteOffset(id)
       val army = id.kind == RecordKind.ARMY
-      dat.put(p, if (army) 2 else 1, row)
-      dat.put(p + if (army) 2 else 1, if (army) 2 else 1, column)
+      dat.put(p, if (army) 2 else 1, column)
+      dat.put(p + if (army) 2 else 1, if (army) 2 else 1, row)
       if (army) {
         dat.fill(0, p + 316, p + 720)
         dat[p + 720] = 0
@@ -790,8 +792,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     fun paste(part: MapFragment, row: Int, column: Int): List<RecordId> {
       rules()
       require(part.encoding == encoding) { "Copy the region again after changing text encoding" }
-      val rows = dat.int(F.MAP_WIDTH_FILE_OFFSET)
-      val columns = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
+      val columns = dat.int(F.MAP_WIDTH_FILE_OFFSET)
+      val rows = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
       require(
         rows in 1..100 &&
           columns in 1..100 &&
@@ -800,7 +802,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       ) {
         "Paste would cross the map edge"
       }
-      fun index(cell: MapFragment.Cell) = (row + cell.row) * 100 + column + cell.column
+      fun index(cell: MapFragment.Cell) = toIndex(row + cell.row, column + cell.column)
       val paints = mutableMapOf<Triple<Int?, Int?, Int?>, MutableList<Int>>()
       val traps = mutableMapOf<Int, MutableList<Int>>()
       val clear = mutableListOf<Int>()
@@ -808,7 +810,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         val slot = index(cell)
         val p = F.TILE_RECORDS_FILE_OFFSET + slot * 14
         require(dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * slot) == 65535) {
-          "Paste area is occupied at ${slot/100},${slot%100}"
+          "Paste area is occupied at ${mapRow(slot)},${mapColumn(slot)}"
         }
         val current = dat.u8(F.TRAP_MASK_RECORDS_FILE_OFFSET + slot)
         if (current != 0 && cell.trap == 0) clear += slot
@@ -852,8 +854,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       val rules = rules()
       val columns = command.columns
       val rows = command.rows
-      val oldRows = dat.int(F.MAP_WIDTH_FILE_OFFSET)
-      val oldColumns = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
+      val oldColumns = dat.int(F.MAP_WIDTH_FILE_OFFSET)
+      val oldRows = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
       require(columns in 1..100 && rows in 1..100 && oldRows in 1..100 && oldColumns in 1..100) {
         "Map dimensions must each be within 1–100"
       }
@@ -862,14 +864,14 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         row >= 0 && col >= 0 && row <= rows - extent && col <= columns - extent
       for (slot in 0 until F.ARMY_RECORD_COUNT) if (armyActive(dat, slot)) {
         val p = armyOffset(slot)
-        require(inside(dat.signed16(p), dat.signed16(p + 2))) {
+        require(inside(dat.signed16(p + 2), dat.signed16(p))) {
           "Army #$slot would be outside the map"
         }
         val count = dat.int(p + 316)
         require(count in 0..100) { "Army #$slot has an invalid path length" }
         for (i in 0 until count) {
           val offset = p + 320 + 4 * i
-          require(inside(dat.u8(offset), dat.u8(offset + 1))) {
+          require(inside(dat.u8(offset + 1), dat.u8(offset))) {
             "Army #$slot has a waypoint outside the new map"
           }
         }
@@ -878,13 +880,13 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         val p = buildingOffset(slot)
         val type = dat.u8(p + 4)
         require(type in 0..2) { "Building type 3 is inspection-only" }
-        require(inside(dat.u8(p), dat.u8(p + 1), if (type == 0) 1 else 2)) {
+        require(inside(dat.u8(p + 1), dat.u8(p), if (type == 0) 1 else 2)) {
           "Building #$slot would be cut by the new map boundary"
         }
       }
       for (slot in 0 until F.TILE_RECORD_COUNT) {
-        val row = slot / 100
-        val col = slot % 100
+        val row = mapRow(slot)
+        val col = mapColumn(slot)
         val p = F.TILE_RECORDS_FILE_OFFSET + slot * F.TILE_RECORD_SIZE
         if (inside(row, col)) {
           if (row >= oldRows || col >= oldColumns)
@@ -910,10 +912,10 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       for (form in rules.forms) {
         val a = form.atoms
         if (a.firstOrNull() in setOf("zamek_place", "swiatynia", "skarb", "pulapka"))
-          require(inside(a[1].toInt(), a[2].toInt())) { "FAC ${a[0]} lies outside the new map" }
+          require(inside(a[2].toInt(), a[1].toInt())) { "FAC ${a[0]} lies outside the new map" }
       }
-      val portRow = dat.int(F.PORT_ROW_FILE_OFFSET)
-      val portCol = dat.int(F.PORT_COLUMN_FILE_OFFSET)
+      val portCol = dat.int(F.PORT_ROW_FILE_OFFSET)
+      val portRow = dat.int(F.PORT_COLUMN_FILE_OFFSET)
       require((portRow == -1 && portCol == -1) || inside(portRow, portCol)) {
         "The port would be outside the map"
       }
@@ -923,14 +925,14 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         for (i in 0..9) {
           val transfer = base + 1357 + 6 * i
           if (dat.u8(transfer) != 255)
-            require(inside(dat.u16(transfer + 2), dat.u16(transfer + 4))) {
+            require(inside(dat.u16(transfer + 4), dat.u16(transfer + 2))) {
               "Player #$slot has a prisoner transfer outside the new map"
             }
         }
       }
       // The physical stride, inactive tile records, fog, and all unrelated bytes stay untouched.
-      dat.put(F.MAP_WIDTH_FILE_OFFSET, 4, rows)
-      dat.put(F.MAP_HEIGHT_FILE_OFFSET, 4, columns)
+      dat.put(F.MAP_WIDTH_FILE_OFFSET, 4, columns)
+      dat.put(F.MAP_HEIGHT_FILE_OFFSET, 4, rows)
       fun resetOffMapCamera(p: Int) {
         if (!inside(dat.int(p + 4), dat.int(p))) {
           dat.put(p, 4, 0)
@@ -1245,8 +1247,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           require(slots.all { it in 0 until 10000 })
           require(
             slots.all {
-              it / 100 < dat.int(F.MAP_WIDTH_FILE_OFFSET) &&
-                it % 100 < dat.int(F.MAP_HEIGHT_FILE_OFFSET)
+              mapColumn(it) < dat.int(F.MAP_WIDTH_FILE_OFFSET) &&
+                mapRow(it) < dat.int(F.MAP_HEIGHT_FILE_OFFSET)
             },
           ) {
             "Brush cells must be inside active map bounds"
@@ -1300,8 +1302,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           requireTrapOwners(command.ownerMask)
           require(
             command.slots.all {
-              it / 100 < dat.int(F.MAP_WIDTH_FILE_OFFSET) &&
-                it % 100 < dat.int(F.MAP_HEIGHT_FILE_OFFSET)
+              mapColumn(it) < dat.int(F.MAP_WIDTH_FILE_OFFSET) &&
+                mapRow(it) < dat.int(F.MAP_HEIGHT_FILE_OFFSET)
             },
           ) {
             "Trap cells must be inside active map bounds"
@@ -1578,8 +1580,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       if (owner !in 0..4) return
       for (r in (row - 3).coerceAtLeast(0)..(row + 3).coerceAtMost(99)) for (c in
         (column - 3).coerceAtLeast(0)..(column + 3).coerceAtMost(99)) {
-        val p = playerOffset(owner) + 57 + r * 13 + c / 8
-        b[p] = (b.u8(p) or (1 shl (c % 8))).toByte()
+        val p = playerOffset(owner) + 57 + c * 13 + r / 8
+        b[p] = (b.u8(p) or (1 shl (r % 8))).toByte()
       }
     }
   }

@@ -13,7 +13,10 @@ class MinimapTest {
     assertEquals(Offset(0f, 25f), projection.at(0f, 0f))
     val target = projection.at(17.5f, 6.5f)
     val next = projection.viewportAt(target, MapViewport(40f), size)
-    assertEquals(617, next.tileAt(400f, 300f, 10, 40))
+    // The physical slot is X * 100 + Y even on a narrow map.
+    assertEquals(1706, next.tileAt(400f, 300f, 10, 40))
+    assertEquals(1806, next.tileAt(440f, 300f, 10, 40))
+    assertEquals(1707, next.tileAt(400f, 340f, 10, 40))
     assertEquals(40f, next.cellSize)
     assertEquals(12f, projection.viewportAt(target, MapViewport(2f), size).cellSize)
   }

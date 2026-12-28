@@ -2,6 +2,8 @@ package com.lis.clash.desktop
 
 import androidx.compose.runtime.*
 import com.lis.clash.editor.*
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
 import kotlinx.coroutines.*
 
 internal data class PasteCheck(val problem: String?)
@@ -25,7 +27,7 @@ internal fun checkPaste(
         delay(30)
         value =
           withContext(Dispatchers.Default) {
-            PasteCheck(source.pasteProblem(part, slot / 100, slot % 100))
+            PasteCheck(source.pasteProblem(part, mapRow(slot), mapColumn(slot)))
           }
       }
     result
@@ -33,8 +35,8 @@ internal fun checkPaste(
 }
 
 internal fun MapFragment.previewTile(tile: TileSnapshot, anchor: Int): TileSnapshot {
-  val y = tile.row - anchor / 100
-  val x = tile.column - anchor % 100
+  val y = tile.row - mapRow(anchor)
+  val x = tile.column - mapColumn(anchor)
   if (y !in 0 until rows || x !in 0 until columns) return tile
   val cell = cells[y * columns + x]
   return tile.copy(

@@ -10,10 +10,10 @@ class MapRenderModelTest {
   fun coordinateConversionUsesRowsForYAndColumnsForX() {
     val tileIndex = toIndex(tileRow = 12, tileColumn = 34, mapWidth = 60)
 
-    assertEquals(1234, tileIndex)
+    assertEquals(3412, tileIndex)
     assertEquals(12 to 34, fromIndex(tileIndex, 60))
     assertEquals(
-      1234,
+      3412,
       tileIndexAt(
         pixelX = 34 * 8 + 2,
         pixelY = 12 * 8 + 2,
@@ -58,25 +58,28 @@ class MapRenderModelTest {
   @Test
   fun renderModelExtractsValidArmiesAndCastles() {
     val save = Save.parse(buildSyntheticMapSave())
-    val selectedTileIndex = toIndex(tileRow = 12, tileColumn = 34, mapWidth = 60)
+    val selectedTileIndex = toIndex(tileRow = 34, tileColumn = 12, mapWidth = 40)
+    assertEquals(1234, selectedTileIndex)
 
     val model = buildMapRenderModel(save, selectedTileIndex)
 
-    assertEquals(60, model.mapWidth)
-    assertEquals(40, model.mapHeight)
+    assertEquals(40, model.mapWidth)
+    assertEquals(60, model.mapHeight)
     assertEquals(selectedTileIndex, model.selectedTileIndex)
 
     assertEquals(1, model.armies.size)
+    assertEquals(model.armies, model.markersAt(34, 12))
+    assertEquals(model.castles, model.markersAt(4, 3))
     assertEquals(MapMarkerType.ARMY, model.armies.single().type)
-    assertEquals(12, model.armies.single().tileRow)
-    assertEquals(34, model.armies.single().tileColumn)
+    assertEquals(34, model.armies.single().tileRow)
+    assertEquals(12, model.armies.single().tileColumn)
     assertEquals(2, model.armies.single().ownerPlayerIndex)
     assertEquals(true, model.armies.single().hidden)
 
     assertEquals(1, model.castles.size)
     assertEquals(MapMarkerType.CASTLE, model.castles.single().type)
-    assertEquals(3, model.castles.single().tileRow)
-    assertEquals(4, model.castles.single().tileColumn)
+    assertEquals(4, model.castles.single().tileRow)
+    assertEquals(3, model.castles.single().tileColumn)
     assertEquals(1, model.castles.single().ownerPlayerIndex)
     assertEquals("Keep", model.castles.single().label)
   }
@@ -84,7 +87,8 @@ class MapRenderModelTest {
   @Test
   fun renderModelPreservesValidSelectionAndHandlesEmptyTiles() {
     val save = Save.parse(buildSyntheticMapSave())
-    val selectedTileIndex = toIndex(tileRow = 3, tileColumn = 4, mapWidth = 60)
+    val selectedTileIndex = toIndex(tileRow = 4, tileColumn = 3, mapWidth = 40)
+    assertEquals(304, selectedTileIndex)
 
     val model = buildMapRenderModel(save, selectedTileIndex)
 

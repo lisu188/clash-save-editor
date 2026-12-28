@@ -9,7 +9,7 @@ class MapBrushToolsTest {
     val doc = SaveDocument.newScenario()
     doc.execute(EditCommand.PaintTiles(listOf(2, 102, 202, 302), terrain = 4))
     doc.execute(EditCommand.PaintTiles(listOf(101, 102, 103, 204), road = 866))
-    val scene = doc.snapshot().copy(mapWidth = 5, mapHeight = 4)
+    val scene = doc.snapshot().copy(mapWidth = 4, mapHeight = 5)
     fun cells(mode: BrushMode, layer: MapTool, seed: Int, end: Int = seed) =
       BrushGrid(scene, layer, mode, 1).cells(seed, end)
     assertEquals(
@@ -41,7 +41,7 @@ class MapBrushToolsTest {
     val cells = doc.snapshot().tiles
     for (i in 0..6) {
       assertEquals(
-        doc.creationProblem(EditCommand.CreateArmy(0, i, 0)) == null,
+        doc.creationProblem(EditCommand.CreateArmy(i, 0, 0)) == null,
         cells[i].placementBlock() == null,
       )
     }
@@ -60,7 +60,7 @@ class MapBrushToolsTest {
 
   @Test
   fun brushExpansionClipsAtAllFourEdgesWithoutWrapping() {
-    val scene = SaveDocument.newScenario().snapshot().copy(mapWidth = 5, mapHeight = 3)
+    val scene = SaveDocument.newScenario().snapshot().copy(mapWidth = 3, mapHeight = 5)
     val brush = BrushGrid(scene, MapTool.TERRAIN, BrushMode.DRAW, 3)
     assertEquals(setOf(0, 1, 100, 101), brush.cells(0))
     assertEquals(setOf(103, 104, 203, 204), brush.cells(204))
@@ -71,7 +71,7 @@ class MapBrushToolsTest {
 
   @Test
   fun roundBrushClipsAtMapEdgesAndExpandsEveryStepOfAStroke() {
-    val scene = SaveDocument.newScenario().snapshot().copy(mapWidth = 9, mapHeight = 8)
+    val scene = SaveDocument.newScenario().snapshot().copy(mapWidth = 8, mapHeight = 9)
     fun brush(size: Int) = BrushGrid(scene, MapTool.TERRAIN, BrushMode.DRAW, size, BrushShape.ROUND)
     assertEquals(setOf(0, 1, 100), brush(3).cells(0))
     assertEquals(setOf(607, 606, 608, 507, 707), brush(3).cells(607))
@@ -82,7 +82,7 @@ class MapBrushToolsTest {
   }
 
   @Test
-  fun fillNeverConnectsEndOfRowToStartOfNextRow() {
+  fun fillNeverConnectsEndOfColumnToStartOfNextColumn() {
     val doc = SaveDocument.newScenario()
     doc.execute(EditCommand.PaintTiles(listOf(99, 100), terrain = 4))
     val grid = BrushGrid(doc.snapshot(), MapTool.TERRAIN, BrushMode.FILL, 1)

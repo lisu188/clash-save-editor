@@ -17,14 +17,17 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lis.clash.editor.*
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
+import com.lis.clash.toIndex
 
 internal fun EditorState.nativeView() {
   val target = selection
   val entity = snapshot.entities.firstOrNull { it.id == target } ?: snapshot.entities.firstOrNull()
   val anchor =
-    if (target?.kind == RecordKind.TILE) target.slot else entity?.let { it.row * 100 + it.column }
-  val column = anchor?.let { it % 100 + .5f } ?: snapshot.mapWidth.coerceIn(1, 100) / 2f
-  val row = anchor?.let { it / 100 + .5f } ?: snapshot.mapHeight.coerceIn(1, 100) / 2f
+    if (target?.kind == RecordKind.TILE) target.slot else entity?.let { toIndex(it.row, it.column) }
+  val column = anchor?.let { mapColumn(it) + .5f } ?: snapshot.mapWidth.coerceIn(1, 100) / 2f
+  val row = anchor?.let { mapRow(it) + .5f } ?: snapshot.mapHeight.coerceIn(1, 100) / 2f
   val canvas = camera.size.value
   camera.move(MapViewport(64f, canvas.width / 2f - column * 64, canvas.height / 2f - row * 64))
 }

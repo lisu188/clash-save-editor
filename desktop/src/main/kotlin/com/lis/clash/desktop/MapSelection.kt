@@ -3,6 +3,8 @@ package com.lis.clash.desktop
 import androidx.compose.ui.input.key.*
 import com.lis.clash.UnitTypes
 import com.lis.clash.editor.*
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
 
 internal class MapPointerIntent {
   var pan = false
@@ -12,10 +14,10 @@ internal class MapPointerIntent {
 }
 
 internal data class MapRegion(val first: Int, val last: Int) {
-  val top = minOf(first / 100, last / 100)
-  val left = minOf(first % 100, last % 100)
-  val bottom = maxOf(first / 100, last / 100)
-  val right = maxOf(first % 100, last % 100)
+  val top = minOf(mapRow(first), mapRow(last))
+  val left = minOf(mapColumn(first), mapColumn(last))
+  val bottom = maxOf(mapRow(first), mapRow(last))
+  val right = maxOf(mapColumn(first), mapColumn(last))
   val rows = bottom - top + 1
   val columns = right - left + 1
 
@@ -52,14 +54,14 @@ internal data class PlacementStamp(val owner: Int, val army: Boolean, val type: 
     get() = if (!army && type in 1..2) 2 else 1
 
   fun command(slot: Int): EditCommand =
-    if (army) EditCommand.CreateArmy(slot / 100, slot % 100, owner, type)
-    else EditCommand.CreateBuilding(slot / 100, slot % 100, owner, type, name)
+    if (army) EditCommand.CreateArmy(mapRow(slot), mapColumn(slot), owner, type)
+    else EditCommand.CreateBuilding(mapRow(slot), mapColumn(slot), owner, type, name)
 }
 
 internal data class FormationDrag(val anchor: Int, val entities: List<EntitySnapshot>) {
   fun at(slot: Int): List<EditCommand.Move> {
-    val dy = slot / 100 - anchor / 100
-    val dx = slot % 100 - anchor % 100
+    val dy = mapRow(slot) - mapRow(anchor)
+    val dx = mapColumn(slot) - mapColumn(anchor)
     return entities.map { EditCommand.Move(it.id, it.row + dy, it.column + dx) }
   }
 }
@@ -88,7 +90,8 @@ internal fun EditorState.place(stamp: PlacementStamp, slot: Int) {
   val command = stamp.command(slot)
   val problem = document.creationProblem(command)
   if (problem != null) notice = problem
-  else execute(command, "Placed ${stamp.name} at ${slot/100},${slot%100} · Esc to finish")
+  else
+    execute(command, "Placed ${stamp.name} at ${mapRow(slot)},${mapColumn(slot)} · Esc to finish")
 }
 
 internal fun EditorState.cancelMapTool() {

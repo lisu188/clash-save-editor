@@ -61,15 +61,15 @@ Each tile occupies 14 bytes.
 Tile address:
 
 ```text
-file_offset = 0x10 + 14 * (100 * row + column)
+file_offset = 0x10 + 14 * (100 * column + row)
 ```
 
 ## World/session header
 
 | DAT offset | Size | Meaning |
 |---:|---:|---|
-| `140016` | 4 | Raw `MAP_WIDTH`: row count (visual height) |
-| `140020` | 4 | Raw `MAP_HEIGHT`: column count (visual width) |
+| `140016` | 4 | `MAP_WIDTH` (columns) |
+| `140020` | 4 | `MAP_HEIGHT` (rows) |
 | `140024` | 4 | Camera left |
 | `140028` | 4 | Camera top |
 | `140032` | 1 | Map theme index |
@@ -77,10 +77,16 @@ file_offset = 0x10 + 14 * (100 * row + column)
 | `140037` | 1 | Mission failure flag |
 | `140038` | 2 | Game turn counter |
 
-The recovered variable names transpose conventional screen terminology: `MAP_WIDTH`
-bounds row scans at a 1400-byte terrain stride, and `MAP_HEIGHT` bounds columns
-at a 14-byte record stride. UI width is the raw height field; UI height is the
-raw width field. Historical scalar property names retain the raw field mapping.
+The first coordinate is horizontal (X, column) and the second is vertical
+(Y, row). Adjacent columns are 1400 bytes apart. Adjacent rows in a column
+are 14 bytes apart. Historical scalar property names remain fixed to their
+offsets. In those raw objects, `tileRow` denotes X and `tileColumn` denotes Y.
+
+A five-player trial in the original game on 2026-12-28 put a start stored
+as (2, 96) in the southwest. A road written at constant X with consecutive
+Y values ran vertically. This agrees with the prior movement capture
+where moving north reduced the second field from 4 to 3. Use the same
+coordinate order for matching occupancy and site records.
 
 ## Player record
 
@@ -100,8 +106,8 @@ Five 1423-byte records begin at DAT offset `140040`.
 | `+48` | 1 | Last reported technology level in low three bits |
 | `+49` | 4 | Battle action taken flag |
 | `+53` | 4 | Consecutive idle battle turns |
-| `+57` | 1300 | Revealed-tile bitset, 13 bytes per map row |
-| `+1357` | 60 | Ten six-byte prisoner-transfer entries: int8 type, uint8 owner, uint16 row, uint16 column |
+| `+57` | 1300 | Revealed-tile bitset, 13 bytes per map column |
+| `+1357` | 60 | Ten six-byte prisoner-transfer entries: int8 type, uint8 owner, uint16 column, uint16 row |
 | `+1419` | 1 | Signed queen relationship state; `-1` is meaningful |
 | `+1420` | 1 | Queen portrait index |
 | `+1421` | 2 | Next queen relationship-check turn |
@@ -109,8 +115,8 @@ Five 1423-byte records begin at DAT offset `140040`.
 Fog bit address within the 1300-byte field:
 
 ```text
-byte_index = 13 * row + (column >> 3)
-bit_mask = 1 << (column & 7)
+byte_index = 13 * column + (row >> 3)
+bit_mask = 1 << (row & 7)
 ```
 
 ## Options record
@@ -127,8 +133,8 @@ The fixed table contains 500 records at DAT offset `147190`, each 725 bytes.
 
 | Relative offset | Size | Meaning |
 |---:|---:|---|
-| `+0` | 2 | Signed tile row |
-| `+2` | 2 | Signed tile column |
+| `+0` | 2 | Signed tile column |
+| `+2` | 2 | Signed tile row |
 | `+4` | 1 | Owner player index |
 | `+5` | 1 | Facing direction |
 | `+6` | 310 | Ten 31-byte unit slots |
@@ -171,7 +177,7 @@ Known state flags at `+13`:
 | `+0` | 4 | Signed waypoint count |
 | `+4` | 400 | Up to 100 four-byte waypoints |
 
-Each waypoint stores `uint8 row`, `uint8 column`, and `uint16 cumulativeCost`.
+Each waypoint stores `uint8 column`, `uint8 row`, and `uint16 cumulativeCost`.
 
 A controlled editor-export → original-game turn-two comparison changed 470 DAT
 bytes across 29 physical records. The first army retained a zero waypoint
@@ -189,8 +195,8 @@ The fixed table contains 100 records at DAT offset `509690`, each 467 bytes. The
 
 | Relative offset | Size | Meaning |
 |---:|---:|---|
-| `+0` | 1 | Anchor row |
-| `+1` | 1 | Anchor column |
+| `+0` | 1 | Anchor column |
+| `+1` | 1 | Anchor row |
 | `+2` | 1 | Owner player index |
 | `+3` | 1 | Appearance/variant byte |
 | `+4` | 1 | Signed footprint class |
@@ -234,7 +240,7 @@ The bytes at `+402` are production licences indexed by unit type. They are not c
 The layer begins at DAT offset `556390` and contains 10,000 little-endian uint16 cells.
 
 ```text
-file_offset = 556390 + 200 * row + 2 * column
+file_offset = 556390 + 200 * column + 2 * row
 ```
 
 | Value | Meaning |
@@ -248,7 +254,7 @@ file_offset = 556390 + 200 * row + 2 * column
 The layer begins at DAT offset `576390` and contains one byte per tile.
 
 ```text
-file_offset = 576390 + 100 * row + column
+file_offset = 576390 + 100 * column + row
 ```
 
 Bit `N` records the trap owner or trap knowledge for player `N`. The byte is cleared when the trap triggers.
@@ -257,8 +263,8 @@ Bit `N` records the trap owner or trap knowledge for player `N`. The byte is cle
 
 | DAT offset | Size | Meaning |
 |---:|---:|---|
-| `586390` | 4 | Signed port row; `-1` means no port |
-| `586394` | 4 | Signed port column |
+| `586390` | 4 | Signed port column, or `-1` for no port |
+| `586394` | 4 | Signed port row |
 | `586398` | 4 | Next reinforcement turn |
 | `586402` | 4 | Reinforcement-ready flag |
 | `586406` | 4 | Pending reinforcement unit count |
@@ -272,7 +278,7 @@ Editor rules:
 
 - Preserve every unresolved byte. Merely reading or decoding a field must not normalize its bytes.
 - Text is interpreted using the selected document encoding (Windows-1250 by default); unchanged text retains its complete original field bytes. Explicit text edits reject unrepresentable characters and byte-length overflow; 11-byte player/building names reserve one byte for NUL.
-- Visible map width and height do not change the fixed 100-cell disk row stride.
+- Visible map width and height do not change the fixed 100-cell disk column stride.
 - Keep DAT output exactly `586414` bytes.
 - Copy or back up the matching FAC file with the DAT file.
 - Do not treat serialized fact handles or transient runtime dwords as stable identifiers.

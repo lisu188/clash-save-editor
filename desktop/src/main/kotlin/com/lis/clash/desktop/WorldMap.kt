@@ -28,6 +28,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lis.clash.editor.*
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
+import com.lis.clash.toIndex
 import kotlin.math.max
 import kotlin.math.pow
 
@@ -91,7 +94,7 @@ fun WorldMap(state: EditorState) {
   val selectedEntity = snapshot.entities.find { it.id == parentSelection }
   val selectedSlot =
     if (selected?.kind == RecordKind.TILE) selected.slot
-    else selectedEntity?.let { it.row * 100 + it.column }
+    else selectedEntity?.let { toIndex(it.row, it.column) }
   LaunchedEffect(art != null) { if (art == null) camera.nativeInitialized = false }
   LaunchedEffect(state.document, art != null, canvasSize) {
     if (art != null && !camera.nativeInitialized && canvasSize.width > 0 && canvasSize.height > 0) {
@@ -115,7 +118,7 @@ fun WorldMap(state: EditorState) {
       val entity = snapshot.entities.find { it.id == parent }
       val slot =
         if (target?.kind == RecordKind.TILE) target.slot
-        else entity?.let { it.row * 100 + it.column }
+        else entity?.let { toIndex(it.row, it.column) }
       if (slot != null) {
         val cell = max(viewport.cellSize, 12f)
         val extent = if (entity?.id?.kind == RecordKind.BUILDING && entity.type in 1..2) 2f else 1f
@@ -123,8 +126,8 @@ fun WorldMap(state: EditorState) {
         viewport =
           MapViewport(
             cell,
-            canvasSize.width / 2f - (slot % 100 + extent / 2) * cell,
-            canvasSize.height / 2f - (slot / 100 + extent / 2) * cell,
+            canvasSize.width / 2f - (mapColumn(slot) + extent / 2) * cell,
+            canvasSize.height / 2f - (mapRow(slot) + extent / 2) * cell,
           )
       }
       camera.focusedSequence = state.mapFocusSequence
@@ -631,7 +634,7 @@ fun WorldMap(state: EditorState) {
           }
           val selectedColor = Color(0xFFFFDB87)
           if (selected?.kind == RecordKind.TILE && state.region == null)
-            selectedSlot?.let { frame(it / 100, it % 100, 1, 1, selectedColor) }
+            selectedSlot?.let { frame(mapRow(it), mapColumn(it), 1, 1, selectedColor) }
           val outlined =
             if (selectedOnMap.isNotEmpty()) selectedOnMap
             else
@@ -651,8 +654,8 @@ fun WorldMap(state: EditorState) {
             }
           if (!state.busy && placementSlot != null) {
             if (part != null) {
-              val row = placementSlot / 100
-              val col = placementSlot % 100
+              val row = mapRow(placementSlot)
+              val col = mapColumn(placementSlot)
               for (entity in part.entities) {
                 val y = row + entity.row
                 val x = col + entity.column
@@ -677,15 +680,15 @@ fun WorldMap(state: EditorState) {
               }
             }
             stamp?.let {
-              val row = placementSlot / 100
-              val col = placementSlot % 100
+              val row = mapRow(placementSlot)
+              val col = mapColumn(placementSlot)
               if (art != null && cell >= 16f)
                 drawStamp(art, it, ox + col * cell, oy + row * cell, cell)
               frame(row, col, it.extent, it.extent, placementColor, true)
             }
           }
           hovered?.let { slot ->
-            val origin = Offset(ox + slot % 100 * cell, oy + slot / 100 * cell)
+            val origin = Offset(ox + mapColumn(slot) * cell, oy + mapRow(slot) * cell)
             drawRect(
               Color.White.copy(alpha = .8f),
               origin,
@@ -741,12 +744,12 @@ fun WorldMap(state: EditorState) {
         else if (state.marquee) tr("Drag a rectangle to select · Esc to finish")
         else if (painting)
           "${tr(grid.mode.label)}  ·  ${preview.size} ${tr("tiles")}" +
-            (hovered?.let { "  ·  ${it / 100},${it % 100}" } ?: "")
+            (hovered?.let { "  ·  ${mapRow(it)},${mapColumn(it)}" } ?: "")
         else if (state.placementLayer && hovered == null)
           tr("Amber · Occupied    Red · Blocked ground")
         else
           hovered?.let {
-            "${state.language.text("Row")} ${it / 100}  ·  ${state.language.text("Col")} ${it % 100}  ·  #$it"
+            "${state.language.text("Row")} ${mapRow(it)}  ·  ${state.language.text("Col")} ${mapColumn(it)}  ·  #$it"
           } ?: tr("Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom"),
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.labelSmall,

@@ -3,8 +3,8 @@
 ## Binary layout and identity
 
 - DAT is exactly 586414 bytes, with fixed region offsets and record sizes.
-- Terrain and both auxiliary map layers use a fixed 100-cell row stride, independent of visible bounds.
-- Raw `MAP_WIDTH` bounds rows; raw `MAP_HEIGHT` bounds columns. UI snapshots transpose their names into conventional screen dimensions.
+- Terrain, occupancy and trap records are column-major. Physical slot `100 * x + y` is independent of visible bounds.
+- Raw `MAP_WIDTH` bounds columns and `MAP_HEIGHT` bounds rows. Preserve the legacy raw property names and byte offsets.
 - Physical table views retain all 500 armies, 100 buildings, and all unit slots. Filtered lists never change a record's physical identity.
 - Army/building table scanning continues through inactive holes. Packed unit lists stop at signed type `-1`; unexpected later data remains available through physical views.
 - A building is active when its signed type is 0–3 and construction work is not `-1`. An army with any nonempty physical unit slot remains inspectable, including malformed packed sequences.

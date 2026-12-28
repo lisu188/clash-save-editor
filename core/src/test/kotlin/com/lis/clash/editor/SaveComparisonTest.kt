@@ -65,7 +65,7 @@ class SaveComparisonTest {
     val revision = after.revision
     val comparison = compareSaves(before, after)
     assertEquals(army, comparison.orders.single().id)
-    assertTrue(comparison.report().contains("1 waypoint(s) to 7,3 · cost 43 → None"))
+    assertTrue(comparison.report().contains("1 waypoint(s) to 3,7 · cost 43 → None"))
     assertTrue(comparison.report().contains("Treasury · 200 → 4294967295"))
     assertEquals("15", comparison.records.single { it.id == unit }.fields.single().after)
     assertTrue(comparison.records.any { it.id == RecordId(RecordKind.TILE, 384) })

@@ -31,13 +31,13 @@ Both game-authored DAT files are exactly 586,414 bytes.
 | Turn | 1 | 2 | 2 |
 | Acting player | 0 / North | 0 / North | 0 / North |
 | Active players / armies / buildings | 2 / 2 / 2 | 2 / 2 / 2 | 2 / 2 / 2 |
-| Physical army 0, row/column | 4 / 4 | 4 / 3 | 4 / 3 |
+| Physical army 0, X/Y | 4 / 4 | 4 / 3 | 4 / 3 |
 | Physical army 0, facing / units | 0 / 1 | 0 / 1 | 0 / 1 |
-| Physical army 1, row/column | 12 / 12 | 12 / 12 | 12 / 12 |
+| Physical army 1, X/Y | 12 / 12 | 12 / 12 | 12 / 12 |
 
 The human action was a normal army selection followed by a short Alt+Up key
 press. The documented `WorldMap_RunHumanTurnLoop` implements forward movement for
-that shortcut; starting facing 0 changes column 4 to 3. Captures show the
+that shortcut; starting facing 0 changes row 4 to 3. Captures show the
 animation and completed move, and the game-authored DAT independently confirms
 the new coordinates. The North and South turn banners and the displayed turn-2
 counter establish the complete turn cycle.
@@ -91,6 +91,62 @@ initial blank-window capture and failed cursor-calibration helpers. A recorded
 foreground relaunch (`relaunch.sh`, `relaunch.txt`, `wine-relaunch.log`) produced
 the confirmed intro/menu before the successful route. Failed and partial
 attempts have not been removed or relabelled as passes.
+
+## Five-player trial on 2026-12-28
+
+The first five-player **Five houses** fixture opened in the unmodified English
+game under Wine and Xvfb. We advanced all five human players through three
+rounds, saved at turn 4 in slot 7, loaded that slot from the game's menu and
+saved again in slot 8. Both game-authored saves retained all seven armies, 12
+field units, five buildings and five garrison units. Player 0 was active and
+viewed. This run exercised turn changes and round trips. It did not test AI or
+combat.
+
+| Comparison | DAT bytes changed | Records | FAC |
+| --- | ---: | ---: | --- |
+| Initial export → turn 4 | 286 | 88 | 381 → 393 bytes, LF became CRLF on all 12 lines |
+| Turn 4 → reload and save | 41 | 13 | Identical, 393 bytes |
+
+The second comparison found only the save label and transient references in
+the seven army and five building records. The comparison reported no changed
+movement orders. The first comparison includes 63 fields of unknown meaning.
+The editor preserves them without trying to infer values from this trial.
+
+This run predates the map orientation and starting camera fixes. A player with
+a building stored at (2, 96) appeared in the southwest. On first load the
+camera pointed at the upper left even with starts elsewhere. The game-authored
+turn-4 save provided per-player camera origins consistent with centering a
+9 × 7 view on each army. The current generator uses X first, Y second, and
+sets each initial view from its player's army.
+
+A separate **River crossing** input with stored size 24 × 40 failed to load
+both from the game menu and on a fresh launch. Changing only DAT bytes 140016
+and 140020 to expand it to 100 × 100 allowed it to open. The 100 × 100
+expansion of **Four corners** also opened. Both expansions preserved every FAC
+byte. These trials establish a working size for the tested cases. Other
+dimensions remain unverified.
+
+Local evidence is under `artifacts/acceptance/matrix-game-20261228b/`,
+including the initial inputs, game screenshots, input log, `houses-start`,
+`houses-turn`, `houses-reloaded` and the SHA-256 manifest in `ram-frames/`.
+The original executable, game files, captures and saves stay local.
+
+### Corrected maps and starting views
+
+We regenerated the three scenarios with the corrected axes and camera origins.
+For the two smaller drafts, expanding to 100 × 100 changed only DAT offsets
+140016 and 140020. All three DAT/FAC pairs reopened in the editor and loaded
+in the original game. The two-player control from September also regenerated
+byte for byte, including all 586,414 DAT bytes and 136 FAC bytes.
+
+| Scenario | In-game observation | Local evidence under `ram-frames/` |
+| --- | --- | --- |
+| River crossing | The road runs between the starts. The opening view and the view after passing the turn show the respective armies. | `mirror-fixed-world.png`, `mirror-fixed-south.png` |
+| Four corners | The sand map opens with the road aligned to its corner. | `corners-fixed-world.png` |
+| Five houses | The road segments now meet. Passing the turn brings the next army into view, including the northeastern start. | `five-fixed-world.png`, `five-fixed-south.png`, `five-fixed-east.png` |
+
+These checks cover initial load, map orientation and the observed player
+handoffs. The three complete rounds above used the earlier Five houses export.
 
 ## Additional scenario fixtures
 

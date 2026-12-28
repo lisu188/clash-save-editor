@@ -448,6 +448,34 @@ class SaveMcpToolsTest {
     assertEquals(-32600L, (invalid["error"].asMap()["code"] as Number).toLong())
   }
 
+  @Test
+  fun screenCoordinatesMatchPhysicalSlotsWhileRawPropertyNamesKeepTheirOffsets() {
+    val input = writeSyntheticSave()
+    val tools = SaveMcpTools()
+    val overview =
+      tools
+        .call("save_get_overview", mapOf("path" to input.absolutePath))
+        .structuredContent
+        .asMap()["map"]
+        .asMap()
+    assertEquals(60, overview["width"])
+    assertEquals(40, overview["height"])
+    fun read(path: String) =
+      tools
+        .call("save_read_object", mapOf("path" to input.absolutePath, "objectPath" to path))
+        .structuredContent
+        .asMap()
+    val army = read("armies[0]")
+    assertEquals(12, army["properties"].asMap()["tileRow"])
+    assertEquals(34, army["properties"].asMap()["tileColumn"])
+    for (record in listOf(army, read("tiles[1234]"))) {
+      val derived = record["derived"].asMap()
+      assertEquals(1234, derived["tileIndex"])
+      assertEquals(34, derived["mapRow"])
+      assertEquals(12, derived["mapColumn"])
+    }
+  }
+
   private fun writeSyntheticSave(name: String = "save.dat"): File {
     val directory = createTempDirectory("clash-save-mcp").toFile()
     val file = File(directory, name)

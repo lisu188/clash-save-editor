@@ -45,7 +45,7 @@ class BatchEditingTest {
     val a = doc.execute(EditCommand.CreateArmy(5, 5, 0))!!
     val b = doc.execute(EditCommand.CreateBuilding(5, 6, 0))!!
     doc.execute(EditCommand.CreateArmy(7, 7, 1))
-    doc.execute(EditCommand.SetTrap(5 * 100 + 10, 1))
+    doc.execute(EditCommand.SetTrap(10 * 100 + 5, 1))
     val before = doc.datBytes()
     val revision = doc.revision
     for (moves in
@@ -73,8 +73,8 @@ class BatchEditingTest {
     assertEquals(revision + 1, doc.revision)
     val map = doc.snapshot()
     assertEquals(65535, map.tiles[505].occupancy)
-    assertEquals(0, map.tiles[506].occupancy)
-    for (slot in listOf(507, 508, 607, 608)) assertEquals(0x8000, map.tiles[slot].occupancy)
+    assertEquals(0, map.tiles[605].occupancy)
+    for (slot in listOf(705, 706, 805, 806)) assertEquals(0x8000, map.tiles[slot].occupancy)
     assertTrue(doc.validate().isEmpty())
     doc.undo()
     assertContentEquals(before, doc.datBytes())

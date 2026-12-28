@@ -648,6 +648,10 @@ internal fun propertyLabel(name: String): String =
     "currentHealthPercent" -> "Health (%)"
     "currentActionPoints" -> "Action points"
     "isHiddenOnWorldMap" -> "Concealed on map"
+    "tileRow" -> "Column (X)"
+    "tileColumn" -> "Row (Y)"
+    "portTileRow" -> "Port column (X)"
+    "portTileColumn" -> "Port row (Y)"
     "storedMoney" -> "Treasury"
     "peasantCount" -> "Population"
     "constructionTurnsRemaining" -> "Construction work remaining"
@@ -692,7 +696,7 @@ private fun propertyDisplayValue(property: PropertySnapshot): String {
     "terrainTileId" ->
       when (value) {
         "0" -> "Grassland · 0"
-        "4" -> "Grassland variant · 4"
+        "4" -> "Sand · 4"
         else -> "Tile $value"
       }
     "overlayTileId",

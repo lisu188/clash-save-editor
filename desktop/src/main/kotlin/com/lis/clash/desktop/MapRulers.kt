@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.lis.clash.mapColumn
+import com.lis.clash.mapRow
 
 /** Zero-based physical coordinates, with sparse ticks when the zoom is too low for every number. */
 @Composable
@@ -31,7 +33,7 @@ internal fun MapRulers(viewport: MapViewport, rows: Int, columns: Int, hovered: 
       val length = if (horizontal) size.width else size.height
       val axis = if (horizontal) viewport.x else viewport.y
       val max = if (horizontal) columns else rows
-      val cursor = hovered?.let { if (horizontal) it % 100 else it / 100 }
+      val cursor = hovered?.let { if (horizontal) mapColumn(it) else mapRow(it) }
       val spacing = if (horizontal) 20.dp.toPx() else 15.dp.toPx()
       val stride = listOf(1, 2, 5, 10, 20, 25, 50, 100).firstOrNull { it * cell >= spacing } ?: 100
       clipRect(
