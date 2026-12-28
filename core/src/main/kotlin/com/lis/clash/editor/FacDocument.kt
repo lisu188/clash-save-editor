@@ -108,18 +108,20 @@ class FacDocument private constructor(private val text: String, val forms: List<
     }
   }
 
-  fun cloneBuilding(source: Int, target: Int): FacDocument {
-    val facts = forms.mapNotNull { form ->
-      val a = form.atoms
-      when {
-        a.size == 4 && a.take(3) == listOf("zamek", "w", "budowie") && a[3] == "$source" ->
-          "(zamek w budowie $target)"
-        a.size == 3 && a.take(2) == listOf("zbudowano", "zamek") && a[2] == "$source" ->
-          "(zbudowano zamek $target)"
-        a.size == 4 && a[0] == "schemat" && a[2] == "$source" -> "(schemat ${a[1]} $target ${a[3]})"
-        else -> null
+  fun cloneBuilding(source: Int, target: Int, origin: FacDocument = this): FacDocument {
+    val facts =
+      origin.forms.mapNotNull { form ->
+        val a = form.atoms
+        when {
+          a.size == 4 && a.take(3) == listOf("zamek", "w", "budowie") && a[3] == "$source" ->
+            "(zamek w budowie $target)"
+          a.size == 3 && a.take(2) == listOf("zbudowano", "zamek") && a[2] == "$source" ->
+            "(zbudowano zamek $target)"
+          a.size == 4 && a[0] == "schemat" && a[2] == "$source" ->
+            "(schemat ${a[1]} $target ${a[3]})"
+          else -> null
+        }
       }
-    }
     return facts.fold(this) { fac, fact -> fac.replace({ false }, fact) }
   }
 

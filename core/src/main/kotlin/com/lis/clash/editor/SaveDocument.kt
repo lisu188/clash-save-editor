@@ -133,6 +133,103 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       "The name cannot be represented in the document encoding"
     }
 
+  fun copyRegion(
+    row: Int,
+    column: Int,
+    columns: Int,
+    rows: Int,
+    layers: MapFragment.Layers = MapFragment.Layers(),
+    visible: Set<RecordId>? = null,
+  ): MapFragment {
+    val snap = snapshot()
+    require(
+      snap.mapWidth in 1..100 &&
+        snap.mapHeight in 1..100 &&
+        columns in 1..snap.mapWidth &&
+        rows in 1..snap.mapHeight &&
+        row in 0..(snap.mapHeight - rows) &&
+        column in 0..(snap.mapWidth - columns),
+    ) {
+      "Selection is outside the active map"
+    }
+    val facts = FacDocument.parse(requireNotNull(state.fac) { "Copy requires the companion FAC" })
+    require(facts.structuralProblem() == null) { facts.structuralProblem()!! }
+    require(state.dat.int(F.ACTIVE_MISSION_FILE_OFFSET) == -1) {
+      "Campaign regions cannot be copied"
+    }
+    val entities = buildList {
+      for (entity in snap.entities) {
+        if (visible != null && entity.id !in visible) continue
+        val width = if (entity.id.kind == RecordKind.BUILDING && entity.type in 1..2) 2 else 1
+        val dy = entity.row - row
+        val dx = entity.column - column
+        if (dy >= rows || dx >= columns || dy + width <= 0 || dx + width <= 0) continue
+        require(dy >= 0 && dx >= 0 && dy + width <= rows && dx + width <= columns) {
+          "Include the entire footprint of building #${entity.id.slot}"
+        }
+        require(entity.id.kind != RecordKind.BUILDING || entity.type in 0..2) {
+          "Building type 3 is inspection-only"
+        }
+        require(entity.units.all { state.dat.u8(byteOffset(it.id) + 2) == entity.owner }) {
+          "Formation has inconsistent unit ownership"
+        }
+        add(entity.copy(row = dy, column = dx))
+      }
+    }
+    val cells = buildList {
+      for (dy in 0 until rows) for (dx in 0 until columns) {
+        val tile = snap.tiles[(row + dy) * 100 + column + dx]
+        fun checked(value: Int, enabled: Boolean, supported: Set<Int>, layer: String): Int? {
+          if (!enabled) return null
+          require(value in supported) {
+            "Unsupported $layer ID $value at ${tile.row},${tile.column}. Hide that layer to omit it."
+          }
+          return value
+        }
+        add(
+          MapFragment.Cell(
+            dy,
+            dx,
+            checked(tile.terrain, layers.terrain, TileEditingPolicy.terrainIds, "terrain"),
+            checked(tile.overlay, layers.overlays, TileEditingPolicy.overlayIds, "overlay"),
+            checked(tile.road, layers.roads, TileEditingPolicy.roadIds, "road"),
+            tile.trapMask.takeIf { layers.traps },
+          ),
+        )
+      }
+    }
+    require(
+      entities.isNotEmpty() || layers.terrain || layers.overlays || layers.roads || layers.traps,
+    ) {
+      "There are no visible layers or formations to copy"
+    }
+    return MapFragment(columns, rows, cells, entities, state.dat.copyOf(), facts, encoding)
+  }
+
+  fun pasteProblem(part: MapFragment, row: Int, column: Int): String? =
+    try {
+      Transaction(state.dat.copyOf(), state.fac?.copyOf()).paste(part, row, column)
+      null
+    } catch (ex: IllegalArgumentException) {
+      ex.message ?: "Invalid destination"
+    } catch (ex: IllegalStateException) {
+      ex.message ?: "Invalid destination"
+    }
+
+  fun pasteRegion(part: MapFragment, row: Int, column: Int): List<RecordId> {
+    val draft = Transaction(state.dat.copyOf(), state.fac?.copyOf())
+    val ids = draft.paste(part, row, column)
+    commit(
+      State(
+        draft.dat,
+        draft.fac,
+        state.encoding,
+        "Paste ${part.columns} × ${part.rows} at $row,$column",
+      ),
+    )
+    return ids
+  }
+
   private fun commit(candidate: State) {
     if (!same(state, candidate)) {
       undoStates.addLast(state)
@@ -681,6 +778,67 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
               (0 until 12).all { u -> dat.signed16(buildingOffset(it) + 18 + u * 31) == -1 }
         } ?: error("${kind.name.lowercase()} table is full")
       return RecordId(kind, slot)
+    }
+
+    fun paste(part: MapFragment, row: Int, column: Int): List<RecordId> {
+      rules()
+      require(part.encoding == encoding) { "Copy the region again after changing text encoding" }
+      val rows = dat.int(F.MAP_WIDTH_FILE_OFFSET)
+      val columns = dat.int(F.MAP_HEIGHT_FILE_OFFSET)
+      require(
+        rows in 1..100 &&
+          columns in 1..100 &&
+          row in 0..(rows - part.rows) &&
+          column in 0..(columns - part.columns),
+      ) {
+        "Paste would cross the map edge"
+      }
+      fun index(cell: MapFragment.Cell) = (row + cell.row) * 100 + column + cell.column
+      val paints = mutableMapOf<Triple<Int?, Int?, Int?>, MutableList<Int>>()
+      val traps = mutableMapOf<Int, MutableList<Int>>()
+      val clear = mutableListOf<Int>()
+      for (cell in part.cells) {
+        val slot = index(cell)
+        val p = F.TILE_RECORDS_FILE_OFFSET + slot * 14
+        require(dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * slot) == 65535) {
+          "Paste area is occupied at ${slot/100},${slot%100}"
+        }
+        val current = dat.u8(F.TRAP_MASK_RECORDS_FILE_OFFSET + slot)
+        if (current != 0 && cell.trap == 0) clear += slot
+        if (cell.trap != null && cell.trap != 0 && cell.trap != current)
+          traps.getOrPut(cell.trap) { mutableListOf() }.add(slot)
+        if (cell.terrain != null || cell.overlay != null || cell.road != null) {
+          val ground = cell.terrain ?: dat.u16(p)
+          val cover = cell.overlay ?: dat.u16(p + 2)
+          if ((cell.trap ?: current) != 0)
+            require(ground in setOf(0, 4) && cover == 65535) {
+              "A trap needs clear ordinary ground"
+            }
+          paints
+            .getOrPut(Triple(cell.terrain, cell.overlay, cell.road)) { mutableListOf() }
+            .add(slot)
+        }
+      }
+      if (clear.isNotEmpty()) apply(EditCommand.SetTraps(clear, 0))
+      for ((layers, cells) in paints) apply(
+        EditCommand.PaintTiles(cells, layers.first, layers.second, layers.third),
+      )
+      for ((mask, cells) in traps) apply(EditCommand.SetTraps(cells, mask))
+      return part.entities.map { entity ->
+        owner(entity.owner)
+        val id = free(entity.id.kind)
+        val from = byteOffset(entity.id)
+        val to = byteOffset(id)
+        part.original.copyInto(dat, to, from, from + recordSize(id))
+        dat.put(to + if (id.kind == RecordKind.ARMY) 721 else 463, 4, 0)
+        if (id.kind == RecordKind.BUILDING) {
+          updateRules { it.cloneBuilding(entity.id.slot, id.slot, part.rules) }
+          if (entity.type == 2 && dat.int(playerOffset(entity.owner) + 43) == -1)
+            dat.put(playerOffset(entity.owner) + 43, 4, id.slot)
+        }
+        move(id, row + entity.row, column + entity.column)
+        id
+      }
     }
 
     private fun resize(command: EditCommand.ResizeMap) {
