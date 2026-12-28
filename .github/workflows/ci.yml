@@ -18,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Enforce public-source boundary
-        run: python tools/check-public-boundary.py
+        run: |
+          python tools/check-public-boundary.py
+          python tools/test-public-boundary.py
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -30,6 +32,9 @@ jobs:
       - name: Test and package Windows application
         if: runner.os == 'Windows'
         run: ./gradlew.bat test :desktop:portableZip :mcp:fatJar -PstudioPreviewDir=build/reports/ui --stacktrace --console=plain
+      - name: Inspect portable package for bundled game files
+        if: runner.os == 'Windows'
+        run: python tools/check-public-boundary.py --package desktop/build/distributions/ClashSaveEditor-windows-x64.zip
       - name: Verify bundled MCP runtime and protocol
         if: runner.os == 'Windows'
         shell: pwsh
