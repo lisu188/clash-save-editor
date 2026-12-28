@@ -252,6 +252,18 @@ class WorkspaceLayoutTest(
       canvas.performMouseInput { moveTo(center + androidx.compose.ui.geometry.Offset(0f, -128f)) }
       onNodeWithText("Place Castle · North · Esc to finish").assertExists()
       savePreview("clash-objects", captureToImage())
+      val oldWidth = state.camera.size.value.width
+      onNodeWithContentDescription("Single right sidebar").performClick()
+      onNodeWithContentDescription("Place for player 1 · South").performClick()
+      runOnIdle {
+        assertEquals(1, state.stamp?.owner)
+        assertTrue(state.camera.size.value.width > oldWidth)
+      }
+      assertActionVisible(onNodeWithContentDescription("Place Castle · 2"))
+      canvas.performMouseInput { moveTo(center + androidx.compose.ui.geometry.Offset(0f, -128f)) }
+      onNodeWithText("Place Castle · South · Esc to finish").assertExists()
+      savePreview("clash-single-dock", captureToImage())
+      onNodeWithContentDescription("Restore left sidebar").performClick()
       onNodeWithContentDescription("Select and pan").performClick()
       onNodeWithContentDescription("Fit map to window").performClick()
       savePreview("clash-overview", captureToImage())

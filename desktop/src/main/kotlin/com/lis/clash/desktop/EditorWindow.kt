@@ -48,7 +48,12 @@ fun EditorWindow(
         BoxWithConstraints {
           val compact = maxWidth < 1180.dp
           LaunchedEffect(state.document) {
-            if (compact && state.selection == null && state.mapPanel == MapPanel.INSPECTOR)
+            if (
+              compact &&
+                !state.singleDock &&
+                state.selection == null &&
+                state.mapPanel == MapPanel.INSPECTOR
+            )
               state.inspectorOpen = false
           }
           Column(
@@ -60,15 +65,16 @@ fun EditorWindow(
             if (state.page == WorkspacePage.MAP) MapToolbar(state, compact, create)
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
             Row(Modifier.weight(1f)) {
-              Sidebar(
-                state,
-                compact,
-                Modifier.width(
-                    if (!compact) 188.dp
-                    else if (state.page == WorkspacePage.MAP) 151.dp else 70.dp,
-                  )
-                  .fillMaxHeight(),
-              )
+              if (state.page != WorkspacePage.MAP || !state.singleDock)
+                Sidebar(
+                  state,
+                  compact,
+                  Modifier.width(
+                      if (!compact) 188.dp
+                      else if (state.page == WorkspacePage.MAP) 151.dp else 70.dp,
+                    )
+                    .fillMaxHeight(),
+                )
               Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                   when (state.page) {
@@ -342,6 +348,8 @@ private fun AppToolbar(
       ) {
         if (it) state.openPanel(MapPanel.INSPECTOR) else state.inspectorOpen = false
       }
+      if (state.page == WorkspacePage.MAP)
+        LayerMenuItem("Single right sidebar", state.singleDock) { state.switchDock(it) }
       LayerMenuItem("Diagnostics", state.bottomOpen) { state.bottomOpen = it }
     }
     if (state.page == WorkspacePage.MAP)
@@ -355,7 +363,7 @@ private fun AppToolbar(
         LayerMenuItem("Traps", state.showTraps) { state.showTraps = it }
         HorizontalDivider(Modifier.padding(vertical = 5.dp))
         LayerMenuItem("Tile grid", state.showGrid) { state.showGrid = it }
-        LayerMenuItem("Minimap", state.showMinimap) { state.showMinimap = it }
+        LayerMenuItem("Minimap", state.minimapVisible) { state.toggleMinimap(it) }
 
         LayerMenuItem("Numbered rulers", state.showRulers) { state.showRulers = it }
       }

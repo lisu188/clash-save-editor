@@ -34,21 +34,39 @@ internal fun ObjectPalette(state: EditorState) {
   val scroll = rememberScrollState()
   val slot = owner.id.slot
   Column(Modifier.padding(horizontal = 10.dp).fillMaxHeight()) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-      MenuButton("Player  $slot", Icons.Outlined.Flag, !state.busy) { close ->
-        players.forEach { player ->
-          DropdownMenuItem(
-            text = { Text(playerName(state, player.id.slot)) },
-            leadingIcon = { PlayerDot(player.id.slot) },
-            trailingIcon = { if (player.id.slot == slot) Icon(Icons.Outlined.Check, null) },
-            onClick = {
-              close()
-              state.placementPlayer = player.id.slot
-              if (selected != null) state.startStamp(selected.copy(owner = player.id.slot))
+    Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+      for (player in players) {
+        val id = player.id.slot
+        val flag = art?.flags?.get(id)
+        val active = id == slot
+        Box(
+          Modifier.padding(end = 3.dp)
+            .size(30.dp)
+            .background(
+              if (active) MaterialTheme.colorScheme.primaryContainer
+              else MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
+            .border(
+              if (active) 2.dp else 1.dp,
+              if (active) MaterialTheme.colorScheme.primary
+              else MaterialTheme.colorScheme.outlineVariant,
+            )
+            .clickable(enabled = !state.busy) {
+              state.placementPlayer = id
+              if (selected != null) state.startStamp(selected.copy(owner = id))
+            }
+            .semantics {
+              this.selected = active
+              contentDescription = "Place for player $id · ${player.name}"
             },
-          )
+          contentAlignment = Alignment.Center,
+        ) {
+          if (flag != null)
+            Image(flag, null, Modifier.size(21.dp), filterQuality = FilterQuality.None)
+          else Icon(Icons.Outlined.Flag, null, Modifier.size(20.dp), tint = playerColors[id])
         }
       }
+      Spacer(Modifier.width(5.dp))
       PlayerDot(slot)
       Text(
         playerName(state, slot),

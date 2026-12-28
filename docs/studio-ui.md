@@ -84,6 +84,12 @@ The inspector can be collapsed to make more room. History shows the current
 position and any retained saved step. Choosing a step travels there using
 undo or redo. Making an edit at an earlier step replaces the redo branch.
 
+Choose **View → Single right sidebar** to move the minimap above the palette
+and give the map the full left edge. The adjacent shortcuts open the armies,
+buildings, players and scenario pages. Restore the left sidebar for the object
+tree. Inside the object palette, click a player flag to change the owner of the
+next placement. The flags on the top toolbar filter existing objects.
+
 Toggle the minimap beside the zoom controls or under **Layers**. Click or drag
 inside it to recenter the main canvas. The white outline marks the viewport.
 **Owners** shows armies as dots and buildings as squares. **Forces** groups

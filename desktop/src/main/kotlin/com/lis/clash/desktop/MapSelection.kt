@@ -124,7 +124,7 @@ internal fun EditorState.mapKey(event: KeyEvent): Boolean {
         else return false
       Key.S -> cancelMapTool()
       Key.G -> showGrid = !showGrid
-      Key.M -> showMinimap = !showMinimap
+      Key.M -> toggleMinimap(!minimapVisible)
       Key.R -> startMarquee()
       Key.B,
       Key.F,

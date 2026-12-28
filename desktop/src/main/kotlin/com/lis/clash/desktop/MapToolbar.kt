@@ -202,10 +202,17 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
     }
     MapIconButton(
       Icons.Outlined.Map,
-      if (state.showMinimap) "Hide minimap" else "Show minimap",
-      active = state.showMinimap,
+      if (state.minimapVisible) "Hide minimap" else "Show minimap",
+      active = state.minimapVisible,
     ) {
-      state.showMinimap = !state.showMinimap
+      state.toggleMinimap(!state.minimapVisible)
+    }
+    MapIconButton(
+      Icons.Outlined.VerticalSplit,
+      if (state.singleDock) "Restore left sidebar" else "Single right sidebar",
+      active = state.singleDock,
+    ) {
+      state.switchDock(!state.singleDock)
     }
     Spacer(Modifier.weight(1f))
     MapIconButton(Icons.Outlined.Remove, "Zoom out") { camera.zoom(.8f) }

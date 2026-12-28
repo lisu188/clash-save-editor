@@ -246,6 +246,24 @@ class EditorState(initial: SaveDocument? = null) {
   var bottomOpen by mutableStateOf(false)
   var bottomTab by mutableStateOf(0)
   var exportIssues by mutableStateOf<List<ValidationIssue>?>(null)
+  internal var singleDock by mutableStateOf(false)
+
+  internal fun switchDock(single: Boolean) {
+    if (single) {
+      inspectorOpen = true
+      showMinimap = true
+    }
+    singleDock = single
+  }
+
+  internal val minimapVisible
+    get() = showMinimap && (!singleDock || inspectorOpen)
+
+  internal fun toggleMinimap(show: Boolean) {
+    if (show && singleDock) inspectorOpen = true
+    showMinimap = show
+  }
+
   var showMinimap by mutableStateOf(true)
   var minimapForces by mutableStateOf(false)
   var showGrid by mutableStateOf(false)

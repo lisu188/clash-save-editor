@@ -324,6 +324,27 @@ class EditorUiTest {
   }
 
   @Test
+  fun singleSidebarPlacesForTheSelectedPlayerAndKeepsTheMinimapReachable() {
+    val doc = SaveDocument.newScenario()
+    for (i in 0..4) doc.execute(EditCommand.ConfigurePlayer(i, true, true, name = "Commander$i"))
+    val state = EditorState(doc)
+    show(state)
+    compose.onNodeWithContentDescription("Single right sidebar").performClick()
+    compose.onNodeWithContentDescription("Object palette").performClick()
+    compose.onNodeWithContentDescription("Place Castle · 2").performClick()
+    compose.onNodeWithContentDescription("Place for player 4 · Commander4").performClick()
+    compose
+      .onNodeWithContentDescription("World map, 100 columns", substring = true)
+      .performTouchInput { click(center) }
+    compose.runOnIdle { assertEquals(4, state.snapshot.entities.single().owner) }
+    compose.onNodeWithContentDescription("Close inspector").performClick()
+    compose.onNodeWithContentDescription("Show minimap").performClick()
+    compose.onNodeWithContentDescription("Minimap · click or drag to navigate").assertIsDisplayed()
+    compose.onNodeWithContentDescription("Restore left sidebar").performClick()
+    compose.onNodeWithContentDescription("Locate Building #0").assertExists()
+  }
+
+  @Test
   fun roundBrushPaintsOnlyPreviewedCellsAndUndoRestoresTheWholeStroke() {
     val doc = SaveDocument.newScenario()
     doc.execute(EditCommand.ConfigurePlayer(0, true, true))

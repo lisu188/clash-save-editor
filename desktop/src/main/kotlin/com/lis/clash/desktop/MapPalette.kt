@@ -80,6 +80,7 @@ internal fun MapDock(state: EditorState, modifier: Modifier, action: (String, Re
       .background(MaterialTheme.colorScheme.surface)
       .artTexture(LocalArtwork.current, opacity = .08f),
   ) {
+    if (state.singleDock && state.showMinimap) SingleDockOverview(state)
     Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
       for (panel in MapPanel.entries) {
         val active = state.mapPanel == panel
@@ -169,6 +170,47 @@ private fun HistoryList(state: EditorState) {
       }
     }
   }
+}
+
+@Composable
+private fun SingleDockOverview(state: EditorState) {
+  val camera = state.camera
+  Row(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(5.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Minimap(state, camera.view.value, camera.size.value, Modifier.weight(1.13f), camera::move)
+    Column(Modifier.weight(1f).padding(start = 5.dp)) {
+      Text(
+        "${state.snapshot.mapWidth} × ${state.snapshot.mapHeight}",
+        Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+      )
+      for (page in WorkspacePage.entries.filter { it != WorkspacePage.MAP }) {
+        Row(
+          Modifier.fillMaxWidth()
+            .height(34.dp)
+            .clickable {
+              state.page = page
+              if (page == WorkspacePage.SCENARIO) state.selection = null
+            }
+            .padding(horizontal = 5.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(page.icon(), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+          Text(
+            page.label,
+            Modifier.padding(start = 5.dp),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+  }
+  HorizontalDivider()
 }
 
 @Composable
