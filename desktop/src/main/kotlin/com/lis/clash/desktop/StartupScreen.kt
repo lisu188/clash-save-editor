@@ -134,6 +134,7 @@ private fun WelcomeHeader(
       )
     }
     Spacer(Modifier.weight(1f))
+    TextButton(actions.browseDrafts, enabled = !state.busy) { Text("Recover drafts…") }
     ArtworkButton(state, actions)
     IconButton(toggleTheme) {
       Icon(

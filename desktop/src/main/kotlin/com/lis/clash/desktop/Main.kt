@@ -7,6 +7,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.lis.clash.editor.PendingSaveSlotRecoveryException
+import com.lis.clash.editor.ProjectDraft
 import com.lis.clash.editor.ProjectIO
 import com.lis.clash.editor.SaveDocument
 import com.lis.clash.editor.SaveSlotIO
@@ -32,6 +33,8 @@ data class EditorActions(
   val export: () -> Unit,
   val close: () -> Unit,
   val recover: () -> Unit = {},
+  val browseDrafts: () -> Unit = {},
+  val restoreDraft: (java.util.UUID) -> Unit = {},
   val loadArtwork: (Path?, Int) -> Unit = { _, _ -> },
   val toggleArtwork: () -> Unit = {},
   val toggleRememberInstaller: () -> Unit = {},
@@ -52,6 +55,10 @@ fun main(args: Array<String>) = application {
   val state = remember { EditorState() }
   val scope = rememberCoroutineScope()
   val unsavedChanges = remember { UnsavedChangesGuard() }
+  val recoveryDir = remember {
+    Path.of(System.getProperty("user.home"), ".clash-save-editor", "recovery")
+  }
+  val smokePath = args.option("--smoke")
   val requestGuarded: (() -> Unit) -> Unit = { action ->
     unsavedChanges.request(state.hasDocument && state.document.dirty, action)
   }
@@ -60,6 +67,42 @@ fun main(args: Array<String>) = application {
     state.notice =
       if (state.hasDocument) "Operation failed · Your document is still open"
       else "Unable to open file · Choose another save or create a scenario"
+  }
+  fun browseDrafts(automatic: Boolean = false) {
+    if (state.busy || !state.hasInstaller) return
+    state.busy = true
+    scope.launch {
+      try {
+        val entries = withContext(Dispatchers.IO) { ProjectDraft.available(recoveryDir) }
+        if (!automatic || entries.isNotEmpty()) state.drafts = entries
+      } catch (failure: Exception) {
+        state.error = "Unable to list drafts · ${failure.message}"
+      } finally {
+        state.busy = false
+      }
+    }
+  }
+  fun restoreDraft(id: java.util.UUID) {
+    if (state.busy || !state.hasInstaller) return
+    state.busy = true
+    scope.launch {
+      var pending: ProjectDraft? = null
+      try {
+        val (restored, snapshot) =
+          withContext(Dispatchers.IO) {
+            val restored = ProjectDraft.restore(recoveryDir, id)
+            pending = restored.draft
+            restored to restored.document.snapshot()
+          }
+        state.restoreDraft(restored, snapshot)
+        pending = null
+      } catch (failure: Exception) {
+        error(failure)
+      } finally {
+        state.busy = false
+        pending?.close()
+      }
+    }
   }
   fun load(path: Path) {
     if (state.busy) return
@@ -104,7 +147,8 @@ fun main(args: Array<String>) = application {
             }
             ?: return@launch
         val document = state.document
-        withContext(Dispatchers.IO) { ProjectIO.save(document, path) }
+        val copy = document.detachedCopy()
+        withContext(Dispatchers.IO) { ProjectIO.save(copy, path) }
         document.markSaved()
         state.projectPath = path
         state.rememberPath(path)
@@ -292,7 +336,15 @@ fun main(args: Array<String>) = application {
           }
         }
       },
-      close = { if (!state.busy) requestGuarded { exitApplication() } },
+      close = {
+        if (!state.busy)
+          requestGuarded {
+            state.releaseDraft(discard = true)
+            exitApplication()
+          }
+      },
+      browseDrafts = { browseDrafts() },
+      restoreDraft = { id -> if (!state.busy) requestGuarded { restoreDraft(id) } },
       recover = {
         val path = state.recoveryPath
         if (!state.busy && path != null) {
@@ -327,6 +379,7 @@ fun main(args: Array<String>) = application {
           event.type == KeyEventType.KeyDown &&
           event.isCtrlPressed &&
           !state.busy &&
+          state.drafts == null &&
           state.review == null &&
           state.report == null &&
           !state.creatingScenario &&
@@ -377,8 +430,8 @@ fun main(args: Array<String>) = application {
     }
     LaunchedEffect(state.hasInstaller) {
       if (!state.hasInstaller) return@LaunchedEffect
-      val smokePath = args.option("--smoke")
-      if (smokePath != null) {
+      if (smokePath == null) browseDrafts(automatic = true)
+      else {
         state.busy = true
         try {
           val path = Path.of(smokePath)
@@ -418,6 +471,7 @@ fun main(args: Array<String>) = application {
         exitApplication()
       }
     }
+    if (state.hasInstaller && smokePath == null) DraftAutosave(state, recoveryDir)
     if (!state.hasInstaller) InstallerScreen(state, actions)
     else
       EditorWindow(

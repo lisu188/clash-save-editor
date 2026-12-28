@@ -143,6 +143,7 @@ fun EditorWindow(
           }
         },
       )
+    state.drafts?.let { DraftPicker(state, actions, it) }
     if (state.recoveryPath != null)
       AlertDialog(
         onDismissRequest = { if (!state.busy) state.recoveryPath = null },
@@ -249,6 +250,14 @@ private fun AppToolbar(
           },
         )
         HorizontalDivider()
+        DropdownMenuItem(
+          text = { Text("Recover drafts…") },
+          leadingIcon = { Icon(Icons.Outlined.Restore, null) },
+          onClick = {
+            fileMenu = false
+            actions.browseDrafts()
+          },
+        )
         SectionLabel("RECENT FILES", Modifier.padding(16.dp, 10.dp))
         if (state.recent.isEmpty())
           DropdownMenuItem(text = { Text("No recent files") }, enabled = false, onClick = {})
@@ -789,6 +798,24 @@ private fun StatusBar(state: EditorState) {
       style = MaterialTheme.typography.labelSmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (state.checkpointError != null) {
+      TextButton(
+        { state.error = "Recovery failed · ${state.checkpointError}" },
+        modifier = Modifier.height(32.dp),
+      ) {
+        Text(
+          "Recovery failed",
+          color = MaterialTheme.colorScheme.error,
+          style = MaterialTheme.typography.labelSmall,
+        )
+      }
+    } else if (state.snapshot.dirty && state.checkpointRevision == state.snapshot.revision) {
+      Text(
+        "Recovery copy saved",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.primary,
+      )
+    }
     if (state.selection != null)
       Text(
         recordLabel(state.selection!!),

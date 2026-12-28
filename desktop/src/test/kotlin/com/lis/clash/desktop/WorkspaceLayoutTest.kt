@@ -5,6 +5,7 @@ import androidx.compose.ui.test.*
 import com.lis.clash.SaveFormat
 import com.lis.clash.editor.EditCommand
 import com.lis.clash.editor.IssueSeverity
+import com.lis.clash.editor.ProjectDraft
 import com.lis.clash.editor.RecordId
 import com.lis.clash.editor.RecordKind
 import com.lis.clash.editor.SaveDocument
@@ -36,6 +37,47 @@ class WorkspaceLayoutTest(
   private val height: Int,
   private val dark: Boolean,
 ) {
+  @Test
+  fun recoverDraftFromFileMenuOrLeaveItForLater() {
+    runDesktopComposeUiTest(width = width, height = height) {
+      val state = EditorState(SaveDocument.newScenario("Workshop")).apply { darkMode = dark }
+      val entry =
+        ProjectDraft.Entry(
+          java.util.UUID.randomUUID(),
+          java.time.Instant.parse("2026-01-21T12:15:00Z"),
+          "Winter passage",
+        )
+      var restored: java.util.UUID? = null
+      val actions =
+        EditorActions(
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          browseDrafts = { state.drafts = listOf(entry) },
+          restoreDraft = { restored = it },
+        )
+      setContent { EditorWindow(state, actions, false, {}, {}, {}) }
+      onNodeWithText("File").performClick()
+      onNodeWithText("Recover drafts…").performClick()
+      onNodeWithText("Winter passage").assertIsDisplayed()
+      assertActionVisible(onNodeWithText("Recover"))
+      savePreview("draft-recovery", captureToImage())
+      onNodeWithText("Later").performClick()
+      runOnIdle {
+        assertEquals(null, restored)
+        state.drafts = listOf(entry)
+      }
+      onNodeWithText("Recover").performClick()
+      runOnIdle {
+        assertEquals(entry.id, restored)
+        assertEquals(null, state.drafts)
+      }
+    }
+  }
+
   @Test
   fun installerScreenOnlyAcceptsAnExplicitFileAndNeverOpensTheEditor() {
     runDesktopComposeUiTest(width = width, height = height) {

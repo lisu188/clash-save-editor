@@ -67,6 +67,31 @@ class EditorState(initial: SaveDocument? = null) {
   internal var baselineLabel = "Session start"
     private set
 
+  internal var drafts by mutableStateOf<List<ProjectDraft.Entry>?>(null)
+  internal var draft: ProjectDraft? = null
+  internal var checkpointRevision by mutableStateOf<Long?>(null)
+  internal var checkpointError by mutableStateOf<String?>(null)
+
+  internal fun releaseDraft(discard: Boolean) {
+    val session = draft ?: return
+    draft = null
+    checkpointRevision = null
+    checkpointError = null
+    try {
+      if (discard) session.discard() else session.close()
+    } catch (failure: Exception) {
+      error = "Unable to close the recovery file · ${failure.message}"
+    }
+  }
+
+  internal fun restoreDraft(restored: ProjectDraft.Restored, prepared: DocumentSnapshot) {
+    install(restored.document, preparedSnapshot = prepared)
+    draft = restored.draft
+    checkpointRevision = prepared.revision
+    baselineLabel = "Recovered draft"
+    notice = "Draft recovered · Choose Save project to keep your work"
+  }
+
   internal var review by mutableStateOf<ComparisonReview?>(null)
   internal var creatingScenario by mutableStateOf(false)
   internal var editingBounds by mutableStateOf(false)
@@ -314,6 +339,7 @@ class EditorState(initial: SaveDocument? = null) {
       tool = MapTool.SELECT
     }
     currentSnapshot = nextSnapshot
+    if (!nextSnapshot.dirty) releaseDraft(discard = true)
     if (message != null) notice = message
   }
 
@@ -356,6 +382,8 @@ class EditorState(initial: SaveDocument? = null) {
     mapPanel = if (snapshot.players.any { it.active }) MapPanel.TOOLS else MapPanel.INSPECTOR
     inspectorOpen = true
     error = null
+    drafts = null
+    releaseDraft(discard = true)
     recoveryPath = null
     notice =
       if (source != null) "Opened ${source.fileName}"

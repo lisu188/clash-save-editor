@@ -7,6 +7,19 @@ clear navigation, and a map-focused workspace.
 
 ## Project recovery files
 
+While a document has unsaved changes the editor checks for a new revision every
+two seconds and writes it under `~/.clash-save-editor/recovery/`. **Recovery copy
+saved** confirms the current revision reached disk. The most recent edits may
+be missing if the editor stops before the next write. If a write fails, click
+**Recovery failed** for the reason. The editor retries after 15 seconds.
+
+After verifying the installer, the editor offers abandoned drafts. Choose
+**Recover** to open one or **Later** to keep it for another time. **Recover
+drafts…** is available on the welcome screen and in **File**. Choose **Save
+project** to keep the restored work. Saving the project, undoing to a clean
+state or confirming a discard when closing or replacing a document clears its
+checkpoint. Exporting a game slot leaves it in place.
+
 A recovery checkpoint is a separate, local project archive with a `.recovery`
 suffix. The writer takes a detached snapshot and replaces the previous file
 atomically. Each session has a unique ID and holds its own file lock while editing.
