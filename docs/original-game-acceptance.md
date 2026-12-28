@@ -128,8 +128,9 @@ known working Wine prefix and a minimal original-game session into a fresh nativ
 `/tmp/clash-editor-validation.*` directory. Set `CLASH_EDITOR_RUNTIME_ROOT=/dev/shm`
 to keep the runtime on a sufficiently large, executable Linux tmpfs. The launcher
 keeps home, cache, runtime files, temporary files and the Wine prefix in that
-session. Only the executable, startup configuration and links to the original
-DATA and AVI directories are used. The writable `save/`, `GFX/CACHE/` and
+session. The harness stages the original executable, startup configuration and
+the local STRATEG rules. DATA and AVI remain linked. Both simulated game paths
+resolve to the same private session. The writable `save/`, `GFX/CACHE/` and
 `output/` directories start empty. Append `--matrix` to the start command
 with `EXPORTED_DAT` pointing to the generated `0.dat` to stage slots 3 and 6
 in that same test session. The original
@@ -140,9 +141,11 @@ This is a local acceptance harness, not a retail installer. It requires Wine
 with a working 32-bit prefix, Xvfb, `xdotool`, `xdpyinfo`, `xwininfo`, ImageMagick's
 `import` and standard Linux utilities. Before using the commands below, set:
 
-- `REFERENCE` to a prepared reference directory containing `session/clash95.exe`
-  and `wine-prefix/`; the prefix's `drive_c/clash` must be a symlink, which the
-  harness retargets only inside its copied prefix.
+- `REFERENCE` to a prepared reference directory containing `session/clash95.exe`,
+  `session/STRATEG/CLASH.DAT`, `session/STRATEG/PRIOR`, `session/DATA/`,
+  `session/AVI/` and `wine-prefix/`. The prefix's `drive_c/clash` must be a
+  symlink. The harness retargets it only inside its copied prefix. An absent
+  rule file stops the test before launch, even for an otherwise valid save.
 - `EXPORTED_DAT` to the generated DAT's absolute path, with its matching FAC
   beside it.
 - `EVIDENCE` to a new or empty evidence directory. The harness rejects a nonempty

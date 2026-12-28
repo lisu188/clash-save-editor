@@ -8,6 +8,12 @@ if [[ "$mode" == start ]]; then
     out=$(realpath -m "${3:?evidence directory}")
     test -f "$reference/session/clash95.exe"
     test -d "$reference/wine-prefix"
+    for rule in CLASH.DAT PRIOR; do
+        test -f "$reference/session/STRATEG/$rule" || {
+            printf 'Missing original rule file STRATEG/%s in the test reference.\n' "$rule" >&2
+            exit 1
+        }
+    done
     test -f "${dat%.*}.fac"
     mkdir -p "$out"
     if [[ -n $(find "$out" -mindepth 1 -maxdepth 1 -print -quit) ]]; then
@@ -22,7 +28,7 @@ if [[ "$mode" == start ]]; then
     fi
     native=$(mktemp -d "$scratch/clash-editor-validation.XXXXXXXX")
     printf '%s\n' "$native" > "$out/native-session.txt"
-    mkdir -p "$native/game/"{save,output,GFX/CACHE} "$native/"{home,run,tmp}
+    mkdir -p "$native/game/"{save,output,GFX/CACHE,STRATEG} "$native/"{home,run,tmp}
     chmod 700 "$native/run"
     # Select only the program and startup configuration. A reference can contain links to
     # personal saves, output, cached art or tools. Never copy or follow those links.
@@ -32,6 +38,8 @@ if [[ "$mode" == start ]]; then
     for name in DATA AVI; do
         if [[ -d "$reference/session/$name" ]]; then ln -s "$(realpath "$reference/session/$name")" "$native/game/$name"; fi
     done
+    # These are the game's rules, separate from the numbered scenario DAT/FAC pairs.
+    cp "$reference/session/STRATEG/"{CLASH.DAT,PRIOR} "$native/game/STRATEG/"
     cp -a "$reference/wine-prefix" "$native/prefix"
     cp "$dat" "$native/game/save/0.dat"
     cp "${dat%.*}.fac" "$native/game/save/0.fac"
@@ -50,6 +58,10 @@ if [[ "$mode" == start ]]; then
     fi
     test -L "$native/prefix/drive_c/clash"
     ln -sfnT "$native/game" "$native/prefix/drive_c/clash"
+    # The original configuration can also address D:\\CLASH. Keep both paths in this session.
+    test -d "$native/prefix/dosdevices" && test ! -L "$native/prefix/dosdevices" || exit 1
+    ln -sfnT ../drive_c "$native/prefix/dosdevices/d:"
+    test "$(realpath "$native/prefix/dosdevices/d:/clash/save")" = "$native/game/save"
     sha256sum /mnt/c/clash/clash95.exe "$native/game/clash95.exe" > "$out/executable.sha256"
     cmp /mnt/c/clash/clash95.exe "$native/game/clash95.exe"
     # Choose an unused explicit display; -displayfd cannot create sockets reliably on WSLg.
