@@ -50,6 +50,34 @@ class ScenarioTemplateTest {
   }
 
   @Test
+  fun originalLoadFailurePromptsForExpansionAndLeavesEveryOtherByteUntouched() {
+    val doc =
+      ScenarioPlan(
+          "River crossing",
+          ScenarioTemplate.MIRRORED,
+          24,
+          40,
+          listOf(StartingSide("West"), StartingSide("East")),
+        )
+        .create()
+    val dat = doc.datBytes()
+    val fac = doc.facBytes()
+    assertTrue(doc.validate().isEmpty())
+    val issues = doc.validate(true)
+    assertEquals(1, issues.size)
+    assertEquals(IssueSeverity.WARNING, issues.single().severity)
+    assertTrue("100 × 100" in issues.single().message)
+    doc.execute(EditCommand.ResizeMap(100, 100))
+    assertTrue(doc.validate(true).isEmpty())
+    val expanded = doc.datBytes()
+    assertEquals(listOf(140016, 140020), dat.indices.filter { dat[it] != expanded[it] })
+    assertContentEquals(fac, doc.facBytes())
+    doc.undo()
+    assertContentEquals(dat, doc.datBytes())
+    assertContentEquals(fac, doc.facBytes())
+  }
+
+  @Test
   fun cropKeepsDormantTilesAndRejectsReferencesInBothDimensions() {
     val original = SaveDocument.newScenario()
     original.execute(EditCommand.ConfigurePlayer(0, true, true))

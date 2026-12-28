@@ -81,6 +81,10 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
       }
     }
   val errors = review.issues.count { it.severity == IssueSeverity.ERROR }
+  val customSize = review.export && ValidationIssue.CUSTOM_MAP_SIZE in review.issues
+  var acceptSize by remember(review) { mutableStateOf(false) }
+  val current = !state.busy && review.revision == state.document.revision
+  val canExport = current && errors == 0 && (!customSize || acceptSize)
   val dismiss = { state.review = null }
   LaunchedEffect(query, filter) { scroll.scrollToItem(0) }
   Dialog(
@@ -139,7 +143,8 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
         if (review.export)
           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(
-              if (errors == 0) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
+              if (review.issues.isEmpty()) Icons.Outlined.CheckCircle
+              else if (errors == 0) Icons.Outlined.WarningAmber else Icons.Outlined.ErrorOutline,
               null,
               tint =
                 if (errors == 0) MaterialTheme.colorScheme.primary
@@ -151,7 +156,12 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
                 if (review.issues.isEmpty()) "Weryfikacja zapisu zakończona pomyślnie"
                 else "Błędy · $errors    Ostrzeżenia · ${review.issues.size-errors}"
               else if (review.issues.isEmpty()) "Playable save checks passed"
-              else "$errors errors  ·  ${review.issues.size-errors} warnings",
+              else {
+                val warnings = review.issues.size - errors
+                val errorLabel = if (errors == 1) "error" else "errors"
+                val warningLabel = if (warnings == 1) "warning" else "warnings"
+                "$errors $errorLabel  ·  $warnings $warningLabel"
+              },
               Modifier.weight(1f).padding(start = 6.dp),
               style = MaterialTheme.typography.labelLarge,
             )
@@ -164,6 +174,49 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
                 Text(tr("Inspect diagnostics"))
               }
           }
+        if (customSize) {
+          Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+          ) {
+            Column(Modifier.fillMaxWidth().padding(10.dp, 6.dp)) {
+              Text(
+                tr(ValidationIssue.CUSTOM_MAP_SIZE.message),
+                style = MaterialTheme.typography.bodyMedium,
+              )
+              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                  Modifier.weight(1f).clickable(enabled = current) { acceptSize = !acceptSize },
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Checkbox(acceptSize, null, enabled = current, modifier = Modifier.size(20.dp))
+                  Text(
+                    "${tr("Keep this size")} · ${state.snapshot.mapWidth} × ${state.snapshot.mapHeight}",
+                    style = MaterialTheme.typography.labelLarge,
+                  )
+                }
+                OutlinedButton(
+                  enabled = current,
+                  onClick = {
+                    if (!state.busy && review.revision == state.document.revision) {
+                      dismiss()
+                      if (
+                        state.executeGroup(
+                          listOf(EditCommand.ResizeMap(100, 100)),
+                          "Resize map to 100 × 100",
+                        )
+                      )
+                        actions.export()
+                    }
+                  },
+                ) {
+                  Text(tr("Expand to 100 × 100 and review"))
+                }
+              }
+            }
+          }
+        }
         if (delta.companionChanged || delta.beforeEncoding != delta.afterEncoding) {
           Text(
             "FAC ${delta.beforeFacSize?:tr("absent")} → ${delta.afterFacSize?:tr("absent")} · ${delta.beforeEncoding} → ${delta.afterEncoding}",
@@ -309,12 +362,12 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
           if (review.export)
             Button(
               {
-                if (review.revision == state.document.revision && errors == 0) {
+                if (canExport && review.revision == state.document.revision && !state.busy) {
                   dismiss()
                   actions.confirmExport()
                 }
               },
-              enabled = errors == 0 && !state.busy && review.revision == state.document.revision,
+              enabled = canExport,
             ) {
               Text(tr("Choose export location…"))
             }

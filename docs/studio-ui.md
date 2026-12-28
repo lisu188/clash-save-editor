@@ -96,7 +96,16 @@ map with 16–100 columns and rows. Two players occupy opposite corners, four
 players use all corners, and Mirror match links both forces. Custom starts
 allow two to five players. Choose player names, controllers, starting units,
 strongholds, treasury, population, starting ground and roads. At least one
-human player is required. The entire layout can be undone.
+human player is required. The entire layout can be undone. Each player starts
+with a view of their own forces. The global camera follows the first human player.
+
+Templates default to **100 × 100**. The original game failed to load a smaller
+test map that opened after expanding it to 100 × 100. You can save smaller
+designs as projects. Export review for custom free-game sizes offers **Expand
+to 100 × 100 and review**. This changes the map in one undoable step and runs the
+checks again. Existing positions stay fixed and the previously hidden area becomes
+visible. To keep the current dimensions, tick **Keep this size** in this review.
+A structurally valid custom size may still fail to open in the original game.
 
 Use **Tools → Map size and turn** to change the active rectangle, turn owner
 or viewed player. Resizing keeps the top left fixed and leaves dormant tile

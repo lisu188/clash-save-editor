@@ -158,8 +158,8 @@ saves before and after a reload.
 
 | Slot | Scenario | Size | Human sides | Test coverage |
 | --- | --- | --- | --- | --- |
-| 0 | River crossing | 40 × 24 | 2 | Mirrored starts and a straight road |
-| 3 | Four corners | 48 × 36 | 4 | Sand, roads, different starting units and treasuries |
+| 0 | River crossing | 100 × 100, expanded from 40 × 24 | 2 | Mirrored starts and a straight road |
+| 3 | Four corners | 100 × 100, expanded from 48 × 36 | 4 | Sand, roads, different starting units and treasuries |
 | 6 | Five houses | 100 × 100 | 5 | Seven armies, five garrisons and building schemes |
 
 The fixture test verifies repeatable exports and project round trips. Running

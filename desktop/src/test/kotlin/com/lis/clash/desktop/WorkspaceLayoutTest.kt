@@ -441,6 +441,62 @@ class WorkspaceLayoutTest(
     }
 
   @Test
+  fun smallerDraftNeedsAnExplicitChoiceBeforeExportAndExpansionCanBeUndone() =
+    runDesktopComposeUiTest(width = width, height = height) {
+      val doc =
+        com.lis.clash.editor
+          .ScenarioPlan(
+            "River crossing",
+            com.lis.clash.editor.ScenarioTemplate.MIRRORED,
+            24,
+            40,
+            listOf(
+              com.lis.clash.editor.StartingSide("North"),
+              com.lis.clash.editor.StartingSide("South"),
+            ),
+          )
+          .create()
+      val before = doc.datBytes()
+      val state = EditorState(doc).apply { darkMode = dark }
+      var accepted = 0
+      fun review() {
+        state.review =
+          ComparisonReview(
+            compareSaves(requireNotNull(state.exportBaseline), doc),
+            "Draft",
+            doc.revision,
+            true,
+            state.runExportChecks(),
+          )
+      }
+      val actions = EditorActions({}, {}, {}, {}, { review() }, {}, confirmExport = { accepted++ })
+      setContent { EditorWindow(state, actions, false, {}, {}, {}) }
+      onNodeWithText("Export save").performClick()
+      onNodeWithText("Choose export location…").assertIsNotEnabled()
+      assertActionVisible(onNodeWithText("Expand to 100 × 100 and review"))
+      savePreview("custom-map-review", captureToImage())
+      onNodeWithText("Keep this size", substring = true).performClick()
+      onNodeWithText("Choose export location…").assertIsEnabled()
+      onNodeWithText("Cancel").performClick()
+      onNodeWithText("Export save").performClick()
+      onNodeWithText("Choose export location…").assertIsNotEnabled()
+      onNodeWithText("Expand to 100 × 100 and review").performClick()
+      onNodeWithText("Keep this size", substring = true).assertDoesNotExist()
+      onNodeWithText("Choose export location…").assertIsEnabled()
+      runOnIdle {
+        assertEquals(0, accepted)
+        assertEquals(100, state.snapshot.mapWidth)
+        assertEquals(100, state.snapshot.mapHeight)
+        assertEquals(doc.revision, state.review?.revision)
+      }
+      onNodeWithText("Cancel").performClick()
+      runOnIdle {
+        state.undo()
+        assertTrue(before.contentEquals(doc.datBytes()))
+      }
+    }
+
+  @Test
   fun reviewProtectsExportAndLocatesAChangedRecord() =
     runDesktopComposeUiTest(width = width, height = height) {
       val doc = previewDocument()

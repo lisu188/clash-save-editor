@@ -8,7 +8,9 @@ import java.nio.file.Path
 internal fun scenarios(): Map<Int, SaveDocument> {
   val sides = listOf("North", "South", "East", "West", "Center").map { StartingSide(it) }
   val mirror =
-    ScenarioPlan("River crossing", ScenarioTemplate.MIRRORED, 40, 24, sides.take(2)).create()
+    ScenarioPlan("River crossing", ScenarioTemplate.MIRRORED, 40, 24, sides.take(2))
+      .create()
+      .apply { execute(EditCommand.ResizeMap(100, 100)) }
   val corners =
     ScenarioPlan(
         "Four corners",
@@ -19,6 +21,7 @@ internal fun scenarios(): Map<Int, SaveDocument> {
         sand = true,
       )
       .create()
+      .apply { execute(EditCommand.ResizeMap(100, 100)) }
   val hosts = ScenarioPlan("Five houses", ScenarioTemplate.CUSTOM, 100, 100, sides).create()
   for (i in sides.indices) {
     hosts.execute(EditCommand.AddUnit(RecordId(RecordKind.ARMY, i), 2))

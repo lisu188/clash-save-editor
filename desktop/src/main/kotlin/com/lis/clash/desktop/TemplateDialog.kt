@@ -22,8 +22,8 @@ import kotlinx.coroutines.*
 internal fun TemplateDialog(state: EditorState) {
   var template by remember { mutableStateOf(ScenarioTemplate.DUEL) }
   var scenarioName by remember { mutableStateOf("Borderlands") }
-  var columns by remember { mutableStateOf("48") }
-  var rows by remember { mutableStateOf("36") }
+  var columns by remember { mutableStateOf("100") }
+  var rows by remember { mutableStateOf("100") }
   var road by remember { mutableStateOf(true) }
   var sand by remember { mutableStateOf(false) }
   var treasury by remember { mutableStateOf("200") }
@@ -157,7 +157,10 @@ internal fun TemplateDialog(state: EditorState) {
               singleLine = true,
             )
             Dimensions(columns, rows, { columns = it }, { rows = it }, enabled)
-            Text(tr("16–100 tiles per side"), style = MaterialTheme.typography.labelSmall)
+            Text(
+              tr("16–100 tiles per side · 100 × 100 recommended for Clash"),
+              style = MaterialTheme.typography.labelSmall,
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               for ((id, title) in listOf(0 to "Grassland", 4 to "Sand")) {
                 FilterChip(
@@ -430,6 +433,11 @@ internal fun MapSettingsDialog(state: EditorState) {
           ),
         )
         Dimensions(columns, rows, { columns = it }, { rows = it }, !state.busy)
+        if (columns.toIntOrNull() != 100 || rows.toIntOrNull() != 100)
+          Text(
+            tr(ValidationIssue.CUSTOM_MAP_SIZE.message),
+            style = MaterialTheme.typography.bodySmall,
+          )
         if (choices.isNotEmpty()) {
           DialogChoice("Turn owner", turn, choices, !state.busy, { turn = it })
           DialogChoice("Viewed player", player, choices, !state.busy, { player = it })

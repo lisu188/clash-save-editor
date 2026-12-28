@@ -457,6 +457,14 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         )
     }
     if (forExport) {
+      if (
+        columns in 1..100 &&
+          rows in 1..100 &&
+          (columns != 100 || rows != 100) &&
+          b.int(F.ACTIVE_MISSION_FILE_OFFSET) == -1
+      ) {
+        issues += ValidationIssue.CUSTOM_MAP_SIZE
+      }
       val visibleTiles =
         (0 until rows.coerceIn(0, 100)).flatMap { r ->
           (0 until columns.coerceIn(0, 100)).map { c -> toIndex(r, c) }

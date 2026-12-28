@@ -26,7 +26,16 @@ data class ValidationIssue(
   val severity: IssueSeverity,
   val message: String,
   val recordId: RecordId? = null,
-)
+) {
+  companion object {
+    val CUSTOM_MAP_SIZE =
+      ValidationIssue(
+        IssueSeverity.WARNING,
+        "A smaller test map failed to load in Clash. Use 100 × 100 for best compatibility.",
+        RecordId(RecordKind.SAVE),
+      )
+  }
+}
 
 data class PropertySnapshot(val name: String, val value: String, val editable: Boolean)
 

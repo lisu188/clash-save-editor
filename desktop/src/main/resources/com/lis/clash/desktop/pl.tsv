@@ -1,12 +1,14 @@
 + Add army	+ Dodaj armię
 + Add building	+ Dodaj budynek
 16–100 tiles per side	Od 16 do 100 pól na bok
+16–100 tiles per side · 100 × 100 recommended for Clash	16–100 pól na bok · Do gry zalecamy 100 × 100
 500 army slots  ·  100 building slots  ·  5 players	500 miejsc na armie  ·  100 miejsc na budynki  ·  5 graczy
 A WORLD OF YOUR OWN	TWÓJ WŁASNY ŚWIAT
 A blank world, ready for your ideas. Start with players, then give them a place to begin.	Zacznij od dodania graczy. Następnie przygotuj dla nich pozycje startowe.
 A clean report cannot establish executable compatibility. Verify an exported copy in Clash.	Pozytywny wynik nie gwarantuje zgodności z grą. Sprawdź wyeksportowaną kopię w Clash.
 A fresh start	Na dobry początek
 A playable scenario needs at least two active players, including one human. You can save your project at any time.	Do gry potrzeba co najmniej dwóch aktywnych graczy, w tym jednego człowieka. Projekt możesz zapisać w każdej chwili.
+A smaller test map failed to load in Clash. Use 100 × 100 for best compatibility.	Mniejsza mapa testowa nie wczytała się w grze Clash. Zalecany rozmiar to 100 × 100.
 ACTIVE PLAYERS	AKTYWNI GRACZE
 Action points	Punkty akcji
 Activate players to compare their starting positions.	Włącz graczy, aby porównać pozycje startowe.
@@ -177,6 +179,7 @@ Enter a whole number for the brush value.	Podaj wartość pędzla jako liczbę c
 Erase	Usuń
 Error	Błąd
 Esc to finish	Esc kończy
+Expand to 100 × 100 and review	Powiększ do 100 × 100 i sprawdź
 Explore your world	Poznaj swój świat
 Export checks passed for this revision.	Ta wersja przeszła weryfikację eksportu.
 Export game save slot (DAT + FAC)	Eksportuj zapis gry (DAT + FAC)
@@ -236,6 +239,7 @@ Installer not found. Choose the GOG setup file again.	Nie znaleziono instalatora
 Installer path	Ścieżka do instalatora
 Intelligence	Poziom trudności
 Interrupted game save detected · Recovery is available	Wykryto przerwany zapis gry · Można go odzyskać
+Keep this size	Zachowaj ten rozmiar
 Language	Język
 Later	Później
 Layers	Warstwy
