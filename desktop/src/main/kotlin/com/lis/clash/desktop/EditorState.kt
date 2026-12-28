@@ -102,6 +102,55 @@ class EditorState(initial: SaveDocument? = null) {
   internal var marquee by mutableStateOf(false)
     private set
 
+  internal var clipboard by mutableStateOf<MapFragment?>(null)
+    private set
+
+  internal var pasting by mutableStateOf(false)
+    private set
+
+  internal fun copyArea() {
+    val area = region ?: return
+    if (busy || !hasDocument) return
+    try {
+      val copy =
+        document.copyRegion(
+          area.top,
+          area.left,
+          area.columns,
+          area.rows,
+          MapFragment.Layers(showTerrain, showOverlays, showRoads, showTraps),
+          visibleFormations().map { it.id }.toSet(),
+        )
+      tool = MapTool.SELECT
+      clipboard = copy
+      notice =
+        "Copied ${area.columns} × ${area.rows} tiles and ${copy.entities.size} formations · Ctrl+V to paste"
+    } catch (failure: Exception) {
+      error = failure.message ?: failure.javaClass.simpleName
+    }
+  }
+
+  internal fun startPaste() {
+    if (busy || !hasDocument || clipboard == null) return
+    page = WorkspacePage.MAP
+    tool = MapTool.SELECT
+    pasting = true
+    notice = "Click the top left of an empty area · Esc to finish"
+  }
+
+  internal fun pasteAt(slot: Int) {
+    val copy = clipboard ?: return
+    if (busy || !pasting) return
+    try {
+      val ids = document.pasteRegion(copy, slot / 100, slot % 100)
+      val end = slot + 100 * (copy.rows - 1) + copy.columns - 1
+      refresh("Pasted ${copy.columns} × ${copy.rows} at ${slot/100},${slot%100} · Esc to finish")
+      selectGroup(ids.toSet(), MapRegion(slot, end), open = false)
+    } catch (failure: Exception) {
+      notice = failure.message ?: failure.javaClass.simpleName
+    }
+  }
+
   internal var stamp by mutableStateOf<PlacementStamp?>(null)
     private set
 
@@ -163,6 +212,7 @@ class EditorState(initial: SaveDocument? = null) {
     set(value) {
       chosenTool = value
       gesture++
+      pasting = false
       stamp = null
       marquee = false
       if (value != MapTool.SELECT) {
@@ -256,6 +306,7 @@ class EditorState(initial: SaveDocument? = null) {
     selection = null
     camera = MapCamera()
     placementPlayer = null
+    clipboard = null
     paletteObjects = false
     request = null
     tool = MapTool.SELECT

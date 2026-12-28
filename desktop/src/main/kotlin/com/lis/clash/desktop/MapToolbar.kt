@@ -79,12 +79,23 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
       Icons.Outlined.NearMe,
       "Select and pan",
       !state.busy,
-      state.tool == MapTool.SELECT && state.stamp == null && !state.marquee,
+      state.tool == MapTool.SELECT && state.stamp == null && !state.marquee && !state.pasting,
     ) {
       state.cancelMapTool()
     }
     MapIconButton(Icons.Outlined.SelectAll, "Select rectangle", !state.busy, state.marquee) {
       state.startMarquee()
+    }
+    MapIconButton(Icons.Outlined.ContentCopy, "Copy region", !state.busy && state.region != null) {
+      state.copyArea()
+    }
+    MapIconButton(
+      Icons.Outlined.ContentPaste,
+      "Paste region",
+      !state.busy && state.clipboard != null,
+      state.pasting,
+    ) {
+      state.startPaste()
     }
     MapIconButton(
       Icons.Outlined.Fort,

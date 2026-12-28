@@ -288,6 +288,26 @@ private fun AppToolbar(
           state.redo()
         },
       )
+      HorizontalDivider()
+      DropdownMenuItem(
+        text = { Text("Copy region") },
+        trailingIcon = { Text("Ctrl+C") },
+        enabled = state.page == WorkspacePage.MAP && state.region != null,
+        onClick = {
+          close()
+          state.copyArea()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text("Paste region") },
+        trailingIcon = { Text("Ctrl+V") },
+        enabled = state.clipboard != null,
+        onClick = {
+          close()
+          state.startPaste()
+        },
+      )
+      HorizontalDivider()
       DropdownMenuItem(
         text = { Text("Edit history") },
         onClick = {

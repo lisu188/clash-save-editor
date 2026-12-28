@@ -122,6 +122,15 @@ group together. The inspector can transfer a group to a different player,
 restore health, adjust morale or fatigue and remove the selected formations.
 Each group action is a single undo step. Hidden formations are excluded.
 
+**Copy region** takes a snapshot of a rectangular selection. The visible terrain,
+overlays, roads, traps and filtered formations are included. Include all four
+cells of a large building, or hide buildings first. An unsupported tile ID
+requires hiding its layer. **Paste region** previews the rectangle at the
+pointer. Amber means checking, green means valid and red marks a blocked
+destination. Click an empty area to paste again or press Esc to finish. Each
+paste allocates new army and building slots and updates companion facts in one
+undo step. The clipboard stays inside the open document.
+
 The following shortcuts work with focus on the map.
 
 | Keys | Action |
@@ -129,6 +138,7 @@ The following shortcuts work with focus on the map.
 | S or Escape | Select and pan |
 | R | Select rectangle |
 | Ctrl+A | Select all visible formations |
+| Ctrl+C, Ctrl+V | Copy the rectangle, then preview and paste |
 | Ctrl+D | Duplicate one formation with a new position |
 | Delete | Confirm removal of selected formations |
 | B, F, I | Freehand brush, flood fill, eyedropper |

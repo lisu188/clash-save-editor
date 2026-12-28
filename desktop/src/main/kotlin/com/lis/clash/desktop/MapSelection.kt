@@ -108,6 +108,8 @@ internal fun EditorState.mapKey(event: KeyEvent): Boolean {
   val selected = groupOnMap()
   if (event.isCtrlPressed) {
     when (event.key) {
+      Key.C -> if (region != null) copyArea() else return false
+      Key.V -> if (clipboard != null) startPaste() else return false
       Key.D -> request = ActionRequest("clone", selected.singleOrNull()?.id ?: return false)
       Key.A -> selectGroup(visibleFormations().map { it.id }.toSet())
       else -> return false

@@ -205,23 +205,27 @@ fun WorldMap(state: EditorState) {
   var draggingArea by remember(input) { mutableStateOf<MapRegion?>(null) }
   var target by remember(input) { mutableStateOf<Int?>(null) }
   val placementSlot = if (drag != null) target else hovered
+  val part = state.clipboard?.takeIf { state.pasting && !state.busy }
+  val pasteCheck = checkPaste(document, snapshot.revision, part, placementSlot)
   val problem =
-    remember(input, placementSlot, drag, stamp) {
-      when {
-        state.busy -> null
-        drag != null ->
-          if (placementSlot == null) "Outside the map"
-          else document.placementProblem(drag!!.at(placementSlot))
-        stamp != null && placementSlot != null ->
-          document.creationProblem(stamp.command(placementSlot))
-        else -> null
+    pasteCheck?.problem
+      ?: remember(input, placementSlot, drag, stamp) {
+        when {
+          state.busy -> null
+          drag != null ->
+            if (placementSlot == null) "Outside the map"
+            else document.placementProblem(drag!!.at(placementSlot))
+          stamp != null && placementSlot != null ->
+            document.creationProblem(stamp.command(placementSlot))
+          else -> null
+        }
       }
-    }
   fun hit(slot: Int) = visible.lastOrNull { MapRegion(slot, slot).intersects(it) }
   val selectionAction by
     rememberUpdatedState<(Int) -> Unit>({ slot ->
       when {
         state.busy || intent.pan || intent.cancel -> Unit
+        part != null -> state.pasteAt(slot)
         stamp != null -> state.place(stamp, slot)
         painting -> {
           state.selection = RecordId(RecordKind.TILE, slot)
@@ -343,7 +347,7 @@ fun WorldMap(state: EditorState) {
                   if (!intent.pan && !intent.cancel) {
                     when {
                       painting -> extend(down.position, trigger.position)
-                      first == null || stamp != null -> Unit
+                      first == null || stamp != null || part != null -> Unit
                       state.marquee || intent.add ->
                         draggingArea = MapRegion(first, slotAt(trigger.position) ?: first)
                       else ->
@@ -400,12 +404,15 @@ fun WorldMap(state: EditorState) {
           val cell = viewport.cellSize
           val ox = viewport.x
           val oy = viewport.y
-          snapshot.tiles.forEach { tile ->
-            if (tile.row >= rows || tile.column >= columns) return@forEach
-            val left = ox + tile.column * cell
-            val top = oy + tile.row * cell
+          snapshot.tiles.forEach { original ->
+            if (original.row >= rows || original.column >= columns) return@forEach
+            val left = ox + original.column * cell
+            val top = oy + original.row * cell
             if (left + cell < 0 || top + cell < 0 || left > size.width || top > size.height)
               return@forEach
+            val tile =
+              if (part != null && placementSlot != null) part.previewTile(original, placementSlot)
+              else original
             val ground = if (state.showTerrain) art?.tiles?.get(tile.terrain) else null
             if (ground != null) sprite(ground, left, top, cell)
             else
@@ -605,8 +612,31 @@ fun WorldMap(state: EditorState) {
             entity.extent,
             selectedColor,
           )
-          val placementColor = if (problem == null) Color(0xFF82FA98) else Color(0xFFFF6056)
+          val placementColor =
+            when {
+              problem != null -> Color(0xFFFF6056)
+              part != null && pasteCheck == null -> Color(0xFFFFD27B)
+              else -> Color(0xFF82FA98)
+            }
           if (!state.busy && placementSlot != null) {
+            if (part != null) {
+              val row = placementSlot / 100
+              val col = placementSlot % 100
+              for (entity in part.entities) {
+                val y = row + entity.row
+                val x = col + entity.column
+                if (art != null && cell >= 16f)
+                  drawClashEntity(art, entity, ox + x * cell, oy + y * cell, cell)
+                else
+                  drawRect(
+                    playerColors.getOrElse(entity.owner) { placementColor },
+                    Offset(ox + x * cell, oy + y * cell),
+                    Size(entity.extent * cell, entity.extent * cell),
+                  )
+                frame(y, x, entity.extent, entity.extent, placementColor)
+              }
+              frame(row, col, part.columns, part.rows, placementColor, true)
+            }
             drag?.let { moving ->
               moving.at(placementSlot).forEachIndexed { i, move ->
                 val entity = moving.entities[i]
@@ -665,6 +695,8 @@ fun WorldMap(state: EditorState) {
       )
       Text(
         if (problem != null) problem
+        else if (part != null)
+          "Paste ${part.columns} × ${part.rows} · ${part.entities.size} formations · Esc to finish"
         else if (drag != null)
           "Move ${drag!!.entities.size} · ${target?.div(100)},${target?.rem(100)}"
         else if (draggingArea != null) "${draggingArea!!.columns} × ${draggingArea!!.rows} tiles"

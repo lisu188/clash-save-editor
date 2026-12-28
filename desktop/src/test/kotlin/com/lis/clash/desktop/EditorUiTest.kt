@@ -362,6 +362,73 @@ class EditorUiTest {
   }
 
   @Test
+  fun rectangleCanBeCopiedWithKeysAndPastedRepeatedlyWithoutMovingOriginals() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    doc.execute(EditCommand.CreateBuilding(39, 39, 0))
+    doc.execute(EditCommand.CreateArmy(44, 44, 0))
+    doc.execute(EditCommand.PaintTiles(listOf(4242), 4, road = 866))
+    doc.markSaved()
+    val original = doc.datBytes()
+    val rev = doc.revision
+    val state = EditorState(doc)
+    show(state)
+    val map = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    fun cell(index: Int) =
+      state.camera.view.value.let { v ->
+        Offset(v.x + (index + .5f) * v.cellSize, v.y + (index + .5f) * v.cellSize)
+      }
+    compose.onNodeWithContentDescription("Copy region").assertIsNotEnabled()
+    compose.onNodeWithContentDescription("Select rectangle").performClick()
+    map.performTouchInput {
+      down(cell(46))
+      moveTo(cell(38))
+      up()
+    }
+    compose.onNodeWithContentDescription("Copy region").assertIsEnabled()
+    map.performKeyInput {
+      withKeyDown(Key.CtrlLeft) {
+        pressKey(Key.C)
+        pressKey(Key.V)
+      }
+    }
+    compose.runOnIdle {
+      assertTrue(state.pasting)
+      assertEquals(9, state.clipboard?.rows)
+    }
+    map.performMouseInput { moveTo(cell(39)) }
+    compose.waitUntil(5000) {
+      compose
+        .onAllNodesWithText("Paste area is occupied", substring = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
+    map.performTouchInput { click(cell(39)) }
+    compose.runOnIdle {
+      assertEquals(rev, doc.revision)
+      assertFalse(doc.dirty)
+    }
+    map.performTouchInput { click(cell(52)) }
+    map.performTouchInput { click(cell(64)) }
+    compose.runOnIdle {
+      assertEquals(rev + 2, doc.revision)
+      assertEquals(6, state.snapshot.entities.size)
+      assertEquals(866, state.snapshot.tiles[5656].road)
+      assertEquals(866, state.snapshot.tiles[6868].road)
+      assertEquals(2, state.selectedIds.size)
+    }
+    map.performKeyInput { pressKey(Key.Escape) }
+    compose.runOnIdle {
+      assertFalse(state.pasting)
+      state.undo()
+      state.undo()
+      assertContentEquals(original, doc.datBytes())
+      state.install(SaveDocument.newScenario())
+      assertEquals(null, state.clipboard)
+    }
+  }
+
+  @Test
   fun groupDragRespectsCornerOffsetRejectsCollisionAndAppliesOneUndo() {
     val doc = SaveDocument.newScenario()
     doc.execute(EditCommand.ConfigurePlayer(0, true, true))
