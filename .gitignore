@@ -43,6 +43,10 @@ clash95.c
 *.pcx
 *.s32
 *.gfx
+*.dlx
+*.data
+/STRATEG/
+/strateg/
 *.pal
 *.map
 *.mab

@@ -72,6 +72,27 @@ use any casing of `.fac`. The editor preserves its spelling and refuses to choos
 between multiple matches. See [safety and integrity](reverse-engineering/safety-and-integrity.md)
 for the distinction between recoverable pair replacement and single-DAT MCP writes.
 
+## Keeping the installer private
+
+Keep the offline setup outside this repository. **Remember this file** saves the
+path in your local preferences. The app verifies the selected file on each
+launch and decodes the graphics in memory. Change the selection or clear
+**Remember this installer** from the graphics menu.
+
+Use `python tools/check-public-boundary.py` to check tracked files. After building
+the portable ZIP run the package check from the repository root.
+
+```sh
+python tools/check-public-boundary.py --package desktop/build/distributions/ClashSaveEditor-windows-x64.zip
+python tools/test-public-boundary.py
+```
+
+These checks inspect the ZIP and its JARs, limit application resources to the
+language catalog and build metadata, and flag common game filenames, headers
+and save sizes. The documentation screenshot has a recorded SHA-256. Refresh
+it only from a reviewed synthetic render with no installer configured. Keep
+any local renders with game artwork in ignored private output directories.
+
 ## Tests and CI
 
 ```sh
