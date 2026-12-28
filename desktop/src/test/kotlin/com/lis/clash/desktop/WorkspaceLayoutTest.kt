@@ -76,6 +76,7 @@ class WorkspaceLayoutTest(
       onNodeWithText("Maluj teren").performClick()
       onNodeWithText("Paleta").assertIsDisplayed()
       onNodeWithText("Pola").assertIsDisplayed()
+      onNodeWithContentDescription("Mapa świata, 100 kolumn", substring = true).assertExists()
       savePreview("polish-map", captureToImage())
       onNodeWithText("Obiekty").performClick()
       onNodeWithText("Ustawienia graczy").assertIsDisplayed()
@@ -108,7 +109,7 @@ class WorkspaceLayoutTest(
           )
           .create()
       runOnIdle {
-        state.install(example)
+        state.installTemplate(example, example.snapshot())
         state.openReport(false)
       }
       onNode(hasText("Summer") and hasText("Człowiek")).assertIsDisplayed()
@@ -118,6 +119,8 @@ class WorkspaceLayoutTest(
       onNodeWithText("Gotowe").performClick()
       runOnIdle { state.page = WorkspacePage.ARMIES }
       onNodeWithText("+ Dodaj armię").assertIsDisplayed()
+      onNodeWithText("Armia 0").assertIsDisplayed()
+      onNodeWithText("Army 0").assertDoesNotExist()
       savePreview("polish-armies", captureToImage())
       onNodeWithText("Widok").performClick()
       onNodeWithText("English").performClick()
@@ -246,7 +249,7 @@ class WorkspaceLayoutTest(
 
       val fixture = previewDocument()
       runOnIdle {
-        state.install(fixture)
+        state.installTemplate(fixture, fixture.snapshot())
         state.select(RecordId(RecordKind.ARMY, 0))
       }
       assertActionVisible(onNode(hasText("Save project") and hasClickAction()))
@@ -359,7 +362,7 @@ class WorkspaceLayoutTest(
       doc.execute(EditCommand.PaintTiles(listOf(2023), overlay = 728))
       doc.execute(EditCommand.PaintTiles(listOf(2422), terrain = 752))
       runOnIdle {
-        state.install(doc)
+        state.installTemplate(doc, doc.snapshot())
         state.select(army)
       }
       onNodeWithText("100%").assertExists()

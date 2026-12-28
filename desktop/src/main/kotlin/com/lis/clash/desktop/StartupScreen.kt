@@ -332,6 +332,7 @@ private fun RecentDocuments(state: EditorState, actions: EditorActions) {
 private fun RecentDocument(path: String, enabled: Boolean, onClick: () -> Unit) {
   val fileName = path.substringAfterLast('\\').substringAfterLast('/')
   val project = fileName.endsWith(".clashproj", ignoreCase = true)
+  val openLabel = tr(if (project) "Open recent project" else "Open recent save")
   TooltipArea(
     tooltip = {
       Surface(
@@ -354,7 +355,7 @@ private fun RecentDocument(path: String, enabled: Boolean, onClick: () -> Unit) 
       enabled = enabled,
       modifier =
         Modifier.fillMaxWidth().semantics {
-          contentDescription = "Open recent ${if (project) "project" else "save"} $fileName, $path"
+          contentDescription = "$openLabel $fileName, $path"
         },
       color = MaterialTheme.colorScheme.surface,
       shape = RoundedCornerShape(6.dp),
@@ -403,10 +404,11 @@ private fun RecentDocument(path: String, enabled: Boolean, onClick: () -> Unit) 
 /** Decorative vector cartography; independent of game artwork and the current document. */
 @Composable
 private fun CartographyIllustration(modifier: Modifier) {
+  val description = tr("Illustrated landscape with a river, forests and a castle")
   Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF253F37))) {
     Canvas(
       Modifier.fillMaxSize().semantics {
-        contentDescription = "Illustrated landscape with a river, forests and a castle"
+        contentDescription = description
       },
     ) {
       val w = size.width

@@ -25,7 +25,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
   val entities = all.filter { entity ->
     (state.ownerFilter == null || entity.owner == state.ownerFilter) &&
       (state.query.isBlank() ||
-        "${entity.name} ${entity.id.slot} ${playerName(state, entity.owner)} ${entity.owner} ${entity.row} ${entity.column}"
+        "${state.language.entityName(entity)} ${entity.name} ${entity.id.slot} ${playerName(state, entity.owner)} ${entity.owner} ${entity.row} ${entity.column}"
           .contains(state.query, true))
   }
   val armies = kind == RecordKind.ARMY
@@ -189,7 +189,7 @@ internal fun EntityTable(state: EditorState, kind: RecordKind, create: (String) 
                 TableText("#${entity.id.slot}", .55f)
                 Column(Modifier.weight(2.3f).padding(end = 8.dp)) {
                   Text(
-                    entity.name.ifBlank { state.language.text(recordLabel(entity.id)) },
+                    state.language.entityName(entity),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,

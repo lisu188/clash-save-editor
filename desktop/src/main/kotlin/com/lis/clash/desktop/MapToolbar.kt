@@ -337,7 +337,7 @@ internal fun MapPlayerFilter(state: EditorState) {
   val owner = state.ownerFilter
   val label =
     owner?.let { slot ->
-      state.snapshot.players.find { it.id.slot == slot }?.name ?: "Player $slot"
+      playerName(state, slot)
     } ?: tr("All players")
   LaunchedEffect(state.busy) { if (state.busy) expanded = false }
   Box {

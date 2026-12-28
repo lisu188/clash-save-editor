@@ -6,60 +6,107 @@
 A WORLD OF YOUR OWN	TWÓJ WŁASNY ŚWIAT
 A blank world, ready for your ideas. Start with players, then give them a place to begin.	Zacznij od dodania graczy. Następnie przygotuj dla nich pozycje startowe.
 A clean report cannot establish executable compatibility. Verify an exported copy in Clash.	Pozytywny wynik nie gwarantuje zgodności z grą. Sprawdź wyeksportowaną kopię w Clash.
+A formation cannot move twice in one drag	W jednym przeciągnięciu można przesunąć daną formację tylko raz
 A fresh start	Na dobry początek
 A playable scenario needs at least two active players, including one human. You can save your project at any time.	Do gry potrzeba co najmniej dwóch aktywnych graczy, w tym jednego człowieka. Projekt możesz zapisać w każdej chwili.
+A scheme belongs to a building	Schemat można przypisać tylko do budynku
+A site at {1},{2} would be outside the map	Miejsce specjalne z pola {1},{2} znalazłoby się poza mapą
+A site cannot overlap a trap	Miejsce specjalne nie może nakładać się na pułapkę
+A site cannot overlap an entity	Miejsce specjalne nie może nakładać się na obiekt
 A smaller test map failed to load in Clash. Use 100 × 100 for best compatibility.	Mniejsza mapa testowa nie wczytała się w grze Clash. Zalecany rozmiar to 100 × 100.
+A trap at {1},{2} would be outside the map	Pułapka z pola {1},{2} znalazłaby się poza mapą
+A trap cannot overlap an entity	Pułapka nie może nakładać się na obiekt
+A trap needs clear ordinary ground	Pułapka wymaga wolnego zwykłego pola
 ACTIVE PLAYERS	AKTYWNI GRACZE
+AI intelligence	Poziom SI
 Action points	Punkty akcji
 Activate players to compare their starting positions.	Włącz graczy, aby porównać pozycje startowe.
 Active	Aktywny
+Active Mission Index	Numer aktywnej misji
+Active Production Licence Slot Index	Pozycja aktywnego uprawnienia
+Active licence	Aktywne uprawnienie
 Active map dimensions control visible cells. The file always stores 100 cells per row.	Rozmiar mapy określa widoczne pola. Każdy wiersz w pliku zawiera zawsze 100 pól.
 Active players	Aktywni gracze
 Add a settlement to give your players a place to begin.	Umieść pierwszą osadę gracza.
 Add a unit	Dodaj jednostkę
 Add unit	Dodaj jednostkę
+Add unit to army #{1}	Dodano jednostkę · Armia nr {1}
+Add unit to building #{1}	Dodano jednostkę · Budynek nr {1}
+Add-ons	Rozbudowa
+Adjust units in army #{1}	Zmieniono jednostki · Armia nr {1}
+Adjust units in building #{1}	Zmieniono jednostki · Budynek nr {1}
+Adjust {1} units	Zmieniono jednostki · {1}
 Advanced mask	Maska bitowa
 Advanced properties	Zaawansowane właściwości
 Advanced session fields	Zaawansowane pola sesji
 Advanced trap mask	Maska bitowa pułapki
+Ai Intelligence	Poziom SI
 All changes saved	Zapisano wszystkie zmiany
 All players	Wszyscy gracze
 All records	Wszystkie rekordy
 All units in these formations will also be removed. One undo restores the group.	Wszystkie jednostki w wybranych obiektach również zostaną usunięte. Jedno cofnięcie przywróci całą grupę.
 Amber · Occupied    Red · Blocked ground	Żółty · Zajęte    Czerwony · Teren niedostępny
 An army or settlement for each player.	Armia lub osada dla każdego gracza.
+Appearance	Wygląd
 Apply	Zastosuj
 Apply to selection	Zastosuj do zaznaczenia
 Armies	Armie
 Armies & buildings	Armie i budynki
 Army	Armia
+Army #{1} has a waypoint outside the new map	Punkt trasy armii nr {1} znalazłby się poza mapą
+Army #{1} has an invalid path length	Armia nr {1} ma błędną długość trasy
+Army #{1} would be outside the map	Armia nr {1} znalazłaby się poza mapą
+Army #{1} · {2} / {3} · {4},{5}	Armia #{1} · {2} / {3} · {4},{5}
+Army Fact Handle	Identyfikator faktu armii
+Army unit	Jednostka armii
 At least one player must be human	Przynajmniej jednym graczem musi sterować człowiek
 At least two players, with one human.	Minimum dwóch graczy, w tym jeden człowiek.
 Autumn	Jesień
+Aux Runtime State	Pomocniczy stan gry
 BASIC DETAILS	DANE PODSTAWOWE
 BRUSH MODE	TRYB PĘDZLA
 BUILDINGS	BUDYNKI
 Back to formation	Wróć do oddziału
+Battle Action Taken Flag	Wykonano działanie w bitwie
+Battle action	Działanie w bitwie
 Begin with an empty map. Add players, terrain and starting forces.	Zacznij od pustej mapy. Dodaj graczy, teren i siły początkowe.
 Blank map	Pusta mapa
 Block	Blokuj
 Browse instead	Przeglądaj…
+Brush cells must be inside active map bounds	Pędzel musi mieścić się na mapie
 Brush mode	Tryb pędzla
 Build your scenario	Stwórz scenariusz
 Building	Budynek
+Building #{1} would be cut by the new map boundary	Nowa granica mapy przecięłaby budynek nr {1}
+Building #{1} · {2} / {3} · {4},{5}	Budynek #{1} · {2} / {3} · {4},{5}
+Building scheme must be 1–3 or unset	Wybierz schemat budynku 1–3 lub usuń przypisanie
 Building type	Typ budynku
+Building type 3 footprint remains inspection-only	Położenie budynku typu 3 można tylko przeglądać
+Building type 3 is inspection-only	Budynki typu 3 można tylko przeglądać
+Building unit	Jednostka garnizonu
 Buildings	Budynki
 Bytes changed without different fact counts or arguments.	Zmieniono bajty bez zmian liczby faktów ani ich argumentów.
 CLASH SAVE	ZAPIS CLASH
 COMPANION FACTS	FAKTY FAC
 COMPANION RULES	POWIĄZANE REGUŁY
+Camera Left	Lewa krawędź widoku
+Camera Top	Górna krawędź widoku
+Camera left	Lewa krawędź widoku
+Camera top	Górna krawędź widoku
 Campaign	Kampania
+Campaign regions cannot be copied	Nie można kopiować obszarów z kampanii
 Campaign save	Zapis kampanii
 Cancel	Anuluj
+Cannot expose an uninitialized tile at {1},{2}	Nie można odsłonić pola {1},{2}, które nie ma danych
+Cannot read placement dependencies	Nie można odczytać warunków rozmieszczenia
+Cargo quantity	Ilość ładunku
 Carried gold	Przewożone złoto
 Carried peasants	Przewożeni chłopi
 Castle	Zamek
+Castle Addon Flags	Flagi rozbudowy zamku
+Castle Fact Id	Identyfikator faktu zamku
 Castle · 2 × 2 tiles	Zamek · 2 × 2 pola
+Castles	Zamki
 Change GOG installer…	Zmień instalator z GOG…
 Change player	Zmień gracza
 Changes take effect when you apply them. You can undo this edit.	Zmiany wchodzą w życie po zatwierdzeniu. Można je cofnąć.
@@ -116,6 +163,7 @@ Collapse diagnostics	Zwiń diagnostykę
 Column	Kolumna
 Column (X)	Kolumna (X)
 Columns	Kolumny
+Companion FAC is missing; rules-dependent editing and playable export require it	Brak pliku FAC. Jest potrzebny do edycji reguł i eksportu do gry
 Compare saves…	Porównaj zapisy…
 Compare with an earlier save or project	Porównaj z wcześniejszym zapisem lub projektem
 Comparison report copied	Skopiowano raport porównania
@@ -126,12 +174,23 @@ Configure player	Ustawienia gracza
 Configure players	Ustaw graczy
 Confirm replacement	Potwierdź nadpisanie
 Connect starting positions with roads	Połącz pozycje startowe drogami
+Consecutive Idle Battle Turns	Kolejne tury bezczynności w bitwie
+Construction	Budowa
+Construction Lock Flags	Flagi blokady budowy
+Construction lock	Blokada budowy
 Construction work remaining	Pozostałe prace budowlane
 Continue from a Clash save or an editor project.	Wczytaj zapis gry Clash lub projekt edytora.
 Control	Sterowanie
+Copied {1} × {2} tiles and {3} formations · Ctrl+V to paste	Skopiowano obszar {1} × {2} i formacje ({3}) · Wklej za pomocą Ctrl+V
 Copy region	Kopiuj obszar
 Copy report	Kopiuj raport
+Copy requires the companion FAC	Do kopiowania potrzebny jest powiązany plik FAC
 Copy source bytes	Kopiuj bajty źródłowe
+Copy the region again after changing text encoding	Po zmianie kodowania tekstu skopiuj obszar ponownie
+Create Custom starts · {1} × {2}	Utworzenie mapy z własnymi pozycjami · {1} × {2}
+Create Four corners · {1} × {2}	Utworzenie mapy Cztery rogi · {1} × {2}
+Create Mirror match · {1} × {2}	Utworzenie mapy Lustrzane odbicie · {1} × {2}
+Create Two players · {1} × {2}	Utworzenie mapy dla dwóch graczy · {1} × {2}
 Create a copy with the same player and units at a new position.	Umieść kopię z tym samym właścicielem i jednostkami w innym miejscu.
 Create a formation to give your players a place to begin.	Utwórz pierwszą armię dla gracza.
 Create a new scenario	Stwórz scenariusz
@@ -149,9 +208,15 @@ Custom mask	Własna maska
 Custom starts	Własne ustawienia
 DAT bytes	Bajty DAT
 DETAILS	SZCZEGÓŁY
+Defense Bonus Flag	Znacznik premii do obrony
 Delete	Usuń
+Delete Army #{1}	Usunięto · Armia nr {1}
+Delete Building #{1}	Usunięto · Budynek nr {1}
+Delete army #{1}	Usunięto · Armia nr {1}
+Delete building #{1}	Usunięto · Budynek nr {1}
 Delete group	Usuń grupę
 Delete selected formations	Usuń zaznaczone obiekty
+Delete {1} formations	Usunięto formacje · {1}
 Diagnostics	Diagnostyka
 Discard	Odrzuć
 Document structure	Struktura dokumentu
@@ -162,6 +227,10 @@ Drag a rectangle to select tiles and formations	Przeciągnij, aby zaznaczyć pol
 Drag a rectangle to select · Esc to finish	Przeciągnij, aby zaznaczyć obszar · Esc kończy zaznaczanie
 Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom	Przeciągnij obiekt lub mapę  ·  Ctrl / Shift zaznacza  ·  Kółko zmienia skalę
 Duplicate	Powiel
+Duplicate Army #{1} at {2},{3}	Utworzono kopię · Armia nr {1} → {2},{3}
+Duplicate Building #{1} at {2},{3}	Utworzono kopię · Budynek nr {1} → {2},{3}
+Duplicate army #{1} at {2},{3}	Utworzono kopię · Armia nr {1} → {2},{3}
+Duplicate building #{1} at {2},{3}	Utworzono kopię · Budynek nr {1} → {2},{3}
 EDIT HISTORY	HISTORIA ZMIAN
 Each bar compares players on one row. Unit totals and averages exclude cargo. Carried amounts are raw quantities.	Paski w jednym wierszu porównują graczy. Stan oddziałów i średnie nie uwzględniają ładunku. Transport pokazuje dokładne ilości.
 Each player starts with a stronghold and a field army.	Każdy gracz zaczyna z warownią i armią polową.
@@ -176,21 +245,60 @@ Enable a player to place a formation.	Włącz gracza, aby dodać armię lub budy
 Enter a path	Wpisz ścieżkę
 Enter a scenario name and a name for every player	Podaj nazwę scenariusza i nazwy wszystkich graczy
 Enter a whole number for the brush value.	Podaj wartość pędzla jako liczbę całkowitą.
+Entity footprint is outside the map	Obiekt wykracza poza mapę
+Entity footprints overlap at {1},{2}	Obiekty nakładają się na polu {1},{2}
+Entity owner must be an active player	Właścicielem obiektu musi być aktywny gracz
 Erase	Usuń
 Error	Błąd
 Esc to finish	Esc kończy
 Expand to 100 × 100 and review	Powiększ do 100 × 100 i sprawdź
+Expected an army or building	Wybierz armię lub budynek
+Experience Level	Poziom doświadczenia
+Experience Progress	Postęp doświadczenia
 Explore your world	Poznaj swój świat
 Export checks passed for this revision.	Ta wersja przeszła weryfikację eksportu.
 Export game save slot (DAT + FAC)	Eksportuj zapis gry (DAT + FAC)
 Export save	Eksportuj
 Eyedropper	Pipeta
+FAC budowie references an inactive building {1}	Wpis budowie w FAC wskazuje nieaktywny budynek {1}
+FAC completed fact references unfinished building {1}	Wpis ukończenia w FAC wskazuje nieukończony budynek {1}
+FAC construction fact references completed building {1}	Wpis budowy w FAC wskazuje ukończony budynek {1}
+FAC contains NUL bytes	Plik FAC zawiera bajty NUL
+FAC contains an empty form at byte {1}	Puste wyrażenie w FAC na pozycji {1}
+FAC could not be parsed	Nie można odczytać struktury FAC
+FAC exceeds the 8 MiB safety limit	Plik FAC przekracza limit 8 MiB
+FAC gameinfo does not match player {1}	Wpis gameinfo w FAC nie zgadza się z danymi gracza {1}
+FAC gameinfo references an inactive player	Wpis gameinfo w FAC odnosi się do nieaktywnego gracza
+FAC has an unclosed form at byte {1}	Niedomknięte wyrażenie w FAC na pozycji {1}
+FAC has an unterminated string at byte {1}	Niedomknięty tekst w FAC na pozycji {1}
+FAC has unexpected text at byte {1}	Nieoczekiwany tekst w FAC na pozycji {1}
 FAC is missing	Brak pliku FAC
+FAC nesting exceeds 128 levels	Zagnieżdżenie w FAC przekracza 128 poziomów
+FAC pulapka facts do not match tile {1},{2}	Wpisy pulapka w FAC nie pasują do pola {1},{2}
+FAC pulapka lies outside the new map	Wpis pulapka w FAC wskazuje pole poza nową mapą
+FAC requires one free-game mission fact	FAC musi zawierać jeden wpis misji swobodnej gry
+FAC requires one initial-fact	FAC musi zawierać dokładnie jeden wpis initial-fact
+FAC schemat references an inactive building {1}	Wpis schemat w FAC wskazuje nieaktywny budynek {1}
 FAC scheme	Schemat FAC
+FAC scheme owner differs from building {1}	Właściciel schematu w FAC nie zgadza się z właścicielem budynku {1}
+FAC site facts reference cells outside the active map	Wpisy miejsc w FAC wskazują pola poza mapą
+FAC skarb facts do not match tile {1},{2}	Wpisy skarb w FAC nie pasują do pola {1},{2}
+FAC skarb lies outside the new map	Wpis skarb w FAC wskazuje pole poza nową mapą
+FAC swiatynia facts do not match tile {1},{2}	Wpisy swiatynia w FAC nie pasują do pola {1},{2}
+FAC swiatynia lies outside the new map	Wpis swiatynia w FAC wskazuje pole poza nową mapą
+FAC zamek references an inactive building {1}	Wpis zamek w FAC wskazuje nieaktywny budynek {1}
+FAC zamek_place facts do not match tile {1},{2}	Wpisy zamek_place w FAC nie pasują do pola {1},{2}
+FAC zamek_place lies outside the new map	Wpis zamek_place w FAC wskazuje pole poza nową mapą
+FAC zbudowano references an inactive building {1}	Wpis zbudowano w FAC wskazuje nieaktywny budynek {1}
 FILE STRUCTURE	STRUKTURA PLIKU
 FORMATION	ARMIA
 FREEHAND SIZE	ROZMIAR PĘDZLA
+Facing	Kierunek
+Facing Direction	Kierunek zwrotu
+Fast Movement Animations Enabled	Przyspieszone animacje ruchu
+Fast movement	Szybki ruch
 Fatigue	Zmęczenie
+Fatigue must be within 0–100	Dozwolone zmęczenie to 0–100
 Field units	Jednostki w polu
 File	Plik
 File kept	Zachowano plik
@@ -199,7 +307,10 @@ Find on map	Znajdź na mapie
 Find on map…	Znajdź na mapie…
 Fit map to window	Dopasuj mapę do okna
 Flood fill	Wypełnij
+Footprint Class	Klasa rozmiaru budynku
+Footprint is outside the map	Obiekt nie mieści się na mapie
 Forces	Siły
+Formation has inconsistent unit ownership	Jednostki w formacji mają niespójnych właścicieli
 Fortress	Twierdza
 Fortress · 2 × 2 tiles	Twierdza · 2 × 2 pola
 Four corners	Cztery rogi
@@ -210,14 +321,22 @@ GAME SETUP	KONFIGURACJA GRY
 Game artwork	Grafika z gry
 Game options	Opcje gry
 Garrison	Garnizon
+Garrison Order Bytes	Bajty rozkazów garnizonu
 Garrison units	Jednostki w garnizonach
+Gold income	Dochód w złocie
 Grass foundation	Fundament na trawie
 Grass treasure	Skarb na trawie
 Grassland	Trawa
 Grassland · 0	Trawa · 0
+Grid	Siatka
+Grid Overlay Enabled	Widoczność siatki
 Hard	Trudny
 Heal to 100%	Wylecz do 100%
+Heal {1} units	Uleczono jednostki · {1}
+Health	Zdrowie
 Health (%)	Zdrowie (%)
+Health must be within 1–100	Dozwolone zdrowie to 1–100
+Hidden	Ukrycie
 Hidden and removed objects are excluded.	Pominięto ukryte i usunięte obiekty.
 Hide inspector	Ukryj inspektor
 Hide minimap	Ukryj minimapę
@@ -225,12 +344,17 @@ Hide placement limits	Ukryj ograniczenia rozmieszczania
 Hide rulers	Ukryj numerację
 Hide tile grid	Ukryj siatkę pól
 History	Historia
+History position is no longer available	Ta pozycja historii nie jest już dostępna
 Horizontal road	Droga pozioma
 Human	Człowiek
+Human control	Sterowanie przez człowieka
 IBM852 · DOS Central European	IBM852 · DOS, Europa Środkowa
+Idle turns	Tury bezczynności
 Illustrated landscape with a river, forests and a castle	Krajobraz z rzeką, lasami i zamkiem
 Inactive · Available player slot	Nieaktywny · Wolne miejsce dla gracza
+Include the entire footprint of building #{1}	Zaznacz wszystkie pola budynku nr {1}
 Include this player in the scenario	Dodaj gracza do scenariusza
+Inspect	Sprawdź
 Inspect diagnostics	Zobacz diagnostykę
 Inspect related record	Pokaż powiązany rekord
 Inspect source bytes	Pokaż bajty źródłowe
@@ -239,8 +363,16 @@ Installer not found. Choose the GOG setup file again.	Nie znaleziono instalatora
 Installer path	Ścieżka do instalatora
 Intelligence	Poziom trudności
 Interrupted game save detected · Recovery is available	Wykryto przerwany zapis gry · Można go odzyskać
+Invalid construction turns {1}	Błędna liczba tur budowy ({1})
+Invalid count {1}	Nieprawidłowa liczba ({1})
+Invalid destination	Nieprawidłowe miejsce docelowe
+Invalid placement	Nieprawidłowe położenie
+Invalid queued waypoint count {1}	Błędna liczba punktów trasy ({1})
+Is Active	Aktywność
 Keep this size	Zachowaj ten rozmiar
 Language	Język
+Last Collected Gold Income	Ostatni dochód w złocie
+Last Reported Tech Level	Ostatni zapisany poziom techniki
 Later	Później
 Layers	Warstwy
 Leave a field empty to preserve its value.	Pozostaw puste pole, aby zachować wartość.
@@ -248,31 +380,58 @@ Load this world through Clash's Load Game menu.	Otwórz tę mapę w Clash przez 
 Loading graphics…	Wczytywanie grafiki…
 Local workspace	Obszar roboczy na tym komputerze
 Locate	Pokaż na mapie
+Low Morale Flag	Znacznik niskiego morale
 MAP TILE	POLE MAPY
+Malformed unit sequence; preserve this record for advanced inspection	Nieprawidłowa kolejność jednostek. Zachowaj rekord do dalszej analizy
 Manage formations and their starting positions.	Zarządzaj armiami i ich pozycjami startowymi.
 Map	Mapa
+Map Height Tiles	Wysokość mapy w polach
+Map Theme Index	Numer motywu mapy
+Map View Left	Lewa krawędź widoku mapy
+Map View Top	Górna krawędź widoku mapy
+Map Width Tiles	Szerokość mapy w polach
+Map bounds must be within 1–100 before placing entities	Przed rozmieszczeniem obiektów ustaw wymiary mapy w zakresie 1–100
+Map dimensions must each be within 1–100	Każdy wymiar mapy musi mieścić się w zakresie 1–100
 Map position	Pozycja na mapie
+Map settings · {1} × {2}	Ustawienia mapy · {1} × {2}
 Map size	Rozmiar mapy
 Map size and turn	Rozmiar mapy i tura
 Map size and turn…	Rozmiar mapy i tura…
+Map theme	Motyw mapy
 Matches the first player's forces	Siły takie jak u pierwszego gracza
 Mean health (%)	Średnie zdrowie (%)
 Mean morale	Średnie morale
 Medium	Średni
 Minimap	Minimapa
+Minimap Visible Flag	Widoczność minimapy
 Minimap · click or drag to navigate	Minimapa · kliknij lub przeciągnij, aby zmienić widok
 Mirror match	Lustrzane odbicie
 Mirror match needs identical starting forces and resources	W lustrzanej rozgrywce gracze muszą mieć takie same siły i zasoby
+Mission	Misja
+Mission Failure Flag	Znacznik niepowodzenia misji
+Mission failed	Misja nieudana
 Mission state, map theme, camera and port data	Stan misji, motyw mapy, kamera i dane portu
 Morale	Morale
 Morale 0–20 · Fatigue 0–100	Morale 0–20 · Zmęczenie 0–100
+Morale must be within 0–20	Dozwolone morale to 0–20
 More object actions	Więcej działań
 Move	Przenieś
+Move Army #{1} to {2},{3}	Przeniesiono · Armia nr {1} → {2},{3}
+Move Building #{1} to {2},{3}	Przeniesiono · Budynek nr {1} → {2},{3}
+Move army #{1} to {2},{3}	Przeniesiono · Armia nr {1} → {2},{3}
+Move building #{1} to {2},{3}	Przeniesiono · Budynek nr {1} → {2},{3}
+Move {1} formations	Przeniesiono formacje · {1}
 Movement orders	Rozkazy ruchu
+Movement waypoint {1} is outside the active map	Punkt trasy {1} znajduje się poza mapą
 Multiple	Kilka
+Music	Muzyka
+Music Enabled	Muzyka
+Music Volume Raw	Wartość głośności muzyki
+Music volume / brightness	Głośność muzyki / jasność
 Name	Nazwa
 Name encoding	Kodowanie nazw
 Name, unit, player or row,column	Nazwa, jednostka, gracz lub wiersz,kolumna
+Names cannot contain NUL	Nazwy nie mogą zawierać znaku NUL
 New from template	Utwórz z szablonu
 New from template…	Utwórz z szablonu…
 New scenario	Nowy scenariusz
@@ -282,6 +441,7 @@ Next match	Następny wynik
 No	Nie
 No DAT bytes changed.	Nie zmieniono żadnych bajtów DAT.
 No armies yet	Brak armii
+No available slot	Brak wolnego miejsca w tabeli
 No buildings yet	Brak budynków
 No changes in DAT, FAC or encoding.	Nie zmieniono DAT, FAC ani kodowania.
 No document is open	Brak otwartego dokumentu
@@ -306,25 +466,38 @@ Numbered rulers	Numeracja pól
 Object palette	Paleta obiektów
 Objects	Obiekty
 Occupancy	Zajęte pola
+Occupancy at {1},{2} is {3}, expected {4} from footprints	Pole {1},{2} ma kod zajętości {3}. Rozmieszczenie obiektów wskazuje {4}
+Occupancy at {1},{2} would be outside the map	Zajęte pole {1},{2} znalazłoby się poza mapą
 Occupied	Zajęte
 On this computer	Na tym komputerze
 On: controlled by a person. Off: controlled by the computer.	Włącz, aby sterował człowiek. Wyłącz, aby sterował komputer.
 Only FAC line endings changed	W pliku FAC zmieniły się tylko zakończenia wierszy
+Only building types 0–2 are supported	Obsługiwane są tylko budynki typu 0–2
 Open	Otwórz
 Open Clash save or project	Otwórz zapis Clash lub projekt
 Open a recovery copy as an unsaved project. Your original files stay untouched.	Otwórz kopię awaryjną jako niezapisany projekt. Oryginalne pliki pozostaną bez zmian.
 Open an existing world	Wróć do rozgrywki
 Open document	Otwarcie dokumentu
 Open existing save	Otwórz zapis gry
+Open recent project	Otwórz ostatni projekt
+Open recent save	Otwórz ostatni zapis
 Open save or project	Otwórz zapis lub projekt
 Open the companion FAC file with this save to edit changes that depend on game rules.	Umieść pasujący plik FAC obok tego zapisu, aby edytować dane zależne od reguł gry.
 Operation failed · Your document is still open	Operacja nie powiodła się · Dokument pozostał otwarty
+Option Records	Rekordy ustawień
+Options	Opcje
 Order	Rozkaz
+Order State	Stan rozkazu
 Original tile size	Oryginalny rozmiar pola
 Outside the map	Poza mapą
 Overlay	Obiekt terenu
+Overlay editing supports religious sites 728–739 or 65535 to clear	Wybierz miejsce kultu 728–739 lub 65535, aby usunąć nakładkę
 Overlays	Obiekty terenu
+Owner	Właściciel
+Owner Mask	Maska właścicieli
+Owner Player Index	Numer właściciela
 Owner mask	Maska właścicieli
+Owner must be an active player 0–4	Właścicielem musi być aktywny gracz o numerze 0–4
 Owners	Właściciele
 PLACED OBJECTS	OBIEKTY NA MAPIE
 PLAYER	GRACZ
@@ -335,39 +508,82 @@ PROPERTIES	WŁAŚCIWOŚCI
 Pagan	Pogańska
 Paint	Maluj
 Paint overlay	Dodaj obiekty terenu
+Paint overlay {1} · {2} tiles	Malowanie obiektów terenu {1} · Pola {2}
 Paint road	Wyznacz drogę
+Paint road {1} · {2} tiles	Malowanie drogi {1} · Pola {2}
 Paint terrain	Maluj teren
+Paint terrain {1} · {2} tiles	Malowanie terenu {1} · Pola {2}
+Painted {1} overlay tile(s)	Zmieniono obiekty terenu · Pola {1}
+Painted {1} road tile(s)	Zmieniono drogi · Pola {1}
+Painted {1} terrain tile(s)	Zmieniono teren · Pola {1}
 Palette	Paleta
 Pan the map	Przesuń mapę
 Paste	Wklej
+Paste area is occupied at {1},{2}	Miejsce wklejania jest zajęte na polu {1},{2}
 Paste region	Wklej obszar
+Paste would cross the map edge	Wklejany obszar wykracza poza mapę
+Paste {1} × {2} at {3},{4}	Wklejenie obszaru {1} × {2} na polu {3},{4}
+Pasted {1} × {2} at {3},{4} · Esc to finish	Wklejono obszar {1} × {2} na polu {3},{4} · Esc kończy wklejanie
 Place	Dodaj
+Place army at {1},{2}	Dodanie armii na polu {1},{2}
+Place building at {1},{2}	Dodanie budynku na polu {1},{2}
 Place settlements and prepare their garrisons.	Rozmieść osady i przygotuj garnizony.
 Place starting forces	Rozmieść siły początkowe
 Place traps	Rozstaw pułapki
 Placement limits	Ograniczenia rozmieszczania
+Placement requires supported clear ground (0, 4, 707 or 711), without sites or traps	Wybierz wolne pole typu 0, 4, 707 lub 711 bez miejsc specjalnych i pułapek
+Plague	Zaraza
+Plague Flag	Znacznik zarazy
+Plague State	Stan zarazy
+Playable export requires at least one human player	Eksport do gry wymaga co najmniej jednego gracza sterowanego przez człowieka
+Playable export requires at least two active players	Eksport do gry wymaga co najmniej dwóch aktywnych graczy
 Playable save checks	Weryfikacja zapisu gry
 Playable save checks passed	Weryfikacja zapisu zakończona pomyślnie
 Playable save requirements have not been checked.	Nie sprawdzono jeszcze wymagań zapisu gry.
 Player	Gracz
+Player #{1} has a prisoner transfer outside the new map	Gracz nr {1} ma przekazanie jeńca poza nowymi granicami mapy
 Player control	Sterowanie graczem
 Player name	Nazwa gracza
 Player setup	Ustawienia graczy
+Player {1} needs an army or qualifying building	Gracz {1} potrzebuje armii lub odpowiedniego budynku
+Player {1} requires one FAC gameinfo entry, found {2}	Gracz {1} wymaga jednego wpisu gameinfo w FAC. Znaleziono {2}
 Players	Gracze
 Players & starting setup	Gracze i pozycje startowe
 Please check the values.	Sprawdź podane wartości.
 Population	Ludność
+Population Growth Delta	Zmiana przyrostu ludności
+Population growth	Przyrost ludności
+Port Next Reinforcement Turn	Tura następnych posiłków w porcie
+Port Pending Reinforcement Unit Count	Liczba jednostek czekających w porcie
+Port Reinforcement Ready Flag	Gotowość posiłków w porcie
+Port Shoreline Variant Flag	Wariant brzegu portu
+Port column	Kolumna portu
 Port column (X)	Kolumna portu (X)
+Port row	Wiersz portu
 Port row (Y)	Wiersz portu (Y)
 Previous match	Poprzedni wynik
 Previous save restored · Recovery backups retained	Przywrócono poprzedni zapis · Zachowano kopie zapasowe
+Prisoner Slots Raw	Dane jeńców
+Prisoner Transfer Queue Raw	Kolejka przenoszenia jeńców
+Prisoner transfers	Przeniesienia jeńców
+Prisoners	Jeńcy
+Production Turns Remaining	Pozostałe tury produkcji
+Production turns	Tury produkcji
 Projects can be saved at any stage.	Projekt można zapisać na każdym etapie.
 QUICK CONTROLS	SKRÓTY
 Quantity	Ilość
+Queen Next Relationship Check Turn	Tura sprawdzenia relacji z królową
+Queen Portrait Index	Numer portretu królowej
+Queen Relationship State	Relacje z królową
+Queen portrait	Portret królowej
+Queen relationship	Relacje z królową
+Queued Path Waypoint Count	Liczba punktów trasy
 RECENT FILES	OSTATNIE PLIKI
 RESOURCES PER PLAYER	ZASOBY GRACZA
 ROADS & TRACKS	DROGI I ŚLADY
+Raw Value	Wartość surowa
 Read only	Tylko do odczytu
+Ready For Turn	Gotowość do tury
 Ready · Open a save or build a new scenario	Gotowe · Otwórz zapis lub stwórz nowy scenariusz
 Recent files	Ostatnie pliki
 Record, field, value or offset	Rekord, pole, wartość lub pozycja
@@ -383,25 +599,36 @@ Recovery copy saved	Zapisano kopię awaryjną
 Recovery failed	Błąd kopii awaryjnej
 Rectangle	Prostokąt
 Redo	Ponów
+Reinforcement ready	Gotowość posiłków
+Reinforcement turn	Tura przybycia posiłków
+Reinforcement units	Oddziały posiłków
+Relationship check	Sprawdzenie relacji
 Religion	Religia
 Remember this file on this computer	Zapamiętaj ten plik na tym komputerze
 Remember this installer	Zapamiętaj instalator
 Remove	Usuń
 Remove this unit from its formation. You can restore it with Undo.	Usuń jednostkę z oddziału. Możesz ją przywrócić poleceniem Cofnij.
+Remove unit #{1} from army #{2}	Usunięto jednostkę nr {1} · Armia nr {2}
+Remove unit #{1} from building #{2}	Usunięto jednostkę nr {1} · Budynek nr {2}
 Remove unit?	Usunąć jednostkę?
 Replace matching	Zamień podobne
 Report	Raport
 Report copied	Skopiowano raport
+Reported technology	Zapisany poziom techniki
 Reset ground	Przywróć teren
 Resize from the top left. Original tile records remain in the file. Move any affected formations and remove outlying sites before shrinking.	Stałym punktem jest lewy górny róg mapy. Dane pól pozostają w pliku. Przed zmniejszeniem mapy przenieś armie i budynki oraz usuń miejsca spoza nowego obszaru.
+Resize map to {1} × {2}	Zmiana rozmiaru mapy na {1} × {2}
 Resolve these issues before exporting a playable save	Rozwiąż te problemy przed eksportem zapisu gry
 Restore left sidebar	Przywróć lewy panel
 Restore slot	Przywróć zapis
+Revealed Tiles Bitset	Maska odkrytych pól
+Revealed tiles	Odkryte pola
 Review export	Przegląd eksportu
 Review pending changes	Przejrzyj zmiany
 Review what is needed before exporting.	Sprawdź wymagania przed eksportem.
 Revision	Wersja
 Road	Droga
+Road editing supports 866–876, 949–952 or 65535 to clear	Wybierz drogę 866–876 lub 949–952 albo 65535, aby usunąć drogę
 Road or bridge	Droga lub most
 Roads & bridges	Drogi i mosty
 Round brush	Okrągły pędzel
@@ -416,15 +643,21 @@ SETTLEMENT	OSADA
 SITES & OVERLAYS	MIEJSCA I OBIEKTY
 STARTING ARMIES	ARMIE POCZĄTKOWE
 STARTING POSITIONS	POZYCJE STARTOWE
+Sampled Overlay · {1}	Pobrano obiekt terenu · {1}
+Sampled Road · {1}	Pobrano drogę · {1}
+Sampled Terrain · {1}	Pobrano teren · {1}
+Sampled Traps · {1}	Pobrano pułapki · {1}
 Sand	Piasek
 Sand foundation	Fundament na piasku
 Sand treasure	Skarb na piasku
 Sand · 4	Piasek · 4
+Satisfaction	Zadowolenie
 Save	Zapisz
 Save Editor	Edytor zapisów
 Save comparison	Porównanie zapisów
 Save editor project	Zapisz projekt edytora
 Save integrity	Spójność zapisu
+Save name	Nazwa zapisu
 Save project	Zapisz projekt
 Save project and continue	Zapisz projekt i kontynuuj
 Save your changes?	Zapisać zmiany?
@@ -438,26 +671,38 @@ Scenario report copied	Skopiowano raport scenariusza
 Scenario settings	Ustawienia scenariusza
 Scheme	Schemat
 Scroll	Kółko myszy
+Scroll Speed Raw	Wartość szybkości przewijania
+Scroll speed	Szybkość przewijania
 Search armies…	Szukaj armii…
 Search buildings…	Szukaj budynków…
+Secondary flags	Dodatkowe flagi
 Select	Wybierz
 Select / pan	Wybierz / przesuń
 Select a tile below, then paint on the map.	Wybierz pole poniżej i maluj na mapie.
 Select a tile, army or building to inspect and edit its details.	Wybierz pole, armię lub budynek, aby sprawdzić i zmienić szczegóły.
+Select an active army or building	Wybierz aktywną armię lub budynek
+Select an army or building	Wybierz armię lub budynek
 Select and pan	Wybierz i przesuń
+Select at least one formation	Wybierz co najmniej jedną formację
 Select has no paint layer	Wybieranie nie używa warstwy malowania
 Select rectangle	Zaznacz prostokąt
 Select your GOG installer	Wskaż instalator z GOG
 Select · Drag a formation to move, or empty space to pan	Wybór · Przeciągnij obiekt lub puste pole, aby przesunąć widok
 Selected	Wybrano
+Selected footprints overlap	Wybrane obiekty nakładają się
+Selection is outside the active map	Zaznaczenie wykracza poza mapę
 Selection removed	Usunięto zaznaczony obiekt
 Session start	Początek sesji
+Set trap at {1},{2}	Ustawienie pułapki na polu {1},{2}
+Set traps · {1} tiles	Ustawienie pułapek · Pola {1}
+Set turn owner #{1} and view #{2}	Gracz tury nr {1} · Widok gracza nr {2}
 Set up a player before placing a building.	Skonfiguruj gracza przed dodaniem budynku.
 Set up a player before placing an army.	Skonfiguruj gracza przed dodaniem armii.
 Set up an active player first	Najpierw włącz gracza
 Set up players	Skonfiguruj graczy
 Set up your world and the way it plays.	Ustal parametry świata i zasady gry.
 Shape a new scenario or return to a world in progress.	Stwórz nowy scenariusz lub wróć do rozpoczętej rozgrywki.
+Shore variant	Wariant brzegu
 Show army concentrations	Pokaż skupiska wojsk
 Show inspector	Pokaż inspektor
 Show minimap	Pokaż minimapę
@@ -470,28 +715,53 @@ Single right sidebar	Jeden panel po prawej
 Site	Miejsce
 Small building	Mały budynek
 Small building · 1 tile	Mały budynek · 1 pole
+Sound	Dźwięk
+Sound Effects Enabled	Efekty dźwiękowe
+Sound Volume Raw	Wartość głośności dźwięku
+Sound volume	Głośność dźwięku
 Sound, movement and the in-game display	Dźwięk, ruch i wyświetlanie w grze
 Source bytes	Bajty źródłowe
 Source bytes copied	Skopiowano bajty źródłowe
 South & east	Południe i wschód
+Spent Turn	Wykorzystana tura
 Square brush	Kwadratowy pędzel
+Stance Bits	Bity postawy
 Start with your players	Zacznij od graczy
 Starting army	Armia początkowa
+Starting building	Budynek początkowy
+Starting layout ready · {1} formations	Gotowy układ początkowy · Liczba formacji {1}
 Starting layouts need 16–100 columns and rows	Układ początkowy wymaga od 16 do 100 kolumn i wierszy
+State Bits2	Dodatkowe bity stanu
+State Flags	Flagi stanu
+State flags	Flagi stanu
 Status	Stan
+Status Level	Poziom stanu
+Status Overlay Enabled	Widoczność stanu
+Status, order and volleys	Stan, rozkaz i salwy
 Stop painting	Zakończ malowanie
 Stop placing	Zakończ dodawanie
+Structural editing is unavailable for campaign saves because objectives can reference fixed entities and coordinates	W kampanii cele mogą odwoływać się do określonych obiektów i współrzędnych. Zmiany struktury są zablokowane
 Summer	Lato
 TERRAIN	TEREN
 TERRAIN & FEATURES	TEREN I OBIEKTY
 TEXT & LANGUAGE	TEKST I JĘZYK
+Target footprint is occupied	Miejsce docelowe jest zajęte
+Tax Rate	Stawka podatku
+Tech Level	Poziom techniki
+Tech Level Bits	Bity poziomu techniki
 Technology	Technologia
 Terrain	Teren
+Text needs a NUL terminator and must fit in {1} bytes	Tekst wymaga znaku końca NUL i może zajmować do {1} bajtów
+The name cannot be represented in the document encoding	Nazwa zawiera znaki niedostępne w kodowaniu dokumentu
+The port would be outside the map	Port znalazłby się poza mapą
 The position must be clear of other armies and buildings.	Tego miejsca nie mogą zajmować inne armie ani budynki.
+There are no visible layers or formations to copy	Brak widocznych warstw lub formacji do skopiowania
 This formation and its units will be removed. You can restore them with Undo.	Obiekt i jego jednostki zostaną usunięte. Możesz je przywrócić poleceniem Cofnij.
 This object is no longer in the scenario. Undo restores it to its original place.	Tego obiektu już nie ma w scenariuszu. Cofnij zmianę, aby przywrócić go na jego miejsce.
+This operation requires the companion FAC	Ta czynność wymaga powiązanego pliku FAC
 Tile	Pole
 Tile ID	ID pola
+Tile Occupancy	Zajętość pól
 Tile grid	Siatka pól
 Tiles	Pola
 Tool palette	Paleta narzędzi
@@ -500,17 +770,38 @@ Track east	Ślad na wschód
 Track north	Ślad na północ
 Track south	Ślad na południe
 Track west	Ślad na zachód
+Training and repair	Szkolenie i naprawy
+Transfer army #{1} to player #{2}	Armia nr {1} · Nowy właściciel nr {2}
+Transfer building #{1} to player #{2}	Budynek nr {1} · Nowy właściciel nr {2}
+Transfer or delete the player's entities and traps before deactivation	Przed wyłączeniem gracza przekaż lub usuń jego obiekty i pułapki
 Transfer this formation and its units to another active player.	Przekaż obiekt i jego jednostki innemu aktywnemu graczowi.
 Transfer to	Przekaż
+Transfer {1} formations to player #{2}	Gracz nr {2} przejął formacje · {1}
+Transient fact handle	Tymczasowy identyfikator faktu
+Transient unit state	Tymczasowy stan jednostki
+Transition Animations Enabled	Animacje przejść
+Transitions	Przejścia
 Trap	Pułapka
+Trap Owner Masks	Maski właścicieli pułapek
 Trap brush	Pędzel pułapek
+Trap cells must be inside active map bounds	Pułapki muszą mieścić się na mapie
+Trap is outside the active map	Pułapka leży poza mapą
+Trap mask	Maska pułapki
+Trap on occupied or nonstandard ground · Check tile {1},{2}	Pułapka na zajętym lub nietypowym podłożu · Sprawdź pole {1},{2}
+Trap owner mask must reference active players only	Pułapkę można przypisać tylko aktywnym graczom
+Trap owner mask uses five player bits	Maska właścicieli pułapki używa pięciu bitów graczy
 Traps	Pułapki
+Traps require clear ordinary ground, without foundations, temples or treasure	Pułapki wymagają zwykłego terenu bez fundamentów, świątyń i skarbów
+Treasure or religious site overlaps a formation at {1},{2}	Skarb lub miejsce kultu pokrywa się z formacją na polu {1},{2}
 Treasury	Skarbiec
 Treasury must be 0–4294967295 and population 0–4095	Skarbiec musi mieścić się w zakresie 0–4294967295, a ludność 0–4095
 Try another name or clear the current filters.	Wpisz inną nazwę lub wyczyść filtry.
 Turn	Tura
+Turn Owner Player Index	Gracz rozgrywający turę
 Turn owner	Gracz w tej turze
+Turn owner and viewed player must be active	Gracz rozgrywający turę i obserwowany gracz muszą być aktywni
 Two players	Dwóch graczy
+Type Id	Numer typu
 UNIT COMPOSITION	SKŁAD JEDNOSTEK
 UNIT CONDITION	STAN JEDNOSTEK
 UNITS	JEDN.
@@ -525,6 +816,15 @@ Understood	Rozumiem
 Undo	Cofnij
 Undo removal	Cofnij usunięcie
 Unit	Jednostka
+Unit Licence Type Ids	Typy dostępnych jednostek
+Unit capacity is {1}	Limit jednostek wynosi {1}
+Unit creation supports types 0–34	Można tworzyć jednostki typu 0–34
+Unit fatigue must be 0–100 and morale 0–20	Dozwolone zmęczenie to 0–100, a morale 0–20
+Unit health must be within 1–100	Zdrowie jednostki musi mieścić się w zakresie 1–100
+Unit licences	Dostęp do jednostek
+Unit owner differs from its containing entity	Właściciel jednostki różni się od właściciela formacji
+Unit slot is empty	To miejsce na jednostkę jest puste
+Unit slots must form a packed sequence	Pomiędzy jednostkami nie może być pustych miejsc
 Unit type	Typ jednostki
 Units	Jednostki
 Unknown	Nieznane
@@ -532,12 +832,23 @@ Unknown operation	Nieznana operacja
 Unofficial Clash Save Editor	Nieoficjalny edytor zapisów Clash
 Unparsed FAC changes · Original bytes retained	Nieodczytane zmiany FAC · Zachowano oryginalne bajty
 Unreadable draft	Nie można odczytać szkicu
+Unresolved	Nierozpoznane dane
+Unresolved +{1}	Nierozpoznane dane +{1}
 Unresolved fields	Nieopisane pola
+Unresolved transient +10	Dane tymczasowe +10
+Unresolved transient +6	Dane tymczasowe +6
 Unsaved changes	Niezapisane zmiany
+Unsupported active building type {1}	Nieobsługiwany typ aktywnego budynku ({1})
 Unsupported ground	Niedozwolony teren
+Unsupported unit type {1} in slot {2}	Nieobsługiwany typ jednostki {1} na pozycji {2}
 Untitled	Bez nazwy
 Untitled scenario	Scenariusz bez nazwy
+Unused waypoint bytes	Nieużywane bajty trasy
+Update building #{1} scheme	Zmiana schematu budynku nr {1}
 Updated building scheme	Zmieniono schemat budynku
+Updated {1} trap tile(s)	Zmieniono pułapki · Pola {1}
+Upgrade Timer Turns	Tury do ulepszenia
+Upgrade timer	Czas do ulepszenia
 Use Clash artwork	Użyj grafiki z Clash
 Use an exact bit mask when the trap needs more than one player. Each active player occupies its corresponding bit; zero clears the trap.	Wpisz maskę bitową pułapki dla kilku graczy. Każdy gracz ma własny bit. Wartość zero usuwa pułapkę.
 Use dark theme	Włącz ciemny motyw
@@ -549,9 +860,15 @@ Used when the computer controls this player.	Dotyczy gracza sterowanego przez ko
 Version 1.0   ·   Build 32003   ·   457 MiB	Wersja 1.0   ·   Kompilacja 32003   ·   457 MiB
 Vertical road	Droga pionowa
 View	Widok
+Viewed Player Index	Obserwowany gracz
 Viewed player	Widok gracza
+Visible terrain cannot contain empty cells or sprite IDs outside the supported {1}-entry table · {2},{3}	Pole {2},{3} jest puste lub ma numer grafiki spoza tabeli liczącej {1} pozycji
+Volleys Used	Wykorzystane salwy
 WORLD	ŚWIAT
 WORLD OVERVIEW	PODSUMOWANIE MAPY
+Wall Section Integrity	Stan odcinków muru
+Wall integrity	Stan murów
+Wall strength	Wytrzymałość murów
 Wall tier	Poziom murów
 Warning	Ostrzeżenie
 Welcome	Witaj
@@ -576,3 +893,5 @@ current	obecnie
 missing	brak
 objects	obiektów
 tiles	pól
+{1} waypoint(s) to {2},{3} · cost {4}	Punkty trasy · {1}, cel · {2},{3}, koszt · {4}
+{1} × {2} tiles · {3} formations selected	Zaznaczono obszar {1} × {2} · Formacje {3}

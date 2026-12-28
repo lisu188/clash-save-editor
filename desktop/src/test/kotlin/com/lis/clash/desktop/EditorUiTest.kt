@@ -636,7 +636,7 @@ class EditorUiTest {
     show(state)
     val canvas =
       compose.onNodeWithContentDescription(
-        "World map, 40 columns and 20 rows. Click to select a tile or entity; drag to pan; scroll to zoom.",
+        "World map, 40 columns and 20 rows. Click to select a tile or entity. Drag to pan and scroll to zoom.",
       )
     val bounds = canvas.fetchSemanticsNode().boundsInRoot
     val viewport = MapViewport.fit(bounds.width, bounds.height, rows = 20, columns = 40)
@@ -662,7 +662,7 @@ class EditorUiTest {
     }
     val canvas =
       compose.onNodeWithContentDescription(
-        "World map, 100 columns and 100 rows. Click to select a tile or entity; drag to pan; scroll to zoom.",
+        "World map, 100 columns and 100 rows. Click to select a tile or entity. Drag to pan and scroll to zoom.",
       )
     val bounds = canvas.fetchSemanticsNode().boundsInRoot
     canvas.performTouchInput { click(Offset(bounds.width / 2, bounds.height / 2)) }
@@ -752,7 +752,7 @@ class EditorUiTest {
     show(state)
     val canvas =
       compose.onNodeWithContentDescription(
-        "World map, 100 columns and 100 rows. Click to select a tile or entity; drag to pan; scroll to zoom.",
+        "World map, 100 columns and 100 rows. Click to select a tile or entity. Drag to pan and scroll to zoom.",
       )
     val bounds = canvas.fetchSemanticsNode().boundsInRoot
     val viewport = MapViewport.fit(bounds.width, bounds.height, rows = 100, columns = 100)
@@ -806,7 +806,7 @@ class EditorUiTest {
     }
     val canvas =
       compose.onNodeWithContentDescription(
-        "World map, 100 columns and 100 rows. Click to select a tile or entity; drag to pan; scroll to zoom.",
+        "World map, 100 columns and 100 rows. Click to select a tile or entity. Drag to pan and scroll to zoom.",
       )
     val bounds = canvas.fetchSemanticsNode().boundsInRoot
     val viewport = MapViewport.fit(bounds.width, bounds.height, rows = 100, columns = 100)

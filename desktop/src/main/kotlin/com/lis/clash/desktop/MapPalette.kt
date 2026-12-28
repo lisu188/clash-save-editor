@@ -414,7 +414,7 @@ private fun TilePalette(state: EditorState) {
                     .padding(bottom = 3.dp)
                     .aspectRatio(1f)
                     .background(
-                      if (image != null) Color(0xFF393526)
+                      if (image != null || brush.value == "65535") Color(0xFF393526)
                       else if (tool == MapTool.ROAD) Color(0xFF496749) else brush.color,
                     )
                     .clickable(enabled = !state.busy) {

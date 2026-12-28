@@ -242,7 +242,7 @@ internal fun GroupInspector(state: EditorState, modifier: Modifier) {
         ) {
           PlayerDot(entity.owner)
           Text(
-            entity.name.ifBlank { state.language.text(recordLabel(entity.id)) },
+            state.language.entityName(entity),
             Modifier.weight(1f).padding(start = 7.dp),
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,

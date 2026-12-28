@@ -322,7 +322,10 @@ fun WorldMap(state: EditorState) {
             }
             .semantics {
               contentDescription =
-                "World map, $columns columns and $rows rows. Click to select a tile or entity; drag to pan; scroll to zoom."
+                if (state.language == UiLanguage.POLISH)
+                  "Mapa świata, $columns kolumn i $rows wierszy. Kliknij pole lub obiekt, aby go wybrać. Przeciągnij, aby przesunąć widok, lub użyj kółka myszy, aby zmienić powiększenie."
+                else
+                  "World map, $columns columns and $rows rows. Click to select a tile or entity. Drag to pan and scroll to zoom."
             }
             .onSizeChanged { size ->
               val previousSize = canvasSize

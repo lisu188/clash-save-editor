@@ -655,7 +655,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
           .filter { it.active }
           .forEach { player ->
             SidebarFilter(
-              player.name.ifBlank { "Player ${player.id.slot}" },
+              player.name.ifBlank { state.language.text("Player ${player.id.slot}") },
               state.ownerFilter == player.id.slot,
               player.id.slot,
             ) {
@@ -726,14 +726,17 @@ private fun ObjectBrowser(state: EditorState) {
       var limit by remember(state.document, state.ownerFilter) { mutableStateOf(30) }
       matching.take(limit).forEach { entity ->
         val id = entity.id
-        val title = entity.name.ifBlank { recordLabel(id) }
+        val title = state.language.entityName(entity)
         Row(
           Modifier.fillMaxWidth()
             .background(
               if (state.selection == id) Color.White.copy(alpha = .15f) else Color.Transparent,
             )
             .clickable { state.showOnMap(id) }
-            .semantics { contentDescription = "Locate ${recordLabel(id)}" }
+            .semantics {
+              contentDescription =
+                "${state.language.text("Locate")} ${state.language.text(recordLabel(id))}"
+            }
             .padding(start = 12.dp, end = 4.dp)
             .height(25.dp),
           verticalAlignment = Alignment.CenterVertically,

@@ -303,7 +303,10 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
               Row(
                 Modifier.fillMaxWidth()
                   .clickable { state.inspectRecord(entry.id) }
-                  .semantics { contentDescription = "Inspect ${recordLabel(entry.id)}" }
+                  .semantics {
+                    contentDescription =
+                      "${state.language.text("Inspect")} ${state.language.text(recordLabel(entry.id))}"
+                  }
                   .padding(vertical = 9.dp),
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -334,13 +337,13 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
                         )
                       }
                       Text(
-                        field.before,
+                        if (field.label == "Movement orders") tr(field.before) else field.before,
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
                       )
                       Text("→", style = MaterialTheme.typography.labelLarge)
                       Text(
-                        field.after,
+                        if (field.label == "Movement orders") tr(field.after) else field.after,
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,

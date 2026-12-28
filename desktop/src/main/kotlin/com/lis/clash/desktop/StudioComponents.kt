@@ -168,4 +168,4 @@ internal fun PlayerDot(slot: Int, modifier: Modifier = Modifier) {
 
 internal fun playerName(state: EditorState, slot: Int): String =
   state.snapshot.players.firstOrNull { it.id.slot == slot }?.name?.ifBlank { null }
-    ?: "Player $slot"
+    ?: state.language.text("Player $slot")
