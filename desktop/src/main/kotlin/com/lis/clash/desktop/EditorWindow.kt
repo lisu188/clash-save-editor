@@ -41,7 +41,7 @@ fun EditorWindow(
   var inspectorWidth by remember { mutableStateOf(316f) }
   var bottomHeight by remember { mutableStateOf(190f) }
   val create: (String) -> Unit = { state.request = ActionRequest(it, state.selection) }
-  StudioTheme(dark, state.artwork.takeIf { state.artworkVisible }) {
+  StudioTheme(dark, state.artwork.takeIf { state.artworkVisible }, state.language) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       if (!state.hasDocument) StartupScreen(state, actions, dark) { state.darkMode = !dark }
       else
@@ -113,33 +113,41 @@ fun EditorWindow(
       AlertDialog(
         onDismissRequest = { state.error = null },
         icon = { Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Unable to complete this action") },
+        title = { Text(tr("Unable to complete this action")) },
         text = {
           Box(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-            Text(state.error.orEmpty())
+            Text(tr(state.error.orEmpty()))
           }
         },
-        confirmButton = { TextButton({ state.error = null }) { Text("Understood") } },
+        confirmButton = { TextButton({ state.error = null }) { Text(tr("Understood")) } },
       )
     if (confirmDiscard && state.hasDocument)
       AlertDialog(
         onDismissRequest = onCancelDiscard,
-        title = { Text("Save your changes?") },
+        title = { Text(tr("Save your changes?")) },
         text = {
-          Text("Your changes to “${state.snapshot.name}” have not been saved to an editor project.")
+          Text(
+            if (state.language == UiLanguage.POLISH)
+              "Zmiany w dokumencie „${state.snapshot.name}” nie zostały zapisane w projekcie."
+            else
+              "Your changes to “${state.snapshot.name}” have not been saved to an editor project.",
+          )
         },
         confirmButton = {
           Button(
             onSaveAndContinue,
-            modifier = Modifier.semantics { contentDescription = "Save project and continue" },
+            modifier =
+              Modifier.semantics {
+                contentDescription = state.language.text("Save project and continue")
+              },
           ) {
-            Text("Save project")
+            Text(tr("Save project"))
           }
         },
         dismissButton = {
           Row {
-            TextButton(onCancelDiscard) { Text("Cancel") }
-            TextButton(onDiscard) { Text("Discard") }
+            TextButton(onCancelDiscard) { Text(tr("Cancel")) }
+            TextButton(onDiscard) { Text(tr("Discard")) }
           }
         },
       )
@@ -147,17 +155,20 @@ fun EditorWindow(
     if (state.recoveryPath != null)
       AlertDialog(
         onDismissRequest = { if (!state.busy) state.recoveryPath = null },
-        title = { Text("Recover interrupted game save") },
+        title = { Text(tr("Recover interrupted game save")) },
         text = {
           Text(
-            "An earlier export to ${state.recoveryPath?.fileName} did not finish. Restore the previous files from their recovery backups. If the slot was empty, it will be empty again.",
+            if (state.language == UiLanguage.POLISH)
+              "Nie ukończono eksportu do ${state.recoveryPath?.fileName}. Przywróć poprzednie pliki z kopii zapasowych. Jeśli miejsce na zapis było puste, znów będzie puste."
+            else
+              "An earlier export to ${state.recoveryPath?.fileName} did not finish. Restore the previous files from their recovery backups. If the slot was empty, it will be empty again.",
           )
         },
         confirmButton = {
-          Button(actions.recover, enabled = !state.busy) { Text("Restore slot") }
+          Button(actions.recover, enabled = !state.busy) { Text(tr("Restore slot")) }
         },
         dismissButton = {
-          TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text("Cancel") }
+          TextButton({ state.recoveryPath = null }, enabled = !state.busy) { Text(tr("Cancel")) }
         },
       )
     if (state.creatingScenario) TemplateDialog(state)
@@ -191,7 +202,7 @@ private fun AppToolbar(
     EditorEmblem(compact = true)
     if (!compact)
       Text(
-        "Clash Save Editor",
+        tr("Clash Save Editor"),
         Modifier.padding(horizontal = 7.dp),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
@@ -203,11 +214,11 @@ private fun AppToolbar(
         modifier = Modifier.height(32.dp).width(43.dp),
         contentPadding = PaddingValues(0.dp),
       ) {
-        Text("File", style = MaterialTheme.typography.labelLarge)
+        Text(tr("File"), style = MaterialTheme.typography.labelLarge)
       }
       DropdownMenu(fileMenu, { fileMenu = false }) {
         DropdownMenuItem(
-          text = { Text("New scenario") },
+          text = { Text(tr("New scenario")) },
           leadingIcon = { Icon(Icons.Outlined.Add, null) },
           trailingIcon = { Text("Ctrl+N", style = MaterialTheme.typography.labelSmall) },
           onClick = {
@@ -216,7 +227,7 @@ private fun AppToolbar(
           },
         )
         DropdownMenuItem(
-          text = { Text("New from template…") },
+          text = { Text(tr("New from template…")) },
           leadingIcon = { Icon(Icons.Outlined.Dashboard, null) },
           onClick = {
             fileMenu = false
@@ -224,7 +235,7 @@ private fun AppToolbar(
           },
         )
         DropdownMenuItem(
-          text = { Text("Open save or project") },
+          text = { Text(tr("Open save or project")) },
           leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) },
           trailingIcon = { Text("Ctrl+O", style = MaterialTheme.typography.labelSmall) },
           onClick = {
@@ -233,7 +244,7 @@ private fun AppToolbar(
           },
         )
         DropdownMenuItem(
-          text = { Text("Save project") },
+          text = { Text(tr("Save project")) },
           leadingIcon = { Icon(Icons.Outlined.Save, null) },
           trailingIcon = { Text("Ctrl+S") },
           onClick = {
@@ -242,7 +253,7 @@ private fun AppToolbar(
           },
         )
         DropdownMenuItem(
-          text = { Text("Export save") },
+          text = { Text(tr("Export save")) },
           leadingIcon = { Icon(Icons.Outlined.FileUpload, null) },
           onClick = {
             fileMenu = false
@@ -251,7 +262,7 @@ private fun AppToolbar(
         )
         HorizontalDivider()
         DropdownMenuItem(
-          text = { Text("Recover drafts…") },
+          text = { Text(tr("Recover drafts…")) },
           leadingIcon = { Icon(Icons.Outlined.Restore, null) },
           onClick = {
             fileMenu = false
@@ -260,7 +271,7 @@ private fun AppToolbar(
         )
         SectionLabel("RECENT FILES", Modifier.padding(16.dp, 10.dp))
         if (state.recent.isEmpty())
-          DropdownMenuItem(text = { Text("No recent files") }, enabled = false, onClick = {})
+          DropdownMenuItem(text = { Text(tr("No recent files")) }, enabled = false, onClick = {})
         state.recent.forEach { path ->
           DropdownMenuItem(
             text = {
@@ -289,7 +300,7 @@ private fun AppToolbar(
     }
     MenuButton("Edit", enabled = !state.busy) { close ->
       DropdownMenuItem(
-        text = { Text("Undo") },
+        text = { Text(tr("Undo")) },
         enabled = state.document.canUndo,
         trailingIcon = { Text("Ctrl+Z") },
         onClick = {
@@ -298,7 +309,7 @@ private fun AppToolbar(
         },
       )
       DropdownMenuItem(
-        text = { Text("Redo") },
+        text = { Text(tr("Redo")) },
         enabled = state.document.canRedo,
         trailingIcon = { Text("Ctrl+Y") },
         onClick = {
@@ -308,7 +319,7 @@ private fun AppToolbar(
       )
       HorizontalDivider()
       DropdownMenuItem(
-        text = { Text("Copy region") },
+        text = { Text(tr("Copy region")) },
         trailingIcon = { Text("Ctrl+C") },
         enabled = state.page == WorkspacePage.MAP && state.region != null,
         onClick = {
@@ -317,7 +328,7 @@ private fun AppToolbar(
         },
       )
       DropdownMenuItem(
-        text = { Text("Paste region") },
+        text = { Text(tr("Paste region")) },
         trailingIcon = { Text("Ctrl+V") },
         enabled = state.clipboard != null,
         onClick = {
@@ -327,7 +338,7 @@ private fun AppToolbar(
       )
       HorizontalDivider()
       DropdownMenuItem(
-        text = { Text("Find on map…") },
+        text = { Text(tr("Find on map…")) },
         trailingIcon = { Text("Ctrl+F") },
         onClick = {
           close()
@@ -335,7 +346,7 @@ private fun AppToolbar(
         },
       )
       DropdownMenuItem(
-        text = { Text("Edit history") },
+        text = { Text(tr("Edit history")) },
         onClick = {
           close()
           state.page = WorkspacePage.MAP
@@ -345,7 +356,7 @@ private fun AppToolbar(
     }
     MenuButton("View") { close ->
       for (page in WorkspacePage.entries) DropdownMenuItem(
-        text = { Text(page.label) },
+        text = { Text(tr(page.label)) },
         leadingIcon = { Icon(page.icon(), null) },
         onClick = {
           close()
@@ -354,7 +365,7 @@ private fun AppToolbar(
       )
       HorizontalDivider()
       DropdownMenuItem(
-        text = { Text("Tool palette") },
+        text = { Text(tr("Tool palette")) },
         onClick = {
           close()
           state.page = WorkspacePage.MAP
@@ -371,6 +382,15 @@ private fun AppToolbar(
       if (state.page == WorkspacePage.MAP)
         LayerMenuItem("Single right sidebar", state.singleDock) { state.switchDock(it) }
       LayerMenuItem("Diagnostics", state.bottomOpen) { state.bottomOpen = it }
+      HorizontalDivider()
+      DropdownMenuItem(
+        text = { Text(state.language.alternative.title) },
+        leadingIcon = { Icon(Icons.Outlined.Language, tr("Language")) },
+        onClick = {
+          close()
+          state.switchLanguage(actions)
+        },
+      )
     }
     if (state.page == WorkspacePage.MAP)
       MenuButton("Layers") {
@@ -390,7 +410,7 @@ private fun AppToolbar(
       }
     MenuButton("Tools", enabled = !state.busy) { close ->
       DropdownMenuItem(
-        text = { Text("Map size and turn…") },
+        text = { Text(tr("Map size and turn…")) },
         leadingIcon = { Icon(Icons.Outlined.AspectRatio, null) },
         onClick = {
           close()
@@ -398,7 +418,7 @@ private fun AppToolbar(
         },
       )
       DropdownMenuItem(
-        text = { Text("Scenario balance") },
+        text = { Text(tr("Scenario balance")) },
         leadingIcon = { Icon(Icons.Outlined.BarChart, null) },
         onClick = {
           close()
@@ -406,7 +426,7 @@ private fun AppToolbar(
         },
       )
       DropdownMenuItem(
-        text = { Text("Save integrity") },
+        text = { Text(tr("Save integrity")) },
         leadingIcon = { Icon(Icons.Outlined.Verified, null) },
         onClick = {
           close()
@@ -415,7 +435,7 @@ private fun AppToolbar(
       )
       HorizontalDivider()
       DropdownMenuItem(
-        text = { Text("Compare saves…") },
+        text = { Text(tr("Compare saves…")) },
         leadingIcon = { Icon(Icons.Outlined.Compare, null) },
         onClick = {
           close()
@@ -423,7 +443,7 @@ private fun AppToolbar(
         },
       )
       DropdownMenuItem(
-        text = { Text("Review pending changes") },
+        text = { Text(tr("Review pending changes")) },
         leadingIcon = { Icon(Icons.Outlined.Difference, null) },
         onClick = {
           close()
@@ -431,21 +451,21 @@ private fun AppToolbar(
         },
       )
       DropdownMenuItem(
-        text = { Text("Check playable save") },
+        text = { Text(tr("Check playable save")) },
         onClick = {
           close()
           state.runExportChecks()
         },
       )
       DropdownMenuItem(
-        text = { Text("Scenario properties") },
+        text = { Text(tr("Scenario properties")) },
         onClick = {
           close()
           state.page = WorkspacePage.SCENARIO
         },
       )
       DropdownMenuItem(
-        text = { Text("Player setup") },
+        text = { Text(tr("Player setup")) },
         onClick = {
           close()
           state.page = WorkspacePage.PLAYERS
@@ -455,7 +475,7 @@ private fun AppToolbar(
     VerticalDivider(Modifier.height(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
     Column(Modifier.weight(1f).padding(start = 6.dp)) {
       Text(
-        state.snapshot.name.ifBlank { "Untitled scenario" },
+        state.snapshot.name.ifBlank { state.language.text("Untitled scenario") },
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
@@ -474,7 +494,7 @@ private fun AppToolbar(
             ),
         )
         Text(
-          if (state.snapshot.dirty) "Unsaved changes" else "All changes saved",
+          tr(if (state.snapshot.dirty) "Unsaved changes" else "All changes saved"),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -505,7 +525,7 @@ private fun AppToolbar(
     ) {
       Icon(Icons.Outlined.Save, null, Modifier.size(17.dp))
       Spacer(Modifier.width(7.dp))
-      Text("Save project")
+      Text(tr("Save project"))
     }
     Button(
       actions.export,
@@ -516,7 +536,7 @@ private fun AppToolbar(
     ) {
       Icon(Icons.Outlined.FileUpload, null, Modifier.size(17.dp))
       Spacer(Modifier.width(7.dp))
-      Text("Export save")
+      Text(tr("Export save"))
     }
     StudioIconButton(
       if (state.inspectorOpen) "Hide inspector" else "Show inspector",
@@ -572,7 +592,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
           modifier =
             Modifier.fillMaxWidth().padding(bottom = 2.dp).semantics {
               selected = active
-              contentDescription = page.label
+              contentDescription = state.language.text(page.label)
             },
           color =
             if (active) (if (LocalArtwork.current == null) Color(0xFF294C4D) else Color(0xFF784021))
@@ -586,7 +606,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
             ) {
               WorkspaceIcon(page, active, compact)
               Text(
-                if (page == WorkspacePage.MAP) "Map" else page.label,
+                tr(if (page == WorkspacePage.MAP) "Map" else page.label),
                 Modifier.padding(top = 5.dp),
                 color = if (active) Color.White else NavigationMuted,
                 style = MaterialTheme.typography.labelSmall,
@@ -599,7 +619,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
             ) {
               WorkspaceIcon(page, active, compact)
               Text(
-                page.label,
+                tr(page.label),
                 Modifier.weight(1f).padding(start = if (compact) 5.dp else 9.dp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -625,7 +645,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
           color = Color.White.copy(alpha = .10f),
         )
         Text(
-          "PLAYER FILTER",
+          tr("PLAYER FILTER"),
           Modifier.padding(12.dp, 0.dp, 0.dp, 10.dp),
           style = MaterialTheme.typography.labelSmall,
           color = NavigationMuted,
@@ -644,7 +664,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
           }
         if (state.snapshot.players.none { it.active })
           Text(
-            "No players configured",
+            tr("No players configured"),
             Modifier.padding(12.dp, 8.dp),
             color = NavigationMuted,
             style = MaterialTheme.typography.bodySmall,
@@ -657,7 +677,7 @@ private fun Sidebar(state: EditorState, compact: Boolean, modifier: Modifier) {
         color = NavigationMuted.copy(alpha = .35f),
       )
       Text(
-        "${state.snapshot.mapWidth} × ${state.snapshot.mapHeight}  ·  ${state.snapshot.entities.size} objects",
+        "${state.snapshot.mapWidth} × ${state.snapshot.mapHeight} · ${state.snapshot.entities.size} ${tr("objects")}",
         Modifier.padding(6.dp),
         color = NavigationMuted,
         style = MaterialTheme.typography.labelSmall,
@@ -672,7 +692,7 @@ private fun ObjectBrowser(state: EditorState) {
   val entities = state.snapshot.entities
   HorizontalDivider(Modifier.padding(vertical = 6.dp), color = NavigationMuted.copy(alpha = .35f))
   Text(
-    "PLACED OBJECTS",
+    tr("PLACED OBJECTS"),
     Modifier.padding(6.dp, 4.dp),
     style = MaterialTheme.typography.labelSmall,
     color = NavigationMuted,
@@ -697,7 +717,7 @@ private fun ObjectBrowser(state: EditorState) {
         tint = NavigationMuted,
       )
       Text(
-        "$label  ·  ${matching.size}",
+        "${tr(label)}  ·  ${matching.size}",
         style = MaterialTheme.typography.labelMedium,
         color = NavigationMuted,
       )
@@ -736,7 +756,7 @@ private fun ObjectBrowser(state: EditorState) {
       }
       if (limit < matching.size)
         Text(
-          "Show more",
+          tr("Show more"),
           Modifier.fillMaxWidth().clickable { limit += 30 }.padding(7.dp),
           color = NavigationMuted,
           style = MaterialTheme.typography.labelMedium,
@@ -760,7 +780,7 @@ private fun SidebarFilter(label: String, active: Boolean, slot: Int?, onClick: (
       Icon(Icons.Outlined.PeopleOutline, null, Modifier.size(13.dp), tint = NavigationMuted)
     else PlayerDot(slot)
     Text(
-      label,
+      if (slot == null) tr(label) else label,
       Modifier.weight(1f).padding(start = 10.dp),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
@@ -791,7 +811,7 @@ private fun StatusBar(state: EditorState) {
         ),
     )
     Text(
-      state.notice,
+      tr(state.notice),
       Modifier.weight(1f),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
@@ -804,21 +824,21 @@ private fun StatusBar(state: EditorState) {
         modifier = Modifier.height(32.dp),
       ) {
         Text(
-          "Recovery failed",
+          tr("Recovery failed"),
           color = MaterialTheme.colorScheme.error,
           style = MaterialTheme.typography.labelSmall,
         )
       }
     } else if (state.snapshot.dirty && state.checkpointRevision == state.snapshot.revision) {
       Text(
-        "Recovery copy saved",
+        tr("Recovery copy saved"),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
       )
     }
     if (state.selection != null)
       Text(
-        recordLabel(state.selection!!),
+        tr(recordLabel(state.selection!!)),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -834,7 +854,7 @@ private fun StatusBar(state: EditorState) {
         Modifier.size(15.dp),
       )
       Text(
-        "Diagnostics${if (issues.isEmpty()) "" else " · ${issues.size}"}",
+        "${tr("Diagnostics")}${if (issues.isEmpty()) "" else " · ${issues.size}"}",
         Modifier.padding(horizontal = 7.dp),
         style = MaterialTheme.typography.labelSmall,
       )

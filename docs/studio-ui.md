@@ -28,6 +28,14 @@ last complete checkpoint available. Restoring opens a new, unsaved document
 with no destination path or earlier undo history. Corrupt checkpoints are kept
 for inspection. These files are separate from DAT/FAC export journals.
 
+## Interface language
+
+Choose **Polski** or **English** during setup, on the welcome screen or under
+**View** (**Widok**) in the workspace. The editor remembers the selection on
+this computer. It does not rename players or scenarios, change the text encoding
+or modify save or project bytes. The installer requirement is the same in both
+languages. System-native file dialog controls may follow your operating system.
+
 ## Local Clash artwork
 
 Before opening a workspace, select your copy of the English GOG offline

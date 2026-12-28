@@ -24,6 +24,13 @@ import kotlin.math.*
 /** The initial screen uses only editor-drawn shapes, system fonts and Material icons. */
 @Composable
 internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
+  CompositionLocalProvider(LocalLanguage provides state.language) {
+    InstallerContent(state, actions)
+  }
+}
+
+@Composable
+private fun InstallerContent(state: EditorState, actions: EditorActions) {
   var typed by remember { mutableStateOf(false) }
   var path by remember { mutableStateOf("") }
   val loading = state.loadingArtwork
@@ -47,7 +54,7 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
             Canvas(Modifier.matchParentSize()) { chart() }
             Column(Modifier.align(Alignment.BottomStart).padding(32.dp)) {
               Text(
-                "UNOFFICIAL",
+                tr("UNOFFICIAL"),
                 letterSpacing = 3.sp,
                 style = MaterialTheme.typography.labelLarge,
                 color = Color(0xFFE7BD75),
@@ -58,7 +65,7 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
                 fontSize = 50.sp,
                 lineHeight = 58.sp,
               )
-              Text("Save Editor", style = MaterialTheme.typography.headlineMedium)
+              Text(tr("Save Editor"), style = MaterialTheme.typography.headlineMedium)
               Spacer(Modifier.height(17.dp))
               HorizontalDivider(color = Color(0xFFB09865), modifier = Modifier.width(52.dp))
             }
@@ -67,17 +74,23 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
             Modifier.weight(1f).fillMaxHeight().padding(horizontal = 38.dp, vertical = 35.dp),
             verticalArrangement = Arrangement.Center,
           ) {
-            Text(
-              "GAME SETUP",
-              color = MaterialTheme.colorScheme.primary,
-              style = MaterialTheme.typography.labelLarge,
-              letterSpacing = 1.6.sp,
-            )
-            Spacer(Modifier.height(14.dp))
-            Text("Select your GOG installer", style = MaterialTheme.typography.headlineMedium)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+              Text(
+                tr("GAME SETUP"),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+                letterSpacing = 1.6.sp,
+              )
+              Spacer(Modifier.weight(1f))
+              LanguageToggle(state, actions)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(tr("Select your GOG installer"), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(12.dp))
             Text(
-              "Choose the English offline installer for Clash. The editor reads the graphics locally. It never runs the installer or saves a copy of the game.",
+              tr(
+                "Choose the English offline installer for Clash. The editor reads the graphics locally. It never runs the installer or saves a copy of the game.",
+              ),
               style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(21.dp))
@@ -100,7 +113,7 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
                   style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                  "Version 1.0   ·   Build 32003   ·   457 MiB",
+                  tr("Version 1.0   ·   Build 32003   ·   457 MiB"),
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -109,7 +122,7 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
             if (loading) {
               Spacer(Modifier.height(22.dp))
               Text(
-                if (state.installProgress < 70) "Checking installer…" else "Loading graphics…",
+                tr(if (state.installProgress < 70) "Checking installer…" else "Loading graphics…"),
                 style = MaterialTheme.typography.labelLarge,
               )
               Spacer(Modifier.height(10.dp))
@@ -122,13 +135,13 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
                 OutlinedTextField(
                   path,
                   { path = it },
-                  label = { Text("Installer path") },
+                  label = { Text(tr("Installer path")) },
                   singleLine = true,
                   modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
               state.setupError?.let {
                 Text(
-                  it,
+                  tr(it),
                   Modifier.padding(top = 10.dp),
                   style = MaterialTheme.typography.bodyMedium,
                   color = MaterialTheme.colorScheme.error,
@@ -144,7 +157,7 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
               ) {
                 Checkbox(state.rememberInstaller, null, modifier = Modifier.size(20.dp))
                 Text(
-                  "Remember this file on this computer",
+                  tr("Remember this file on this computer"),
                   Modifier.padding(start = 10.dp),
                   style = MaterialTheme.typography.bodyMedium,
                 )
@@ -171,7 +184,7 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
                     Modifier.size(20.dp),
                   )
                   Text(
-                    if (typed) "Use this file" else "Choose installer…",
+                    tr(if (typed) "Use this file" else "Choose installer…"),
                     Modifier.padding(start = 8.dp),
                   )
                 }
@@ -181,7 +194,7 @@ internal fun InstallerScreen(state: EditorState, actions: EditorActions) {
                     state.setupError = null
                   },
                 ) {
-                  Text(if (typed) "Browse instead" else "Enter a path")
+                  Text(tr(if (typed) "Browse instead" else "Enter a path"))
                 }
               }
             }

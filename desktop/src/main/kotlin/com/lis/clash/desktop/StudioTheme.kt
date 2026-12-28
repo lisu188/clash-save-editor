@@ -126,9 +126,13 @@ private val StudioTypography =
 internal fun StudioTheme(
   dark: Boolean,
   art: ClashArtwork? = null,
+  language: UiLanguage = UiLanguage.ENGLISH,
   content: @Composable () -> Unit,
 ) {
-  androidx.compose.runtime.CompositionLocalProvider(LocalArtwork provides art) {
+  androidx.compose.runtime.CompositionLocalProvider(
+    LocalArtwork provides art,
+    LocalLanguage provides language,
+  ) {
     MaterialTheme(
       colorScheme =
         when {

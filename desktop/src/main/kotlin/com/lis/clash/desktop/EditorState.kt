@@ -307,6 +307,7 @@ class EditorState(initial: SaveDocument? = null) {
   var showOverlays by mutableStateOf(true)
   var showTraps by mutableStateOf(true)
   var darkMode by mutableStateOf<Boolean?>(null)
+  internal var language by mutableStateOf(UiLanguage.ENGLISH)
   internal var artwork by mutableStateOf<ClashArtwork?>(null)
   internal val hasInstaller
     get() = artwork != null

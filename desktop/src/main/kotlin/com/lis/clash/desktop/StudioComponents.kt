@@ -41,6 +41,7 @@ internal fun StudioIconButton(
   tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
   onClick: () -> Unit,
 ) {
+  val description = tr(label)
   TooltipArea(
     tooltip = {
       Surface(
@@ -49,7 +50,7 @@ internal fun StudioIconButton(
         color = MaterialTheme.colorScheme.inverseSurface,
       ) {
         Text(
-          label,
+          tr(label),
           Modifier.padding(10.dp, 7.dp),
           color = MaterialTheme.colorScheme.inverseOnSurface,
           style = MaterialTheme.typography.labelMedium,
@@ -60,7 +61,7 @@ internal fun StudioIconButton(
     IconButton(
       onClick,
       enabled = enabled,
-      modifier = Modifier.size(36.dp).semantics { contentDescription = label },
+      modifier = Modifier.size(36.dp).semantics { contentDescription = description },
     ) {
       Icon(icon, null, Modifier.size(19.dp), tint = if (enabled) tint else tint.copy(alpha = .35f))
     }
@@ -70,7 +71,7 @@ internal fun StudioIconButton(
 @Composable
 internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
   Text(
-    text,
+    tr(text),
     modifier,
     style = MaterialTheme.typography.labelSmall,
     fontWeight = FontWeight.SemiBold,
@@ -82,7 +83,7 @@ internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 internal fun QuietBadge(text: String, color: Color = MaterialTheme.colorScheme.primary) {
   Surface(color = color.copy(alpha = .10f), shape = RoundedCornerShape(5.dp)) {
     Text(
-      text,
+      tr(text),
       Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
       color = color,
       style = MaterialTheme.typography.labelSmall,
@@ -103,9 +104,13 @@ internal fun PageHeading(
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Column(Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
       Text(
-        subtitle,
+        tr(title),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.SemiBold,
+      )
+      Text(
+        tr(subtitle),
         Modifier.padding(top = 5.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
@@ -136,9 +141,13 @@ internal fun EmptyState(
           tint = MaterialTheme.colorScheme.primary,
         )
       }
-      Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
       Text(
-        text,
+        tr(title),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+      )
+      Text(
+        tr(text),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,

@@ -45,7 +45,7 @@ internal fun MenuButton(
       contentPadding = PaddingValues(horizontal = 7.dp),
     ) {
       if (icon != null) Icon(icon, null, Modifier.padding(end = 5.dp).size(16.dp))
-      Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+      Text(tr(label), style = MaterialTheme.typography.labelLarge, maxLines = 1)
       if (icon != null) Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(15.dp))
     }
     DropdownMenu(opened, { opened = false }, modifier = Modifier.widthIn(min = 205.dp)) {
@@ -145,7 +145,7 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
           },
         )
         DropdownMenuItem(
-          text = { Text("Building") },
+          text = { Text(tr("Building")) },
           leadingIcon = { Icon(Icons.Outlined.Apartment, null) },
           onClick = {
             placementMenu = false
@@ -320,7 +320,7 @@ internal fun BrushValue(state: EditorState) {
 @Composable
 internal fun LayerMenuItem(label: String, value: Boolean, change: (Boolean) -> Unit) {
   DropdownMenuItem(
-    text = { Text(label, style = MaterialTheme.typography.bodyMedium) },
+    text = { Text(tr(label), style = MaterialTheme.typography.bodyMedium) },
     trailingIcon = { Checkbox(value, null, modifier = Modifier.size(22.dp)) },
     onClick = { change(!value) },
   )
@@ -378,7 +378,7 @@ internal fun MapPlayerFilter(state: EditorState) {
       modifier = Modifier.widthIn(min = 210.dp, max = 280.dp),
     ) {
       DropdownMenuItem(
-        text = { Text("All players") },
+        text = { Text(tr("All players")) },
         leadingIcon = { Icon(Icons.Outlined.People, null, Modifier.size(20.dp)) },
         trailingIcon = {
           if (owner == null) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
@@ -562,7 +562,7 @@ private fun TrapBrushControl(state: EditorState) {
           Text("Use mask")
         }
       },
-      dismissButton = { TextButton(onClick = { advanced = false }) { Text("Cancel") } },
+      dismissButton = { TextButton(onClick = { advanced = false }) { Text(tr("Cancel")) } },
     )
 }
 

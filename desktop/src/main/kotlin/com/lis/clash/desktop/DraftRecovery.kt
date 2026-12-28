@@ -59,12 +59,14 @@ internal fun DraftPicker(
   AlertDialog(
     onDismissRequest = { state.drafts = null },
     icon = { Icon(Icons.Outlined.Restore, null) },
-    title = { Text("Recover unsaved work") },
+    title = { Text(tr("Recover unsaved work")) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (drafts.isEmpty()) Text("No drafts are available for recovery.")
+        if (drafts.isEmpty()) Text(tr("No drafts are available for recovery."))
         else {
-          Text("Open a recovery copy as an unsaved project. Your original files stay untouched.")
+          Text(
+            tr("Open a recovery copy as an unsaved project. Your original files stay untouched."),
+          )
           LazyColumn(Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
             items(drafts, key = { it.id.toString() }) { entry ->
               HorizontalDivider()
@@ -74,7 +76,8 @@ internal fun DraftPicker(
               ) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                   Text(
-                    entry.name?.ifBlank { "Untitled" } ?: "Unreadable draft",
+                    entry.name?.ifBlank { state.language.text("Untitled") }
+                      ?: tr("Unreadable draft"),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -82,7 +85,7 @@ internal fun DraftPicker(
                   Text(date.format(entry.modified), style = MaterialTheme.typography.bodySmall)
                   if (entry.name == null)
                     Text(
-                      "File kept · draft-${entry.id}.recovery",
+                      "${tr("File kept")} · draft-${entry.id}.recovery",
                       style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.error,
                     )
@@ -94,7 +97,7 @@ internal fun DraftPicker(
                   },
                   enabled = entry.name != null && !state.busy,
                 ) {
-                  Text("Recover")
+                  Text(tr("Recover"))
                 }
               }
             }
@@ -103,7 +106,7 @@ internal fun DraftPicker(
       }
     },
     confirmButton = {
-      TextButton({ state.drafts = null }) { Text(if (drafts.isEmpty()) "Close" else "Later") }
+      TextButton({ state.drafts = null }) { Text(tr(if (drafts.isEmpty()) "Close" else "Later")) }
     },
   )
 }

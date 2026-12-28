@@ -36,7 +36,7 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
       }
     DropdownMenu(open, { open = false }, Modifier.width(288.dp)) {
       Text(
-        "GAME ARTWORK",
+        tr("GAME ARTWORK"),
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -50,7 +50,7 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
           overflow = TextOverflow.Ellipsis,
         )
         DropdownMenuItem(
-          text = { Text("Remember this installer") },
+          text = { Text(tr("Remember this installer")) },
           trailingIcon = { Checkbox(state.rememberInstaller, null) },
           onClick = {
             actions.toggleRememberInstaller()
@@ -58,7 +58,7 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
           },
         )
         DropdownMenuItem(
-          text = { Text("Use Clash artwork") },
+          text = { Text(tr("Use Clash artwork")) },
           trailingIcon = { Checkbox(state.artworkVisible, null) },
           onClick = {
             actions.toggleArtwork()
@@ -68,7 +68,7 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
         HorizontalDivider()
         for ((index, season) in listOf("Summer", "Winter", "Autumn").withIndex()) {
           DropdownMenuItem(
-            text = { Text(season) },
+            text = { Text(tr(season)) },
             leadingIcon = {
               Icon(
                 when (index) {
@@ -92,13 +92,13 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
         HorizontalDivider()
       } else {
         Text(
-          "Choose the GOG installer to load local graphics.",
+          tr("Choose the GOG installer to load local graphics."),
           Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
           style = MaterialTheme.typography.bodyMedium,
         )
       }
       DropdownMenuItem(
-        text = { Text("Change GOG installer…") },
+        text = { Text(tr("Change GOG installer…")) },
         leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) },
         onClick = {
           open = false

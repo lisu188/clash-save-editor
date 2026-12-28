@@ -32,6 +32,7 @@ data class EditorActions(
   val saveProject: () -> Unit,
   val export: () -> Unit,
   val close: () -> Unit,
+  val rememberLanguage: (String) -> Unit = {},
   val recover: () -> Unit = {},
   val browseDrafts: () -> Unit = {},
   val restoreDraft: (java.util.UUID) -> Unit = {},
@@ -52,7 +53,10 @@ internal fun installerPreference(
 ): String? = if (!selectingFile) previous else if (remember) path.toString() else null
 
 fun main(args: Array<String>) = application {
-  val state = remember { EditorState() }
+  val preferences = remember { Preferences.userNodeForPackage(EditorState::class.java) }
+  val state = remember {
+    EditorState().apply { language = UiLanguage.fromCode(preferences.get("language", "en")) }
+  }
   val scope = rememberCoroutineScope()
   val unsavedChanges = remember { UnsavedChangesGuard() }
   val recoveryDir = remember {
@@ -137,6 +141,7 @@ fun main(args: Array<String>) = application {
           state.projectPath
             ?: withContext(Dispatchers.IO) {
               chooseFile(
+                  state.language,
                   true,
                   "Save editor project",
                   "clashproj",
@@ -162,14 +167,17 @@ fun main(args: Array<String>) = application {
       if (completed) after?.invoke()
     }
   }
-  val preferences = remember { Preferences.userNodeForPackage(EditorState::class.java) }
   suspend fun loadArtwork(path: Path?, set: Int, manual: Boolean) {
     if (state.loadingArtwork) return
     state.loadingArtwork = true
     state.installProgress = 0
     try {
       val chosen =
-        path ?: withContext(Dispatchers.IO) { chooseInstaller(state.artwork?.installer) } ?: return
+        path
+          ?: withContext(Dispatchers.IO) {
+            chooseInstaller(state.artwork?.installer, state.language)
+          }
+          ?: return
       state.setupError = null
       val loaded =
         withContext(Dispatchers.IO) {
@@ -205,6 +213,7 @@ fun main(args: Array<String>) = application {
           if (compareFile)
             withContext(Dispatchers.IO) {
               chooseFile(
+                  state.language,
                   false,
                   "Compare with an earlier save or project",
                   null,
@@ -244,6 +253,7 @@ fun main(args: Array<String>) = application {
   }
   val actions =
     EditorActions(
+      rememberLanguage = { preferences.put("language", it) },
       loadArtwork = { path, set ->
         scope.launch { loadArtwork(path, set, true) }
       },
@@ -271,7 +281,14 @@ fun main(args: Array<String>) = application {
               try {
                 path =
                   withContext(Dispatchers.IO) {
-                    chooseFile(false, "Open Clash save or project", null, null, state.sourcePath)
+                    chooseFile(
+                        state.language,
+                        false,
+                        "Open Clash save or project",
+                        null,
+                        null,
+                        state.sourcePath,
+                      )
                       ?.path
                   }
               } catch (failure: Exception) {
@@ -313,6 +330,7 @@ fun main(args: Array<String>) = application {
               val choice =
                 withContext(Dispatchers.IO) {
                   chooseFile(
+                    state.language,
                     true,
                     "Export game save slot (DAT + FAC)",
                     "dat",
@@ -370,8 +388,9 @@ fun main(args: Array<String>) = application {
     onCloseRequest = actions.close,
     title =
       if (state.hasDocument)
-        "${if (state.snapshot.dirty) "● " else ""}${state.snapshot.name.ifBlank { "Untitled" }} — Unofficial Clash Save Editor"
-      else "Welcome — Unofficial Clash Save Editor",
+        "${if (state.snapshot.dirty) "● " else ""}${state.snapshot.name.ifBlank { state.language.text("Untitled") }} — ${state.language.text("Unofficial Clash Save Editor")}"
+      else
+        "${state.language.text("Welcome")} — ${state.language.text("Unofficial Clash Save Editor")}",
     state = rememberWindowState(width = 1440.dp, height = 960.dp),
     onKeyEvent = { event ->
       if (
@@ -493,14 +512,16 @@ private fun suggestedName(name: String, extension: String) =
 
 internal data class FileChoice(val path: Path, val approvedReplacements: Set<Path> = emptySet())
 
-private fun chooseInstaller(previous: Path?): Path? {
+private fun chooseInstaller(previous: Path?, language: UiLanguage): Path? {
   var selected: Path? = null
   SwingUtilities.invokeAndWait {
     val dialog =
       JFileChooser(previous?.parent?.toFile()).apply {
-        dialogTitle = "Choose the Clash GOG offline installer"
+        dialogTitle = language.text("Choose the Clash GOG offline installer")
+        approveButtonText = language.text("Open")
         fileSelectionMode = JFileChooser.FILES_ONLY
-        fileFilter = FileNameExtensionFilter("Clash GOG offline installer (*.exe)", "exe")
+        fileFilter =
+          FileNameExtensionFilter(language.text("Clash GOG offline installer (*.exe)"), "exe")
       }
     if (dialog.showOpenDialog(null) == JFileChooser.APPROVE_OPTION)
       selected = dialog.selectedFile.toPath()
@@ -509,6 +530,7 @@ private fun chooseInstaller(previous: Path?): Path? {
 }
 
 private fun chooseFile(
+  language: UiLanguage,
   save: Boolean,
   title: String,
   extension: String?,
@@ -519,15 +541,22 @@ private fun chooseFile(
   SwingUtilities.invokeAndWait {
     val chooser =
       JFileChooser(previous?.parent?.toFile()).apply {
-        dialogTitle = title
+        dialogTitle = language.text(title)
+        approveButtonText = language.text(if (save) "Save" else "Open")
         isAcceptAllFileFilterUsed = !save
         fileFilter =
           if (extension == null)
-            FileNameExtensionFilter("Clash save and editor projects", "dat", "clashproj")
+            FileNameExtensionFilter(
+              language.text("Clash save and editor projects"),
+              "dat",
+              "clashproj",
+            )
           else
             FileNameExtensionFilter(
-              if (extension == "dat") "Clash save slot (*.dat)"
-              else "Clash editor project (*.clashproj)",
+              language.text(
+                if (extension == "dat") "Clash save slot (*.dat)"
+                else "Clash editor project (*.clashproj)",
+              ),
               extension,
             )
         if (filename != null) selectedFile = java.io.File(filename)
@@ -537,11 +566,11 @@ private fun chooseFile(
       val path = chooser.selectedFile.toPath().toAbsolutePath()
       result =
         if (save)
-          chooseSaveTarget(path, requireNotNull(extension)) { message ->
+          chooseSaveTarget(path, requireNotNull(extension), language) { message ->
             javax.swing.JOptionPane.showConfirmDialog(
               chooser,
               message,
-              "Confirm replacement",
+              language.text("Confirm replacement"),
               javax.swing.JOptionPane.OK_CANCEL_OPTION,
             ) == javax.swing.JOptionPane.OK_OPTION
           }
@@ -554,6 +583,7 @@ private fun chooseFile(
 internal fun chooseSaveTarget(
   selected: Path,
   extension: String,
+  language: UiLanguage = UiLanguage.ENGLISH,
   confirmReplacement: (String) -> Boolean,
 ): FileChoice? {
   val filename =
@@ -566,8 +596,11 @@ internal fun chooseSaveTarget(
   val choice = FileChoice(target, existing)
   if (existing.isEmpty()) return choice
 
-  val names = existing.joinToString(" and ") { it.fileName.toString() }
+  val polish = language == UiLanguage.POLISH
+  val names = existing.joinToString(if (polish) " i " else " and ") { it.fileName.toString() }
   val message =
-    "Replace $names?" + if (slot) " Recovery backups of existing files will be kept." else ""
+    if (polish)
+      "Nadpisać $names?" + if (slot) " Zachowamy kopie zapasowe istniejących plików." else ""
+    else "Replace $names?" + if (slot) " Recovery backups of existing files will be kept." else ""
   return choice.takeIf { confirmReplacement(message) }
 }

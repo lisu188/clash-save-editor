@@ -77,7 +77,7 @@ internal fun StartupScreen(
           RecentDocuments(state, actions)
           if (state.busy || state.notice != READY_NOTICE) {
             Text(
-              state.notice,
+              tr(state.notice),
               Modifier.padding(top = 16.dp),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.primary,
@@ -94,14 +94,14 @@ internal fun StartupScreen(
         Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)),
       )
       Text(
-        "Local workspace",
+        tr("Local workspace"),
         Modifier.padding(start = 7.dp),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Spacer(Modifier.weight(1f))
       Text(
-        "Clash saves & scenarios",
+        tr("Clash saves & scenarios"),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -123,23 +123,24 @@ private fun WelcomeHeader(
     EditorEmblem()
     Column(Modifier.padding(start = 12.dp)) {
       Text(
-        "UNOFFICIAL CLASH SAVE EDITOR",
+        tr("UNOFFICIAL CLASH SAVE EDITOR"),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
       )
       Text(
-        "Scenario & save editor",
+        tr("Scenario & save editor"),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
     Spacer(Modifier.weight(1f))
-    TextButton(actions.browseDrafts, enabled = !state.busy) { Text("Recover drafts…") }
+    TextButton(actions.browseDrafts, enabled = !state.busy) { Text(tr("Recover drafts…")) }
+    LanguageToggle(state, actions)
     ArtworkButton(state, actions)
     IconButton(toggleTheme) {
       Icon(
         if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-        if (dark) "Use light theme" else "Use dark theme",
+        tr(if (dark) "Use light theme" else "Use dark theme"),
         Modifier.size(19.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -151,14 +152,14 @@ private fun WelcomeHeader(
 private fun WelcomeIntroduction(modifier: Modifier, compact: Boolean) {
   Column(modifier) {
     Text(
-      "YOUR NEXT WORLD STARTS HERE",
+      tr("YOUR NEXT WORLD STARTS HERE"),
       style = MaterialTheme.typography.labelSmall,
       color = MaterialTheme.colorScheme.primary,
     )
     Spacer(Modifier.height(12.dp))
-    Text("Unofficial Clash Save Editor", style = MaterialTheme.typography.displaySmall)
+    Text(tr("Unofficial Clash Save Editor"), style = MaterialTheme.typography.displaySmall)
     Text(
-      "Shape a new scenario or return to a world in progress.",
+      tr("Shape a new scenario or return to a world in progress."),
       Modifier.padding(top = 10.dp),
       style = MaterialTheme.typography.bodyLarge,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -209,7 +210,7 @@ private fun WelcomeActions(state: EditorState, actions: EditorActions, modifier:
       shape = RoundedCornerShape(6.dp),
     ) {
       Icon(Icons.Outlined.Dashboard, null, Modifier.size(17.dp))
-      Text("New from template", Modifier.padding(start = 7.dp))
+      Text(tr("New from template"), Modifier.padding(start = 7.dp))
     }
   }
 }
@@ -240,7 +241,7 @@ private fun StartupChoice(
       Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
         Text(
-          title,
+          tr(title),
           Modifier.weight(1f).padding(start = 10.dp),
           style = MaterialTheme.typography.titleMedium,
         )
@@ -251,7 +252,7 @@ private fun StartupChoice(
         )
       }
       Text(
-        description,
+        tr(description),
         Modifier.padding(top = 9.dp, bottom = 16.dp),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -264,7 +265,7 @@ private fun StartupChoice(
           shape = RoundedCornerShape(6.dp),
           contentPadding = PaddingValues(14.dp, 11.dp),
         ) {
-          Text(button, Modifier.weight(1f))
+          Text(tr(button), Modifier.weight(1f))
           Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(17.dp))
         }
       else
@@ -275,7 +276,7 @@ private fun StartupChoice(
           shape = RoundedCornerShape(6.dp),
           contentPadding = PaddingValues(14.dp, 11.dp),
         ) {
-          Text(button, Modifier.weight(1f))
+          Text(tr(button), Modifier.weight(1f))
           Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(17.dp))
         }
     }
@@ -289,10 +290,10 @@ private fun RecentDocuments(state: EditorState, actions: EditorActions) {
     Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Text("Recent files", style = MaterialTheme.typography.titleSmall)
+    Text(tr("Recent files"), style = MaterialTheme.typography.titleSmall)
     Spacer(Modifier.weight(1f))
     Text(
-      "On this computer",
+      tr("On this computer"),
       style = MaterialTheme.typography.labelSmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -309,9 +310,9 @@ private fun RecentDocuments(state: EditorState, actions: EditorActions) {
         tint = MaterialTheme.colorScheme.outline,
       )
       Column(Modifier.padding(start = 12.dp)) {
-        Text("A fresh start", style = MaterialTheme.typography.bodyMedium)
+        Text(tr("A fresh start"), style = MaterialTheme.typography.bodyMedium)
         Text(
-          "Files you open will appear here for next time.",
+          tr("Files you open will appear here for next time."),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -384,7 +385,7 @@ private fun RecentDocument(path: String, enabled: Boolean, onClick: () -> Unit) 
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          if (project) "PROJECT" else "CLASH SAVE",
+          tr(if (project) "PROJECT" else "CLASH SAVE"),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -467,7 +468,7 @@ private fun CartographyIllustration(modifier: Modifier) {
       drawCircle(Color(0xFFA7B99E), 12f, compass, style = Stroke(.8f))
     }
     Text(
-      "A WORLD OF YOUR OWN",
+      tr("A WORLD OF YOUR OWN"),
       Modifier.align(Alignment.BottomStart).padding(14.dp, 10.dp),
       style = MaterialTheme.typography.labelSmall,
       color = Color(0xFFE3EAD8),

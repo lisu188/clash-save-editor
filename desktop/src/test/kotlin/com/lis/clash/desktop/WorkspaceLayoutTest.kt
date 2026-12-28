@@ -38,6 +38,46 @@ class WorkspaceLayoutTest(
   private val dark: Boolean,
 ) {
   @Test
+  fun languageChoiceBeforeSetupAndInsideTheEditorPreservesUserNames() {
+    runDesktopComposeUiTest(width = width, height = height) {
+      val state = EditorState().apply { darkMode = dark }
+      var language = "en"
+      val actions = EditorActions({}, {}, {}, {}, {}, {}, rememberLanguage = { language = it })
+      val setup = androidx.compose.runtime.mutableStateOf(true)
+      setContent {
+        if (setup.value) InstallerScreen(state, actions)
+        else EditorWindow(state, actions, false, {}, {}, {})
+      }
+      onNodeWithText("Polski").performClick()
+      assertActionVisible(onNodeWithText("Wybierz instalator…"))
+      onNodeWithText("Otwórz zapis gry").assertDoesNotExist()
+      savePreview("polish-installer", captureToImage())
+      runOnIdle {
+        assertEquals("pl", language)
+        setup.value = false
+      }
+      assertActionVisible(onNodeWithText("Otwórz zapis gry"))
+      assertActionVisible(onNodeWithText("Stwórz scenariusz od zera"))
+      savePreview("polish-welcome", captureToImage())
+      runOnIdle {
+        state.install(SaveDocument.newScenario("Winter"))
+      }
+      onNodeWithText("Winter").assertIsDisplayed()
+      onNodeWithText("Zima").assertDoesNotExist()
+      onNodeWithText("Niezapisane zmiany").assertIsDisplayed()
+      assertActionVisible(onNode(hasText("Zapisz projekt") and hasClickAction()))
+      savePreview("polish-map", captureToImage())
+      onNodeWithText("Widok").performClick()
+      onNodeWithText("English").performClick()
+      onNode(hasText("Save project") and hasClickAction()).assertIsDisplayed()
+      runOnIdle {
+        assertEquals("en", language)
+        assertEquals("Winter", state.snapshot.name)
+      }
+    }
+  }
+
+  @Test
   fun recoverDraftFromFileMenuOrLeaveItForLater() {
     runDesktopComposeUiTest(width = width, height = height) {
       val state = EditorState(SaveDocument.newScenario("Workshop")).apply { darkMode = dark }
