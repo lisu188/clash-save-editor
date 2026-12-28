@@ -324,6 +324,46 @@ class EditorUiTest {
   }
 
   @Test
+  fun findNavigatesByUnitNameAcrossOwnersAndWrapsBothWaysWithoutEditing() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true, name = "East"))
+    doc.execute(EditCommand.ConfigurePlayer(1, true, false, name = "West"))
+    val last = doc.execute(EditCommand.CreateArmy(80, 34, 0, 1))!!
+    val first = doc.execute(EditCommand.CreateArmy(13, 11, 1, 1))!!
+    val castle = doc.execute(EditCommand.CreateBuilding(30, 40, 0, name = "Home"))!!
+    doc.markSaved()
+    val state = EditorState(doc)
+    state.ownerFilter = 0
+    show(state)
+    val map = compose.onNodeWithContentDescription("World map, 100 columns", substring = true)
+    map.performTouchInput { click(center) }
+    map.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+    val search = compose.onNode(hasSetTextAction() and hasContentDescription("Find on map"))
+    search.performTextInput("lekka piechota")
+    search.performKeyInput { pressKey(Key.Enter) }
+    compose.runOnIdle {
+      assertEquals(first, state.selection)
+      assertEquals(null, state.ownerFilter)
+    }
+    search.performKeyInput { pressKey(Key.F3) }
+    compose.runOnIdle { assertEquals(last, state.selection) }
+    search.performKeyInput { pressKey(Key.F3) }
+    compose.runOnIdle { assertEquals(first, state.selection) }
+    search.performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.F3) } }
+    compose.runOnIdle { assertEquals(last, state.selection) }
+    search.performTextReplacement("east castle 30,40")
+    compose.onNodeWithContentDescription("Next match").performClick()
+    compose.runOnIdle { assertEquals(castle, state.selection) }
+    compose.onNodeWithContentDescription("Close search").performClick()
+    map.performTouchInput { click(center) }
+    map.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.P) } }
+    compose.runOnIdle {
+      assertTrue(state.placementLayer)
+      assertFalse(doc.dirty)
+    }
+  }
+
+  @Test
   fun singleSidebarPlacesForTheSelectedPlayerAndKeepsTheMinimapReachable() {
     val doc = SaveDocument.newScenario()
     for (i in 0..4) doc.execute(EditCommand.ConfigurePlayer(i, true, true, name = "Commander$i"))

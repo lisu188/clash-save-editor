@@ -62,7 +62,10 @@ fun EditorWindow(
           ) {
             AppToolbar(state, actions, dark, compact) { state.darkMode = !dark }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            if (state.page == WorkspacePage.MAP) MapToolbar(state, compact, create)
+            if (state.page == WorkspacePage.MAP) {
+              MapToolbar(state, compact, create)
+              if (state.findOpen) MapFindBar(state)
+            }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
             Row(Modifier.weight(1f)) {
               if (state.page != WorkspacePage.MAP || !state.singleDock)
@@ -315,6 +318,14 @@ private fun AppToolbar(
       )
       HorizontalDivider()
       DropdownMenuItem(
+        text = { Text("Find on map…") },
+        trailingIcon = { Text("Ctrl+F") },
+        onClick = {
+          close()
+          state.openFind()
+        },
+      )
+      DropdownMenuItem(
         text = { Text("Edit history") },
         onClick = {
           close()
@@ -359,6 +370,7 @@ private fun AppToolbar(
         LayerMenuItem("Roads & bridges", state.showRoads) { state.showRoads = it }
         LayerMenuItem("Armies", state.showArmies) { state.showArmies = it }
         LayerMenuItem("Buildings", state.showBuildings) { state.showBuildings = it }
+        LayerMenuItem("Placement limits", state.placementLayer) { state.placementLayer = it }
         LayerMenuItem("Occupancy", state.showOccupancy) { state.showOccupancy = it }
         LayerMenuItem("Traps", state.showTraps) { state.showTraps = it }
         HorizontalDivider(Modifier.padding(vertical = 5.dp))

@@ -61,6 +61,9 @@ internal fun MapRulers(viewport: MapViewport, rows: Int, columns: Int, hovered: 
             tick - if (horizontal) Offset(0f, 4.dp.toPx()) else Offset(4.dp.toPx(), 0f),
           )
           val layout = measures.measure(i.toString(), style)
+          val middle = if (horizontal) center.x else center.y
+          val half = if (horizontal) layout.size.width / 2f else layout.size.height / 2f
+          if (middle - half < start || middle + half > length) continue
           drawText(
             layout,
             color = if (active && stride == 1) colors.onPrimary else colors.onSurface,

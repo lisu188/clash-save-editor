@@ -246,6 +246,10 @@ class EditorState(initial: SaveDocument? = null) {
   var bottomOpen by mutableStateOf(false)
   var bottomTab by mutableStateOf(0)
   var exportIssues by mutableStateOf<List<ValidationIssue>?>(null)
+  internal var findOpen by mutableStateOf(false)
+  internal var findSequence by mutableStateOf(0)
+  internal var mapSearch by mutableStateOf("")
+  internal var placementLayer by mutableStateOf(false)
   internal var singleDock by mutableStateOf(false)
 
   internal fun switchDock(single: Boolean) {
@@ -333,6 +337,8 @@ class EditorState(initial: SaveDocument? = null) {
     camera = MapCamera()
     placementPlayer = null
     clipboard = null
+    findOpen = false
+    mapSearch = ""
     paletteObjects = false
     request = null
     tool = MapTool.SELECT

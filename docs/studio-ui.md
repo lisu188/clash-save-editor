@@ -146,12 +146,21 @@ destination. Click an empty area to paste again or press Esc to finish. Each
 paste allocates new army and building slots and updates companion facts in one
 undo step. The clipboard stays inside the open document.
 
+**Find on map** searches all placed formations in row order, including garrison
+unit names in both languages. Finding an object reveals its layer and clears an
+incompatible owner filter. **Layers → Placement limits** marks occupied cells
+in amber and blocked terrain, sites and traps in red. It checks each cell for
+placement. It does not predict movement routes or combat.
+
 The following shortcuts work with focus on the map.
 
 | Keys | Action |
 | --- | --- |
 | S or Escape | Select and pan |
 | R | Select rectangle |
+| Ctrl+F | Find by name, unit, player, record number or row,column |
+| Enter or F3, Shift+F3 | Next or previous matching formation |
+| Ctrl+P | Toggle placement limits |
 | Ctrl+A | Select all visible formations |
 | Ctrl+C, Ctrl+V | Copy the rectangle, then preview and paste |
 | Ctrl+D | Duplicate one formation with a new position |

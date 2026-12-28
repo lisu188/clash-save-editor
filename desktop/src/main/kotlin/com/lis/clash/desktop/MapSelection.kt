@@ -108,6 +108,9 @@ internal fun EditorState.mapKey(event: KeyEvent): Boolean {
   val selected = groupOnMap()
   if (event.isCtrlPressed) {
     when (event.key) {
+      Key.F -> openFind()
+      Key.G -> showGrid = !showGrid
+      Key.P -> placementLayer = !placementLayer
       Key.C -> if (region != null) copyArea() else return false
       Key.V -> if (clipboard != null) startPaste() else return false
       Key.D -> request = ActionRequest("clone", selected.singleOrNull()?.id ?: return false)
@@ -116,7 +119,9 @@ internal fun EditorState.mapKey(event: KeyEvent): Boolean {
     }
   } else
     when (event.key) {
-      Key.Escape -> cancelMapTool()
+      Key.Escape -> if (findOpen) findOpen = false else cancelMapTool()
+      Key.F3 ->
+        if (findOpen || mapSearch.isNotEmpty()) findNext(event.isShiftPressed) else openFind()
       Key.Delete ->
         if (selected.isNotEmpty())
           request =

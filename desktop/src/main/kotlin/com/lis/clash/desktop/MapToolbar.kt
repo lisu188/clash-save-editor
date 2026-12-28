@@ -187,6 +187,21 @@ internal fun MapToolbar(state: EditorState, compact: Boolean, onCreate: (String)
     }
     ToolbarDivider()
     MapIconButton(
+      Icons.Outlined.Search,
+      "Find on map",
+      !state.busy,
+      state.findOpen,
+    ) {
+      state.openFind()
+    }
+    MapIconButton(
+      Icons.Outlined.Block,
+      if (state.placementLayer) "Hide placement limits" else "Show placement limits",
+      active = state.placementLayer,
+    ) {
+      state.placementLayer = !state.placementLayer
+    }
+    MapIconButton(
       Icons.Outlined.GridOn,
       if (state.showGrid) "Hide tile grid" else "Show tile grid",
       active = state.showGrid,

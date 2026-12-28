@@ -199,6 +199,9 @@ fun WorldMap(state: EditorState) {
   }
   val paintAction by rememberUpdatedState<(List<Int>) -> Unit>({ paint(it) })
   val canvasFocus = remember { FocusRequester() }
+  LaunchedEffect(state.findOpen) {
+    if (!state.findOpen && state.findSequence > 0) canvasFocus.requestFocus()
+  }
   val intent = remember { MapPointerIntent() }
   val visible =
     remember(snapshot, state.ownerFilter, state.showArmies, state.showBuildings) {
@@ -496,6 +499,18 @@ fun WorldMap(state: EditorState) {
                 max(1f, cell * .1f),
               )
             }
+            if (state.placementLayer && original.placementBlock() != null) {
+              val color = if (original.occupancy != 65535) Color(0xFFFFB440) else Color(0xFFE83729)
+              drawRect(color.copy(alpha = .52f), Offset(left, top), Size(cell, cell))
+              if (cell >= 10) {
+                drawLine(
+                  color,
+                  Offset(left + cell * .1f, top + cell * .9f),
+                  Offset(left + cell * .9f, top + cell * .1f),
+                  max(1.5f, cell * .06f),
+                )
+              }
+            }
             if (state.showOccupancy && tile.occupancy != 65535) {
               val occupancyColor =
                 if (tile.occupancy in 0..499) Color(0xFF77D1E9)
@@ -722,6 +737,7 @@ fun WorldMap(state: EditorState) {
         else if (painting)
           "${grid.mode.label}  ·  ${preview.size} tiles" +
             (hovered?.let { "  ·  ${it / 100},${it % 100}" } ?: "")
+        else if (state.placementLayer && hovered == null) "Amber · Occupied    Red · Blocked ground"
         else
           hovered?.let { "Row ${it / 100}  ·  Col ${it % 100}  ·  #$it" }
             ?: "Drag to move or pan  ·  Ctrl / Shift to select  ·  Scroll to zoom",
@@ -739,6 +755,8 @@ fun WorldMap(state: EditorState) {
       Text(
         if (painting && hoveredTile != null)
           "${state.tool.shortLabel()} ${state.tool.valueAt(hoveredTile)}"
+        else if (state.placementLayer)
+          hoveredTile?.let { it.placementBlock() ?: "Clear ground" } ?: "Placement limits"
         else if (hoveredTile != null) "Terrain ${hoveredTile.terrain}"
         else "$activeLayers of 7 layers",
         style = MaterialTheme.typography.labelSmall,

@@ -29,6 +29,25 @@ class MapBrushToolsTest {
   }
 
   @Test
+  fun placementLayerMatchesValidationForOneCellAcrossGroundSitesTrapsAndOccupancy() {
+    val doc = SaveDocument.newScenario()
+    doc.execute(EditCommand.ConfigurePlayer(0, true, true))
+    doc.execute(EditCommand.CreateArmy(0, 0, 0))
+    doc.execute(EditCommand.PaintTiles(listOf(1), overlay = 728))
+    doc.execute(EditCommand.PaintTiles(listOf(2), terrain = 752))
+    doc.execute(EditCommand.SetTrap(3, 1))
+    doc.execute(EditCommand.PaintTiles(listOf(4), terrain = 707))
+    doc.execute(EditCommand.PaintTiles(listOf(5), road = 866))
+    val cells = doc.snapshot().tiles
+    for (i in 0..6) {
+      assertEquals(
+        doc.creationProblem(EditCommand.CreateArmy(0, i, 0)) == null,
+        cells[i].placementBlock() == null,
+      )
+    }
+  }
+
+  @Test
   fun roadThumbnailsCoverEveryPaintableIdWithTheCorrectEnds() {
     val roads = TileEditingPolicy.roadIds.filter { it != 65535 }
     assertEquals(roads.size, roads.map(::roadEdges).toSet().size)
