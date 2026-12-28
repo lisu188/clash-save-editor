@@ -79,6 +79,36 @@ class SaveComparisonTest {
   }
 
   @Test
+  fun originalSaveAddsOneCarriageReturnPerFactWithoutChangingItsArguments() {
+    val dat = SaveDocument.newScenario().datBytes()
+    val lf = (0 until 12).joinToString("") { "(pulapka 22 $it)\n" }
+    val crlf = lf.replace("\n", "\r\n")
+    fun read(text: String) = SaveDocument.fromDat(dat, text.toByteArray())
+    val expected = "Only FAC line endings changed"
+    for ((a, b) in listOf(lf to crlf, crlf to lf)) {
+      val before = read(a)
+      val after = read(b)
+      val change = compareSaves(before, after)
+      assertTrue(expected in change.report())
+      assertTrue(change.companionChanged)
+      assertFalse(change.identical)
+      assertEquals(0, change.changedBytes)
+      assertTrue(change.facts!!.isEmpty())
+      assertContentEquals(b.toByteArray(), after.facBytes())
+    }
+    for (other in
+      listOf(
+        lf,
+        lf.trimEnd(),
+        lf.replace("22", "23"),
+        crlf.replace(" ", "  "),
+        lf.replace("\n", "\r"),
+      )) {
+      assertFalse(expected in compareSaves(read(lf), read(other)).report())
+    }
+  }
+
+  @Test
   fun differentFacEncodingsAndOpaqueBytesAreVisibleWithoutGuessing() {
     val b = SaveDocument.newScenario().datBytes()
     val one = SaveDocument.fromDat(b)

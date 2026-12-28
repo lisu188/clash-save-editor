@@ -261,7 +261,12 @@ internal fun ReviewDialog(state: EditorState, review: ComparisonReview, actions:
             if (delta.companionChanged && filter == ReviewFilter.ALL && query.isBlank()) {
               item {
                 SectionLabel("COMPANION FACTS", Modifier.padding(vertical = 6.dp))
-                if (delta.facts == null)
+                if (delta.facLineEndingsOnly)
+                  Text(
+                    tr("Only FAC line endings changed"),
+                    style = MaterialTheme.typography.bodySmall,
+                  )
+                else if (delta.facts == null)
                   Text(
                     tr("Unparsed FAC changes · Original bytes retained"),
                     style = MaterialTheme.typography.bodySmall,

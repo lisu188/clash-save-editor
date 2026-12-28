@@ -229,6 +229,12 @@ movement orders, unresolved bytes, encoding and companion facts. Filter by
 record type, search for values or offsets, and click a row to inspect the
 current record. Missing formations open the physical byte view.
 
+Clash may write each FAC line with a Windows line ending (CRLF). If the only
+difference in the companion file is LF versus CRLF, the comparison says
+**Only FAC line endings changed**. Both byte counts remain visible. Missing
+lines, spaces, changed fact arguments and missing final line endings stay
+distinct. Comparing files leaves their original bytes untouched.
+
 Save project is available throughout authoring. **Export save** reviews these
 changes and runs playable-save validation before choosing an output location.
 Close the preview to cancel. Export errors link to the diagnostics pane.

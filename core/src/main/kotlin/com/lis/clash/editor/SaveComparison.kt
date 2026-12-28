@@ -31,6 +31,7 @@ data class SaveComparison(
   val companionChanged: Boolean,
   /** Null means one side could not be parsed. An empty list may also mean whitespace-only edits. */
   val facts: List<FactChange>?,
+  val facLineEndingsOnly: Boolean = false,
 ) {
   val changedBytes = records.sumOf { it.fields.sumOf(FieldChange::differentBytes) }
   val orders = records.filter { it.fields.any { f -> f.label == "Movement orders" } }
@@ -46,6 +47,7 @@ data class SaveComparison(
     appendLine(
       "FAC · ${beforeFacSize?:"absent"} → ${afterFacSize?:"absent"} · ${if(companionChanged)"changed" else "unchanged"}",
     )
+    if (facLineEndingsOnly) appendLine("Only FAC line endings changed")
     if (facts == null) appendLine("FAC could not be parsed")
     facts?.forEach { appendLine("  ${it.name} · −${it.removed} +${it.added}") }
     for (record in records) {
@@ -99,7 +101,22 @@ fun compareSaves(before: SaveDocument, after: SaveDocument): SaveComparison {
     right?.size,
     facChanged,
     facts,
+    facChanged && left != null && right != null && sameFacLines(left, right),
   )
+}
+
+/** The original game writes CRLF. Compare in place so every other byte stays significant. */
+private fun sameFacLines(a: ByteArray, b: ByteArray): Boolean {
+  fun ByteArray.atCrlf(i: Int) =
+    this[i] == 13.toByte() && i + 1 < size && this[i + 1] == 10.toByte()
+  var i = 0
+  var j = 0
+  while (i < a.size && j < b.size) {
+    if (a.atCrlf(i)) i++
+    if (b.atCrlf(j)) j++
+    if (a[i++] != b[j++]) return false
+  }
+  return i == a.size && j == b.size
 }
 
 private class DatComparison(before: SaveDocument, after: SaveDocument) {
