@@ -20,11 +20,27 @@ import androidx.compose.ui.unit.dp
 import com.lis.clash.UnitTypes
 import com.lis.clash.editor.*
 
+private val commaSpace = Regex("""(?<=[0-9])\s*,\s*(?=[0-9])""")
+private val mapPosition = Regex("[0-9]+,[0-9]+")
+private val recordNumber = Regex("#[0-9]+")
+
 /** Find across all placed formations, including objects outside the current player filter. */
 internal fun EditorState.mapMatches(): List<EntitySnapshot> {
-  val words = mapSearch.trim().lowercase().split(Regex("\\s+"))
+  val terms = mapSearch.trim().lowercase().replace(commaSpace, ",").split(Regex("\\s+"))
+  val (positions, other) = terms.partition(mapPosition::matches)
+  val (ids, words) = other.partition(recordNumber::matches)
+  val cells = positions.map {
+    it.substringBefore(',').toIntOrNull() to it.substringAfter(',').toIntOrNull()
+  }
+  val slots = ids.map { it.drop(1).toIntOrNull() }
   return snapshot.entities
     .filter { entity ->
+      if (
+        slots.any { it != entity.id.slot } ||
+          cells.any { (row, col) -> row != entity.row || col != entity.column }
+      )
+        return@filter false
+      if (words.isEmpty()) return@filter true
       val line = buildString {
         append(recordLabel(entity.id))
         append(" ${entity.name} ${entity.row},${entity.column} ")

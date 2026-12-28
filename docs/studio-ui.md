@@ -190,7 +190,11 @@ undo step. The clipboard stays inside the open document.
 
 **Find on map** searches all placed formations in row order, including garrison
 unit names in both languages. Finding an object reveals its layer and clears an
-incompatible owner filter. **Layers → Placement limits** marks occupied cells
+incompatible owner filter. Enter `6,17` or `6, 17` to match row 6 and column
+17 exactly. Use `army #1` for army slot 1 or combine filters, for example
+`North #1 6,17`. Names still accept partial matches.
+
+**Layers → Placement limits** marks occupied cells
 in amber and blocked terrain, sites and traps in red. It checks each cell for
 placement. It does not predict movement routes or combat.
 
