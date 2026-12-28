@@ -34,11 +34,19 @@ data class EditorActions(
   val recover: () -> Unit = {},
   val loadArtwork: (Path?, Int) -> Unit = { _, _ -> },
   val toggleArtwork: () -> Unit = {},
+  val toggleRememberInstaller: () -> Unit = {},
   val compare: () -> Unit = {},
   val pending: () -> Unit = {},
   val confirmExport: () -> Unit = {},
   val newFromTemplate: () -> Unit = {},
 )
+
+internal fun installerPreference(
+  previous: String?,
+  path: Path,
+  remember: Boolean,
+  selectingFile: Boolean,
+): String? = if (!selectingFile) previous else if (remember) path.toString() else null
 
 fun main(args: Array<String>) = application {
   val state = remember { EditorState() }
@@ -124,13 +132,19 @@ fun main(args: Array<String>) = application {
           ClashArtwork.load(chosen, set) { percent -> state.installProgress = percent }
         }
       state.artworkVisible = manual || preferences.getBoolean("artworkVisible", true)
+      val previous = preferences.get("gogInstaller", null)
+      val selectingFile = state.artwork == null || path == null
       state.artwork = loaded
       if (manual) {
-        if (state.rememberInstaller) preferences.put("gogInstaller", loaded.installer.toString())
-        else preferences.remove("gogInstaller")
+        val next =
+          installerPreference(previous, loaded.installer, state.rememberInstaller, selectingFile)
+        if (next != previous) {
+          if (next == null) preferences.remove("gogInstaller")
+          else preferences.put("gogInstaller", next)
+        }
         preferences.putInt("artworkSet", set)
         preferences.putBoolean("artworkVisible", true)
-      }
+      } else state.rememberInstaller = previous == loaded.installer.toString()
     } catch (failure: Exception) {
       val message = failure.message ?: "Unable to read the selected installer"
       if (state.artwork == null) state.setupError = message else state.error = message
@@ -188,6 +202,13 @@ fun main(args: Array<String>) = application {
     EditorActions(
       loadArtwork = { path, set ->
         scope.launch { loadArtwork(path, set, true) }
+      },
+      toggleRememberInstaller = {
+        state.artwork?.let { art ->
+          if (state.rememberInstaller) preferences.remove("gogInstaller")
+          else preferences.put("gogInstaller", art.installer.toString())
+          state.rememberInstaller = !state.rememberInstaller
+        }
       },
       toggleArtwork = {
         state.artworkVisible = !state.artworkVisible

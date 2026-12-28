@@ -23,7 +23,9 @@ graphics archives it needs, verifies their checksums and decodes the chosen
 terrain set, figures, portraits, buildings, panels and title images in memory.
 
 Use **Game artwork** on the welcome screen or toolbar to change the installer,
-switch seasons, or toggle the standard renderer. The installer remains required
+switch seasons, or toggle the standard renderer. Uncheck **Remember this installer**
+to forget its path. Changing seasons during a one-time `--gog-installer` launch
+keeps the existing startup location. The installer remains required
 for the desktop workspace with either renderer. These choices do not edit the save.
 
 **Original tile size** shows one 64-pixel sprite per cell and recenters on the

@@ -8,6 +8,20 @@ import org.junit.jupiter.api.io.TempDir
 
 class ClashArtworkTest {
   @Test
+  fun changingSeasonsDuringOneTimeLaunchPreservesTheRememberedInstaller(@TempDir temp: Path) {
+    val old = temp.resolve("default.exe").toString()
+    val current = temp.resolve("session.exe")
+    assertEquals(old, installerPreference(old, current, remember = false, selectingFile = false))
+    assertEquals(old, installerPreference(old, current, remember = true, selectingFile = false))
+    assertNull(installerPreference(null, current, remember = false, selectingFile = false))
+    assertEquals(
+      current.toString(),
+      installerPreference(old, current, remember = true, selectingFile = true),
+    )
+    assertNull(installerPreference(old, current, remember = false, selectingFile = true))
+  }
+
+  @Test
   fun aFolderOfExportsCannotReplaceTheInstaller(@TempDir temp: Path) {
     val folder = Files.createDirectories(temp.resolve("DATA/output/normal/BACKGR1_S32"))
     Files.writeString(folder.resolve("BACKGR1_S32_0.png"), "placeholder")

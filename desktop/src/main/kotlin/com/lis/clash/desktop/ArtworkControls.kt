@@ -50,6 +50,14 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
           overflow = TextOverflow.Ellipsis,
         )
         DropdownMenuItem(
+          text = { Text("Remember this installer") },
+          trailingIcon = { Checkbox(state.rememberInstaller, null) },
+          onClick = {
+            actions.toggleRememberInstaller()
+            open = false
+          },
+        )
+        DropdownMenuItem(
           text = { Text("Use Clash artwork") },
           trailingIcon = { Checkbox(state.artworkVisible, null) },
           onClick = {
