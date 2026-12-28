@@ -36,6 +36,9 @@ dependencies {
 
 // Optional images from the same rendered layout tests used in CI; no game assets required.
 tasks.withType<Test>().configureEach {
+  providers.gradleProperty("clashGogInstaller").orNull?.let {
+    systemProperty("clash.gog.installer", it)
+  }
   providers.gradleProperty("clashArtDir").orNull?.let {
     systemProperty("clash.art.dir", it)
   }
