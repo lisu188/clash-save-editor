@@ -261,6 +261,12 @@ class EditorState(initial: SaveDocument? = null) {
   var showTraps by mutableStateOf(true)
   var darkMode by mutableStateOf<Boolean?>(null)
   internal var artwork by mutableStateOf<ClashArtwork?>(null)
+  internal val hasInstaller
+    get() = artwork != null
+
+  internal var rememberInstaller by mutableStateOf(true)
+  internal var installProgress by mutableStateOf(0)
+  internal var setupError by mutableStateOf<String?>(null)
   internal var loadingArtwork by mutableStateOf(false)
   internal var artworkVisible by mutableStateOf(true)
   var inspectorOpen by mutableStateOf(true)
@@ -294,6 +300,7 @@ class EditorState(initial: SaveDocument? = null) {
     source: Path? = null,
     project: Path? = null,
     preparedSnapshot: DocumentSnapshot? = null,
+    rememberSource: Boolean = true,
   ) {
     currentDocument = value
     creatingScenario = false
@@ -329,7 +336,7 @@ class EditorState(initial: SaveDocument? = null) {
     notice =
       if (source != null) "Opened ${source.fileName}"
       else "New scenario · Place armies and buildings to prepare your world"
-    if (source != null) rememberPath(source)
+    if (source != null && rememberSource) rememberPath(source)
   }
 
   internal fun installTemplate(value: SaveDocument, prepared: DocumentSnapshot) {

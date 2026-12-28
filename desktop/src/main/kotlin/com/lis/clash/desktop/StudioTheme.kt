@@ -177,7 +177,7 @@ private val ClashLight =
     inverseSurface = Color(0xFF362214),
     inverseOnSurface = Color(0xFFFFECC7),
   )
-private val ClashDark =
+internal val ClashDark =
   StudioDark.copy(
     primary = Color(0xFFFFD27B),
     onPrimary = Color(0xFF391D0B),
@@ -203,7 +203,7 @@ private val ClashDark =
     inverseSurface = Color(0xFFF2D4A5),
     inverseOnSurface = Color(0xFF2C1A0D),
   )
-private val ClashTypography = StudioTypography.run {
+internal val ClashTypography = StudioTypography.run {
   fun TextStyle.book() = copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
   copy(
     displaySmall = displaySmall.book(),

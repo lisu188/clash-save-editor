@@ -25,7 +25,8 @@ import org.junit.runners.Parameterized
 /**
  * Renders the real workspace in a Skiko Compose scene, without opening or capturing native windows.
  * Set the test JVM property clash.preview.dir to retain PNG evidence of each viewport and theme.
- * Fixtures use synthetic map bytes and document commands, with no original game assets or saves.
+ * Map fixtures use synthetic bytes and document commands. Only explicitly configured local checks
+ * load game graphics. Keep those captures separate from the public test report.
  */
 @OptIn(ExperimentalTestApi::class)
 @Suppress("DEPRECATION")
@@ -35,6 +36,51 @@ class WorkspaceLayoutTest(
   private val height: Int,
   private val dark: Boolean,
 ) {
+  @Test
+  fun installerScreenOnlyAcceptsAnExplicitFileAndNeverOpensTheEditor() {
+    runDesktopComposeUiTest(width = width, height = height) {
+      val state = EditorState()
+      var attempts = 0
+      var path: Path? = null
+      val actions =
+        EditorActions(
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          loadArtwork = { pick, _ ->
+            attempts++
+            path = pick
+            if (pick != null) state.setupError = GogGraphics.INVALID
+          },
+        )
+      setContent { InstallerScreen(state, actions) }
+      assertActionVisible(onNodeWithText("Choose installer…"))
+      onNodeWithText("Open existing save").assertDoesNotExist()
+      onNodeWithText("Create scenario from scratch").assertDoesNotExist()
+      savePreview("installer", captureToImage())
+      onNodeWithText("Choose installer…").performClick()
+      runOnIdle {
+        assertEquals(1, attempts)
+        assertEquals(null, path)
+        assertFalse(state.hasInstaller)
+      }
+      onNodeWithText("Remember this file on this computer").performClick()
+      onNodeWithText("Enter a path").performClick()
+      onNodeWithText("Use this file").assertIsNotEnabled()
+      onNode(hasSetTextAction()).performTextInput("other.exe")
+      onNodeWithText("Use this file").performClick()
+      onNodeWithText(GogGraphics.INVALID).assertExists()
+      runOnIdle {
+        assertEquals(Path.of("other.exe"), path)
+        assertFalse(state.hasInstaller)
+        assertFalse(state.rememberInstaller)
+      }
+    }
+  }
+
   @Test
   fun welcomeMapPlayersAndDialogKeepTheirActionsVisible() =
     runDesktopComposeUiTest(width = width, height = height) {
@@ -108,15 +154,15 @@ class WorkspaceLayoutTest(
   @Test
   fun optionalLocalArtworkRendersAtBothMapScales() {
     org.junit.Assume.assumeTrue(
-      "Requires a local Clash artwork export",
-      System.getProperty("clash.art.dir") != null,
+      "Requires a local Clash GOG installer",
+      System.getProperty("clash.gog.installer") != null,
     )
-    val directory = Path.of(System.getProperty("clash.art.dir"))
+    val installer = Path.of(System.getProperty("clash.gog.installer"))
     runDesktopComposeUiTest(width = width, height = height) {
       val state =
         EditorState().apply {
           darkMode = dark
-          artwork = ClashArtwork.load(directory)
+          artwork = ClashArtwork.load(installer)
           showMinimap = true
         }
       val actions =
@@ -328,6 +374,11 @@ class WorkspaceLayoutTest(
       "The screenshot must match the requested offscreen viewport",
     )
     val destination = System.getProperty("clash.preview.dir")?.takeIf { it.isNotBlank() } ?: return
+    if (
+      screen.startsWith("clash-") &&
+        Path.of(destination).normalize().fileName.toString() != "clash-ui"
+    )
+      return
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.readPixels(pixels)
     val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)

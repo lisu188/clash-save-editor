@@ -5,19 +5,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.lis.clash.UnitTypes
 import java.awt.image.BufferedImage
-import java.nio.file.Files
 import java.nio.file.Path
-import javax.imageio.ImageIO
-import javax.imageio.stream.MemoryCacheImageInputStream
 
 internal val LocalArtwork = staticCompositionLocalOf<ClashArtwork?> { null }
 
-/**
- * Optional artwork from a local graphics export. No files are copied to a project or distribution.
- */
+/** Drawn only from the user's verified offline setup. No game files are stored by the editor. */
 internal class ClashArtwork
 private constructor(
-  val directory: Path,
+  val installer: Path,
   val set: Int,
   val tiles: Map<Int, ImageBitmap>,
   private val buildings: Map<Int, ImageBitmap>,
@@ -45,105 +40,93 @@ private constructor(
   }
 
   companion object {
-    fun locate(root: Path): Path? =
-      listOf("", "DATA/output", "data/output", "output")
-        .map { root.resolve(it).toAbsolutePath().normalize() }
-        .firstOrNull { Files.isDirectory(it.resolve("normal/BACKGR1_S32")) }
-
-    fun load(root: Path, set: Int = 1): ClashArtwork {
+    fun load(path: Path, set: Int = 1, progress: (Int) -> Unit = {}): ClashArtwork {
       require(set in 1..3)
-      val source =
-        requireNotNull(locate(root)) {
-          "Choose a Clash folder containing DATA/output/normal/BACKGR1_S32 or its exported artwork folder."
+      val source = path.toAbsolutePath().normalize()
+      return GogGraphics.read(source, progress) { reader ->
+        val small = reader.read(GraphicsPart.INTERFACE)
+        val palette = pcxPalette(small.bytes("GFX/PALETTE.PCX"))
+        val normal = reader.read(GraphicsPart.MAP)
+        progress(80)
+        fun ui(name: String, number: Int = 0): ImageBitmap? {
+          val group =
+            when {
+              name == "FRAME" -> "GFX/BATTLE"
+              name.endsWith("_I") -> "GFX/UNITS_I"
+              else -> "GFX"
+            }
+          return small.sprite("$group/$name", number, palette)?.toComposeImageBitmap()
         }
-      fun sprite(section: String, name: String, number: Int = 0): ImageBitmap? {
-        val group = "${name}_S32"
-        return readPng(source.resolve("$section/$group/${group}_$number.png"))
-      }
-      fun ui(name: String, number: Int = 0) = sprite("minimum", name, number)
-      val tiles = buildMap {
-        for (index in 0..962) {
-          sprite("normal", "BACKGR$set", index)?.let {
-            if (it.width == 64 && it.height == 64) put(index, it)
-          }
-        }
-      }
-      require(0 in tiles) { "No usable 64×64 terrain tiles for the selected artwork set." }
-      val buildings = buildMap {
-        for (index in (3..7) + (57..76) + (237..256)) ui("BUILDIN$set", index)?.let {
-          put(index, it)
-        }
-      }
-      val figures = mutableMapOf<Pair<Int, Int>, ImageBitmap>()
-      val portraits = mutableMapOf<Pair<Int, Int>, ImageBitmap>()
-      for (unit in UnitTypes.all) {
-        val name = unit.folder.uppercase()
-        for (player in 0..4) {
-          val key = player to unit.id
-          sprite("normal", "$name${player+1}")?.let { figures[key] = it }
-          val portrait = ui("${name}${player+1}_I") ?: ui("INFO${player+1}", unit.id)
-          portrait?.let { portraits[key] = it }
-        }
-      }
-      val navigation = buildMap {
-        for ((page, id) in
-          mapOf(
-            WorkspacePage.MAP to 0,
-            WorkspacePage.ARMIES to 6,
-            WorkspacePage.BUILDINGS to 26,
-            WorkspacePage.PLAYERS to 2,
-            WorkspacePage.SCENARIO to 10,
-          )) {
-          ui("MAP_BUTT", id)?.let { put(page, it) }
-        }
-      }
-      return ClashArtwork(
-        source,
-        set,
-        tiles,
-        buildings,
-        figures,
-        portraits,
-        buildMap { for (index in 0..4) ui("FLAG", 16 * index)?.let { put(index, it) } },
-        navigation,
-        ui("FRAME"),
-        ui("FRAME", 2),
-        ui("OKNO1"),
-        ui("PERGAMIN", 2),
-        ui("INFO", 1),
-        readPcx(source.resolve("gfx3/TITLE_GFX.PCX")),
-        readPcx(source.resolve("maximum/MAIN_GFX.PCX")),
-      )
-    }
-
-    private fun readPng(path: Path): ImageBitmap? {
-      if (!Files.isRegularFile(path)) return null
-      return try {
-        if (Files.size(path) !in 33..1_048_576L) return null
-        Files.newInputStream(path).use { input ->
-          MemoryCacheImageInputStream(input).use { stream ->
-            val reader = ImageIO.getImageReadersByFormatName("png").next()
-            try {
-              reader.setInput(stream, true, true)
-              if (reader.getWidth(0) !in 1..640 || reader.getHeight(0) !in 1..480) return null
-              reader.read(0).toComposeImageBitmap()
-            } finally {
-              reader.dispose()
+        val tiles = buildMap {
+          for (index in 0..962) {
+            normal.sprite("GFX/BACKGR$set", index, palette)?.toComposeImageBitmap()?.let {
+              if (it.width == 64 && it.height == 64) put(index, it)
             }
           }
         }
-      } catch (_: Exception) {
-        null
+        require(0 in tiles) { "No usable 64×64 terrain tiles for the selected artwork set." }
+        val buildings = buildMap {
+          for (index in (3..7) + (57..76) + (237..256)) ui("BUILDIN$set", index)?.let {
+            put(index, it)
+          }
+        }
+        val figures = mutableMapOf<Pair<Int, Int>, ImageBitmap>()
+        val portraits = mutableMapOf<Pair<Int, Int>, ImageBitmap>()
+        for (unit in UnitTypes.all) {
+          val name = unit.folder.uppercase()
+          for (player in 0..4) {
+            val key = player to unit.id
+            normal.sprite("GFX/UNITS_GO/$name${player+1}", 0, palette)?.let {
+              figures[key] = it.toComposeImageBitmap()
+            }
+            val portrait = ui("${name}${player+1}_I") ?: ui("INFO${player+1}", unit.id)
+            portrait?.let { portraits[key] = it }
+          }
+        }
+        val navigation = buildMap {
+          for ((page, id) in
+            mapOf(
+              WorkspacePage.MAP to 0,
+              WorkspacePage.ARMIES to 6,
+              WorkspacePage.BUILDINGS to 26,
+              WorkspacePage.PLAYERS to 2,
+              WorkspacePage.SCENARIO to 10,
+            )) {
+            ui("MAP_BUTT", id)?.let { put(page, it) }
+          }
+        }
+        progress(90)
+        ClashArtwork(
+            source,
+            set,
+            tiles,
+            buildings,
+            figures,
+            portraits,
+            buildMap { for (index in 0..4) ui("FLAG", 16 * index)?.let { put(index, it) } },
+            navigation,
+            ui("FRAME"),
+            ui("FRAME", 2),
+            ui("OKNO1"),
+            ui("PERGAMIN", 2),
+            ui("INFO", 1),
+            decodePcx(reader.read(GraphicsPart.TITLE).bytes("TITLE.GFX")).toComposeImageBitmap(),
+            decodePcx(reader.read(GraphicsPart.MENU).bytes("GFX/MENU/MAIN.GFX"))
+              .toComposeImageBitmap(),
+          )
+          .also { progress(100) }
       }
     }
 
-    private fun readPcx(path: Path): ImageBitmap? =
-      try {
-        if (!Files.isRegularFile(path) || Files.size(path) !in 897..1_048_576L) null
-        else decodePcx(Files.readAllBytes(path)).toComposeImageBitmap()
-      } catch (_: Exception) {
-        null
+    private fun pcxPalette(data: ByteArray): IntArray {
+      val start = data.size - 768
+      require(start > 128 && data[start - 1].toInt() == 12)
+      fun u8(i: Int) = data[i].toInt() and 255
+      return IntArray(256) {
+        val i = start + 3 * it
+        (255 shl 24) or (u8(i) shl 16) or (u8(i + 1) shl 8) or u8(i + 2)
       }
+    }
 
     /** Single-plane indexed PCX. Decode row padding as well as visible pixels. */
     internal fun decodePcx(data: ByteArray): BufferedImage {
@@ -155,11 +138,7 @@ private constructor(
       val stride = u16(66)
       val palette = data.size - 769
       require(width in 1..1024 && height in 1..768 && stride in width..1024 && u8(palette) == 12)
-      val colors =
-        IntArray(256) {
-          val i = palette + 1 + 3 * it
-          (255 shl 24) or (u8(i) shl 16) or (u8(i + 1) shl 8) or u8(i + 2)
-        }
+      val colors = pcxPalette(data)
       val pixels = IntArray(stride * height)
       var source = 128
       var cursor = 0

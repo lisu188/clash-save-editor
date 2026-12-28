@@ -1,46 +1,22 @@
 package com.lis.clash.desktop
 
 import com.lis.clash.editor.TileEditingPolicy
-import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
-import javax.imageio.ImageIO
 import kotlin.test.*
 import org.junit.jupiter.api.io.TempDir
 
 class ClashArtworkTest {
   @Test
-  fun readsOnlyKnownFilesAndToleratesAnIncompleteExport(@TempDir temp: Path) {
-    val root = Files.createDirectories(temp.resolve("DATA/output"))
-    fun sprite(section: String, name: String, index: Int, width: Int = 64) {
-      val folder = Files.createDirectories(root.resolve("$section/${name}_S32"))
-      val img = BufferedImage(width, 64, BufferedImage.TYPE_INT_ARGB)
-      img.setRGB(1, 1, 0xFF112233.toInt())
-      ImageIO.write(img, "png", folder.resolve("${name}_S32_$index.png").toFile())
+  fun aFolderOfExportsCannotReplaceTheInstaller(@TempDir temp: Path) {
+    val folder = Files.createDirectories(temp.resolve("DATA/output/normal/BACKGR1_S32"))
+    Files.writeString(folder.resolve("BACKGR1_S32_0.png"), "placeholder")
+    for (path in listOf(temp, temp.resolve("DATA"), temp.resolve("DATA/output"), folder)) {
+      assertFailsWith<IllegalArgumentException> { ClashArtwork.load(path) }
     }
-    assertNull(ClashArtwork.locate(temp))
-    sprite("normal", "BACKGR1", 0)
-    sprite("normal", "BACKGR1", 1, 63)
-    sprite("normal", "BACKGR1", 4)
-    sprite("normal", "INFL1", 0)
-    sprite("minimum", "INFL1_I", 0, 32)
-    sprite("minimum", "BUILDIN1", 239)
-    Files.writeString(root.resolve("normal/BACKGR1_S32/BACKGR1_S32_2.png"), "invalid".repeat(12))
-    val art = ClashArtwork.load(temp)
-    assertEquals(root, art.directory)
-    assertEquals(setOf(0, 4), art.tiles.keys)
-    assertEquals(32, art.portrait(0, 1)?.width)
-    assertEquals(64, art.figure(0, 1)?.width)
-    assertNull(art.figure(1, 1))
-    assertNull(art.building(0, 2, 0, 1))
-    assertNotNull(art.building(0, 2, 1, 0))
-    assertNull(art.building(0, 3, 0, 0))
-    assertNull(art.title)
-    assertFailsWith<IllegalArgumentException> { ClashArtwork.load(temp.resolve("DATA"), 2) }
-    assertEquals(
-      "invalid".repeat(12),
-      Files.readString(root.resolve("normal/BACKGR1_S32/BACKGR1_S32_2.png")),
-    )
+    assertFailsWith<IllegalArgumentException> {
+      ClashArtwork.load(temp.resolve(GogGraphics.INSTALLER_NAME))
+    }
   }
 
   @Test
@@ -73,11 +49,16 @@ class ClashArtworkTest {
   }
 
   @Test
-  @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "clash.art.dir", matches = ".+")
+  @org.junit.jupiter.api.condition.EnabledIfSystemProperty(
+    named = "clash.gog.installer",
+    matches = ".+",
+  )
   fun inspectConfiguredLocalArtworkWhenRequested() {
-    val directory = Path.of(System.getProperty("clash.art.dir"))
+    val installer = Path.of(System.getProperty("clash.gog.installer"))
     for (set in 1..3) {
-      val art = ClashArtwork.load(directory, set)
+      val art = ClashArtwork.load(installer, set)
+      assertEquals(installer.toAbsolutePath().normalize(), art.installer)
+      assertEquals(listOf(959, 865, 920)[set - 1], art.tiles.size)
       // Some indexes in the winter/autumn exports are tiny placeholders.
       val writable =
         TileEditingPolicy.terrainIds + TileEditingPolicy.overlayIds + TileEditingPolicy.roadIds -

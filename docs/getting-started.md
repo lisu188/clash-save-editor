@@ -21,12 +21,17 @@ In Windows PowerShell:
 .\gradlew.bat run
 ```
 
-The desktop needs a graphical session. Original artwork and retail game files
-are not needed to launch the editor or run its public tests. A lawfully obtained local copy of the original game and its assets is required only for optional retail compatibility validation.
+The desktop requires a graphical session and your local English Clash GOG
+offline installer, version 1.0, build 32003. Select **Choose installer…** or
+**Enter a path** and point to `setup_clash_1.0_(32003).exe`. You can remember the
+path on this computer. The same setup file must remain available on later
+launches. The editor reads graphics directly in memory. It never runs the
+installer. The build, public tests and file-only headless MCP tools do not
+require any game files.
 
 ## Create, inspect and export
 
-1. Choose **Create scenario from scratch** or **Open existing save** on launch.
+1. Choose **Create scenario from scratch** or **Open existing save** after setup.
    New creates an empty grass draft with documented compatibility defaults.
    Open accepts a DAT or a `.clashproj`; keep a DAT's matching FAC beside it.
 2. Configure players and place starting armies or buildings. Map and filtered

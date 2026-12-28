@@ -3,25 +3,28 @@
 [Documentation index](README.md) · [Getting started](getting-started.md)
 
 The desktop interface uses a shared light/dark Material theme, compact controls,
-clear navigation, and a map-focused workspace. The standard renderer works
-without any original game files.
+clear navigation, and a map-focused workspace.
 
 ## Local Clash artwork
 
-The **Game artwork** button on the welcome screen and toolbar opens the graphics
-menu. Choose the game directory, its DATA directory, or the extracted artwork
-folder. On Windows the app also checks `C:\Clash\DATA\output`. For a temporary
-path use `--clash-art <directory>` or the `CLASH_ART_DIR` environment variable.
-Use `--no-clash-art` to skip loading artwork for a session.
+Before opening a workspace, select your copy of the English GOG offline
+installer `setup_clash_1.0_(32003).exe` using **Choose installer…** or **Enter a
+path**. Only this verified build is supported. A game folder, an installed
+game executable or an export of graphics cannot replace the installer. To
+provide a path for one session, pass `--gog-installer "<path-to-setup.exe>"` to
+the desktop launcher.
 
-This uses existing local PNG and PCX exports. It does not unpack RES archives.
-For example, the summer ground tile is
-`normal/BACKGR1_S32/BACKGR1_S32_0.png` under the artwork folder. The additional
-sets use BACKGR2 and BACKGR3. The same layout supplies unit sprites from
-`normal`, portrait, building and interface sprites from `minimum`, and optional
-title art from `gfx3` or `maximum`. Files stay in place. Switching graphics or
-seasons never changes a DAT, FAC or project. The editor remembers manual choices
-in local application preferences.
+**Remember this file on this computer** saves the location in local preferences.
+The editor checks the entire file against its expected length and SHA-256 on
+each launch. If the file moves or fails validation, select it again. It is
+opened read-only. The editor never executes the installer, writes extracted
+resources to disk or embeds artwork in projects. The program opens only the
+graphics archives it needs, verifies their checksums and decodes the chosen
+terrain set, figures, portraits, buildings, panels and title images in memory.
+
+Use **Game artwork** on the welcome screen or toolbar to change the installer,
+switch seasons, or toggle the standard renderer. The installer remains required
+for the desktop workspace with either renderer. These choices do not edit the save.
 
 **Original tile size** shows one 64-pixel sprite per cell and recenters on the
 selection. Zoom out for the strategic view. Below 16 pixels per tile, readable
@@ -31,14 +34,19 @@ a representative standing frame and completed-building appearance. They do
 not simulate facing, animation or construction progress. No original artwork
 belongs in a commit, a shared screenshot baseline or a release package.
 
-For a local-only UI check, run
-`gradlew.bat :desktop:test -PclashArtDir=C:/Clash -PstudioPreviewDir=build/reports/clash-ui`.
-The five artwork checks are skipped when the local directory is omitted. Keep
-the output separate from publishable previews.
+To run the additional installer, artwork and rendered layout checks locally,
+provide a full path in PowerShell.
+
+```powershell
+.\gradlew.bat :desktop:test "-PclashGogInstaller=C:\Games\setup_clash_1.0_(32003).exe" -PstudioPreviewDir=build/reports/clash-ui
+```
+
+Without that property, public tests generate their own inputs and omit the
+local-only checks. Keep installer-backed screenshots out of public artifacts.
 
 ## Start and navigate
 
-Startup asks the user to create a scenario or open a save/project. Recent files
+After setup, choose a scenario template, a blank draft or an existing file. Recent files
 provide a direct way back to a document, and opening or cancelling a chooser
 does not create an unfinished scenario. The File menu keeps New, Open, and
 recent documents together once a workspace is open.

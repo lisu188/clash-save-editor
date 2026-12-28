@@ -39,9 +39,6 @@ tasks.withType<Test>().configureEach {
   providers.gradleProperty("clashGogInstaller").orNull?.let {
     systemProperty("clash.gog.installer", it)
   }
-  providers.gradleProperty("clashArtDir").orNull?.let {
-    systemProperty("clash.art.dir", it)
-  }
   providers.gradleProperty("studioPreviewDir").orNull?.let {
     systemProperty("clash.preview.dir", it)
   }

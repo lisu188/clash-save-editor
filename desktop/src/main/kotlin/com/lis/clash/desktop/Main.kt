@@ -111,25 +111,29 @@ fun main(args: Array<String>) = application {
     }
   }
   val preferences = remember { Preferences.userNodeForPackage(EditorState::class.java) }
-  suspend fun loadArtwork(directory: Path?, set: Int, rememberChoice: Boolean) {
+  suspend fun loadArtwork(path: Path?, set: Int, manual: Boolean) {
     if (state.loadingArtwork) return
     state.loadingArtwork = true
+    state.installProgress = 0
     try {
+      val chosen =
+        path ?: withContext(Dispatchers.IO) { chooseInstaller(state.artwork?.installer) } ?: return
+      state.setupError = null
       val loaded =
         withContext(Dispatchers.IO) {
-          val folder = directory ?: chooseArtworkDirectory() ?: return@withContext null
-          ClashArtwork.load(folder, set)
-        } ?: return
+          ClashArtwork.load(chosen, set) { percent -> state.installProgress = percent }
+        }
+      state.artworkVisible = manual || preferences.getBoolean("artworkVisible", true)
       state.artwork = loaded
-      state.artworkVisible = true
-      if (rememberChoice) {
-        preferences.put("artworkDirectory", loaded.directory.toString())
+      if (manual) {
+        if (state.rememberInstaller) preferences.put("gogInstaller", loaded.installer.toString())
+        else preferences.remove("gogInstaller")
         preferences.putInt("artworkSet", set)
         preferences.putBoolean("artworkVisible", true)
       }
     } catch (failure: Exception) {
-      if (rememberChoice) state.error = failure.message ?: "Unable to load game artwork"
-      else state.notice = "Local artwork unavailable · Using standard graphics"
+      val message = failure.message ?: "Unable to read the selected installer"
+      if (state.artwork == null) state.setupError = message else state.error = message
     } finally {
       state.loadingArtwork = false
     }
@@ -182,8 +186,8 @@ fun main(args: Array<String>) = application {
   }
   val actions =
     EditorActions(
-      loadArtwork = { directory, set ->
-        scope.launch { loadArtwork(directory, set, true) }
+      loadArtwork = { path, set ->
+        scope.launch { loadArtwork(path, set, true) }
       },
       toggleArtwork = {
         state.artworkVisible = !state.artworkVisible
@@ -298,7 +302,8 @@ fun main(args: Array<String>) = application {
     state = rememberWindowState(width = 1440.dp, height = 960.dp),
     onKeyEvent = { event ->
       if (
-        event.type == KeyEventType.KeyDown &&
+        state.hasInstaller &&
+          event.type == KeyEventType.KeyDown &&
           event.isCtrlPressed &&
           !state.busy &&
           state.review == null &&
@@ -339,18 +344,18 @@ fun main(args: Array<String>) = application {
   ) {
     LaunchedEffect(Unit) {
       window.minimumSize = java.awt.Dimension(980, 700)
-      val artPath = args.option("--clash-art") ?: System.getenv("CLASH_ART_DIR")
-      if (
-        "--no-clash-art" !in args &&
-          (artPath != null || preferences.getBoolean("artworkVisible", true))
-      ) {
-        val root = artPath ?: preferences.get("artworkDirectory", null) ?: "C:/Clash"
-        val folder = runCatching { Path.of(root) }.getOrNull()
-        if (folder != null && withContext(Dispatchers.IO) { ClashArtwork.locate(folder) != null }) {
-          loadArtwork(folder, preferences.getInt("artworkSet", 1).coerceIn(1, 3), false)
-        } else if (artPath != null)
-          state.notice = "Local artwork unavailable · Using standard graphics"
+      val supplied = "--gog-installer" in args
+      val configured =
+        if (supplied) args.option("--gog-installer") else preferences.get("gogInstaller", null)
+      state.rememberInstaller = !supplied
+      if (configured != null || supplied) {
+        val path = runCatching { Path.of(requireNotNull(configured)) }.getOrNull()
+        if (path == null) state.setupError = GogGraphics.INVALID
+        else loadArtwork(path, preferences.getInt("artworkSet", 1).coerceIn(1, 3), false)
       }
+    }
+    LaunchedEffect(state.hasInstaller) {
+      if (!state.hasInstaller) return@LaunchedEffect
       val smokePath = args.option("--smoke")
       if (smokePath != null) {
         state.busy = true
@@ -363,7 +368,7 @@ fun main(args: Array<String>) = application {
                 else SaveSlotIO.load(path)
               document to document.snapshot()
             }
-          state.install(doc, path, preparedSnapshot = snapshot)
+          state.install(doc, path, preparedSnapshot = snapshot, rememberSource = false)
         } catch (failure: Exception) {
           error(failure)
         } finally {
@@ -392,14 +397,16 @@ fun main(args: Array<String>) = application {
         exitApplication()
       }
     }
-    EditorWindow(
-      state,
-      actions,
-      unsavedChanges.confirmationRequired,
-      onDiscard = unsavedChanges::discard,
-      onCancelDiscard = unsavedChanges::cancel,
-      onSaveAndContinue = { unsavedChanges.saveAndContinue { next -> save(next) } },
-    )
+    if (!state.hasInstaller) InstallerScreen(state, actions)
+    else
+      EditorWindow(
+        state,
+        actions,
+        unsavedChanges.confirmationRequired,
+        onDiscard = unsavedChanges::discard,
+        onCancelDiscard = unsavedChanges::cancel,
+        onSaveAndContinue = { unsavedChanges.saveAndContinue { next -> save(next) } },
+      )
   }
 }
 
@@ -411,13 +418,14 @@ private fun suggestedName(name: String, extension: String) =
 
 internal data class FileChoice(val path: Path, val approvedReplacements: Set<Path> = emptySet())
 
-private fun chooseArtworkDirectory(): Path? {
+private fun chooseInstaller(previous: Path?): Path? {
   var selected: Path? = null
   SwingUtilities.invokeAndWait {
     val dialog =
-      JFileChooser().apply {
-        dialogTitle = "Choose Clash or its extracted artwork directory"
-        fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+      JFileChooser(previous?.parent?.toFile()).apply {
+        dialogTitle = "Choose the Clash GOG offline installer"
+        fileSelectionMode = JFileChooser.FILES_ONLY
+        fileFilter = FileNameExtensionFilter("Clash GOG offline installer (*.exe)", "exe")
       }
     if (dialog.showOpenDialog(null) == JFileChooser.APPROVE_OPTION)
       selected = dialog.selectedFile.toPath()

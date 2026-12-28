@@ -7,6 +7,10 @@ and headless MCP server. The project does not include the original game
 executable, artwork, audio, manual, campaign data, or other retail game assets.
 The repository retains the name `clash-save-editor`.
 
+**Desktop requirement** — Select your own English Clash GOG offline installer
+`setup_clash_1.0_(32003).exe`. The editor checks the file and reads its graphics
+in memory on each launch. It never runs the installer or installs the game.
+
 ![Unofficial Clash Save Editor showing the world map, player filters, and selected army inspector](docs/images/studio-workspace.png)
 
 *Actual Compose render with a generated scenario. This is the editor workspace,
@@ -25,8 +29,8 @@ not an original-game capture.*
   project, or return to a recent file.
 - **Edit on the map:** pan, zoom, fit, toggle layers, place armies and buildings,
   and paint supported terrain, roads, sites, and traps.
-- **Use local Clash artwork** from an existing PNG/PCX export. See the
-  [graphics setup](docs/studio-ui.md#local-clash-artwork) for the directory layout.
+- **View original terrain, buildings, units and menus** from the verified local
+  installer. See [graphics setup](docs/studio-ui.md#local-clash-artwork).
 - **Find and inspect:** search and filter entity tables, keep selection when
   switching views, and use **Locate** to center a selected asset on the map.
 - **Make deliberate changes:** named player and unit choices, property dialogs
@@ -79,7 +83,8 @@ publish the portable archive as the `ClashSaveEditor-windows-x64` artifact.
 
 ## Create or edit a scenario
 
-On launch, choose **Create scenario from scratch** or **Open existing save**.
+After verifying the GOG installer, choose **Create scenario from scratch**, a
+scenario template, or **Open existing save**.
 Cancelling Open leaves the welcome screen in place. Once a document is open,
 the **File** menu provides New, Open, and recent files.
 
@@ -158,8 +163,8 @@ safely. Independent fields remain editable where validation permits.
 
 DAT-only inputs support inspection and independent scalar edits. Operations
 that need rules state require the companion FAC; the editor does not invent
-replacement campaign facts. New Game/Campaign menu integration, arbitrary
-objective scripting, and original-art loading are outside the current scope.
+replacement campaign facts. New Game/Campaign menu integration and arbitrary
+objective scripting are outside the current scope.
 
 The binary compatibility contract is documented in the
 [save format](docs/reverse-engineering/save-format.md),

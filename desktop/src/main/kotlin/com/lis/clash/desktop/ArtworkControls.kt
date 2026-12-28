@@ -43,7 +43,7 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
       )
       if (art != null) {
         Text(
-          art.directory.toString(),
+          art.installer.toString(),
           Modifier.padding(horizontal = 16.dp),
           style = MaterialTheme.typography.bodySmall,
           maxLines = 2,
@@ -77,24 +77,24 @@ internal fun ArtworkButton(state: EditorState, actions: EditorActions) {
             },
             onClick = {
               open = false
-              actions.loadArtwork(art.directory, index + 1)
+              actions.loadArtwork(art.installer, index + 1)
             },
           )
         }
         HorizontalDivider()
       } else {
         Text(
-          "Use local graphics from DATA/output. Artwork stays on this computer.",
+          "Choose the GOG installer to load local graphics.",
           Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
           style = MaterialTheme.typography.bodyMedium,
         )
       }
       DropdownMenuItem(
-        text = { Text("Choose artwork folder…") },
+        text = { Text("Change GOG installer…") },
         leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) },
         onClick = {
           open = false
-          actions.loadArtwork(null, 1)
+          actions.loadArtwork(null, art?.set ?: 1)
         },
       )
     }
