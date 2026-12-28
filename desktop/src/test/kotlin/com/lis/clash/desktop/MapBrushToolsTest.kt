@@ -5,6 +5,20 @@ import kotlin.test.*
 
 class MapBrushToolsTest {
   @Test
+  fun paintedGroundStaysDistinctAtMinimapScaleAndMatchesThePalette() {
+    val terrain = mapBrushes.filter { it.tool == MapTool.TERRAIN }
+    val doc = SaveDocument.newScenario()
+    terrain.forEachIndexed { index, brush ->
+      doc.execute(EditCommand.PaintTiles(listOf(index), terrain = brush.value.toInt()))
+    }
+    val tiles = doc.snapshot().tiles
+    val colors = terrain.indices.map { index -> terrainColor(tiles[index].terrain) }
+    assertEquals(terrain.map { it.color }, colors)
+    assertEquals(terrain.size, colors.distinct().size)
+    assertNotEquals(terrainColor(0), terrainColor(4))
+  }
+
+  @Test
   fun fillsAndReplacementsCompareOnlyTheActiveLayerAndRespectPhysicalStride() {
     val doc = SaveDocument.newScenario()
     doc.execute(EditCommand.PaintTiles(listOf(2, 102, 202, 302), terrain = 4))

@@ -613,11 +613,18 @@ class WorkspaceLayoutTest(
     private fun previewDocument(): SaveDocument {
       val blank = SaveDocument.newScenario("Verdant March")
       val importedBytes = blank.datBytes()
-      val river =
-        (0 until 100).flatMap { row ->
-          val col = 52 + (sin(row / 12.0) * 5).toInt()
-          (col..col + 2).map { it * 100 + row }
+      // A meandering river with sand banks gives both renderers a visible change of terrain.
+      val river = mutableListOf<Int>()
+      val banks = mutableListOf<Int>()
+      for (row in 0..99) {
+        val center = 51 + (sin(row / 12.0) * 5 + sin(row / 4.0) * 1.6).toInt()
+        val radius = 1 + (7 - kotlin.math.abs(64 - row)).coerceAtLeast(0) / 2
+        val beach = 1 + (1.5 + 1.5 * sin(row / 7.0)).toInt()
+        for (col in center - radius - beach..center + radius + beach) {
+          val slot = com.lis.clash.toIndex(row, col)
+          if (kotlin.math.abs(center - col) <= radius) river += slot else banks += slot
         }
+      }
       // Exercise rendering of imported water. Creating water through brushes is deliberately
       // unsupported; this synthetic DAT fixture does not bypass that production policy.
       river.forEach { slot ->
@@ -630,7 +637,27 @@ class WorkspaceLayoutTest(
         names.forEachIndexed { slot, name ->
           execute(EditCommand.ConfigurePlayer(slot, true, slot < 2, name = name))
         }
-        execute(EditCommand.PaintTiles((10..31).map { it * 100 + 29 }, road = 872))
+        execute(EditCommand.PaintTiles(banks, terrain = 4))
+        val roads = linkedMapOf<Int, Int>()
+        fun road(row: Int, col: Int, id: Int) {
+          roads[com.lis.clash.toIndex(row, col)] = id
+        }
+        for (x in 12..31) road(29, x, 867)
+        for (y in 30..64) road(y, 20, 866)
+        road(29, 20, 869)
+        for (x in 21..30) road(65, x, 867)
+        road(65, 20, 874)
+        for (x in 66..87) road(35, x, 867)
+        for (y in 36..71) road(y, 76, 866)
+        road(35, 76, 869)
+        road(72, 76, 876)
+        for (x in 72..75) road(72, x, 867)
+        executeAll(
+          roads.entries.groupBy({ it.value }, { it.key }).map { (id, cells) ->
+            EditCommand.PaintTiles(cells, road = id)
+          },
+          "Lay roads",
+        )
         execute(EditCommand.CreateArmy(22, 20, 0, 1))
         execute(EditCommand.CreateArmy(35, 70, 1, 2))
         execute(EditCommand.CreateArmy(65, 30, 2, 3))

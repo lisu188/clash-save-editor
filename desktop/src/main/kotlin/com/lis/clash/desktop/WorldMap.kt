@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.*
@@ -46,8 +47,13 @@ val playerColors =
 fun terrainColor(id: Int): Color =
   when {
     id == 65535 -> Color(0xFF242C30)
-    id == 0 || id == 4 -> Color(0xFF668B6B)
-    id in 603..610 -> Color(0xFF688E9C)
+    id == 0 -> Color(0xFF668B6B)
+    id == 4 -> Color(0xFFEACD86)
+    id == 707 -> Color(0xFF52715A)
+    id == 711 -> Color(0xFFBB9260)
+    id == 752 -> Color(0xFF8BAB68)
+    id == 755 -> Color(0xFFD6A444)
+    id in 603..610 -> Color(0xFF477E9B)
     id in 707..714 -> Color(0xFFB3986A)
     else -> {
       val shades =
@@ -64,6 +70,37 @@ fun terrainColor(id: Int): Color =
       Color(shades[(id / 12).mod(shades.size)])
     }
   }
+
+/** Simple symbols for the standard renderer and its palette. */
+internal fun DrawScope.drawGroundDetail(id: Int, left: Float, top: Float, cell: Float) {
+  val outline = Color(0xff26342e)
+  when (id) {
+    707,
+    711 -> {
+      val origin = Offset(left + cell * .2f, top + cell * .26f)
+      val extent = Size(cell * .60f, cell * .46f)
+      drawRect(Color(0xffd6cbb0), origin, extent)
+      drawRect(outline, origin, extent, style = Stroke(cell * .055f))
+      drawLine(
+        outline,
+        origin + Offset(0f, cell * .23f),
+        origin + Offset(extent.width, cell * .23f),
+        cell * .045f,
+      )
+      for (i in 0..1) {
+        val joint = origin + Offset(cell * (.21f + .18f * i), cell * .23f * i)
+        drawLine(outline, joint, joint + Offset(0f, cell * .23f), cell * .04f)
+      }
+    }
+    752,
+    755 -> {
+      val center = Offset(left + cell * .5f, top + cell * .5f)
+      drawCircle(outline, cell * .31f, center)
+      drawCircle(Color(0xffffd66b), cell * .24f, center)
+      drawCircle(Color(0xffb66b23), cell * .14f, center, style = Stroke(cell * .05f))
+    }
+  }
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -455,6 +492,8 @@ fun WorldMap(state: EditorState) {
                   Offset(left, top),
                   Size(cell, cell),
                 )
+              if (cell >= 12f && tile.terrain >= 707)
+                drawGroundDetail(tile.terrain, left, top, cell)
               if (tile.terrain in 603..610 && cell >= 12f) {
                 drawLine(
                   Color(0xFFCEE1DD).copy(alpha = .28f),

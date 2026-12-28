@@ -42,7 +42,7 @@ internal val mapBrushes = buildList {
       terrain.getValue(id),
       MapTool.TERRAIN,
       id.toString(),
-      if (id == 4) Color(0xFFEACD86) else terrainColor(id),
+      terrainColor(id),
     ),
   )
   val roads =
@@ -414,7 +414,7 @@ private fun TilePalette(state: EditorState) {
                     .padding(bottom = 3.dp)
                     .aspectRatio(1f)
                     .background(
-                      if (LocalArtwork.current != null) Color(0xFF393526)
+                      if (image != null) Color(0xFF393526)
                       else if (tool == MapTool.ROAD) Color(0xFF496749) else brush.color,
                     )
                     .clickable(enabled = !state.busy) {
@@ -438,6 +438,10 @@ private fun TilePalette(state: EditorState) {
                   else if (tool == MapTool.ROAD)
                     Canvas(Modifier.fillMaxSize()) {
                       drawRoad(brush.value.toInt(), 0f, 0f, size.minDimension)
+                    }
+                  else if (tool == MapTool.TERRAIN && brush.value.toInt() >= 707)
+                    Canvas(Modifier.fillMaxSize()) {
+                      drawGroundDetail(brush.value.toInt(), 0f, 0f, size.minDimension)
                     }
                   else Icon(tool.mapIcon(), null, Modifier.size(21.dp), tint = Color(0xff203634))
                   if (brush.value != "65535")
