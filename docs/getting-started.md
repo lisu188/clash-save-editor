@@ -29,30 +29,69 @@ launches. The editor reads graphics directly in memory. It never runs the
 installer. The build, public tests and file-only headless MCP tools do not
 require any game files.
 
+The supported setup is **479,029,728 bytes** with SHA-256
+`298ab6b56fc5ae68508037624d27bb198988400482327de32843d2143d692449`.
+Its content determines compatibility. Renaming a different build will not
+make it work. To verify a local copy in PowerShell, use its actual path.
+
+```powershell
+$setup = 'C:\Games\setup_clash_1.0_(32003).exe'
+Get-Item -LiteralPath $setup | Select-Object Name, Length
+Get-FileHash -LiteralPath $setup -Algorithm SHA256
+```
+
+From an extracted Windows ZIP, you can also use a one-session path.
+
+```powershell
+.\ClashSaveEditor\ClashSaveEditor.exe --gog-installer $setup
+```
+
 ## Create, inspect and export
 
-1. Choose **Create scenario from scratch** or **Open existing save** after setup.
-   New creates an empty grass draft with documented compatibility defaults.
-   Open accepts a DAT or a `.clashproj`; keep a DAT's matching FAC beside it.
+1. Choose **New from template** for a configured starting layout. For a blank
+   grass map choose **Create scenario from scratch**. **Open existing save**
+   accepts a DAT or a `.clashproj`. Keep the matching FAC beside the DAT.
 2. Configure players and place starting armies or buildings. Map and filtered
    tables share physical record IDs; select an entity to edit it in the
    inspector. Map tools provide pan, zoom, fit, layer controls and batched brushes.
 3. Use **Save project** for unfinished work. The versioned `.clashproj` ZIP stores
    a manifest, DAT image, optional FAC and document text encoding.
-4. Use **Export save** once validation succeeds. Playable export requires
+4. Use **Export save** to review the changes and check playability. The best
+   tested free-game size is **100 × 100**. If your draft is smaller, you can
+   expand it in review or explicitly keep that size. Playable export requires
    at least two active players, a human player, a qualifying starting force for
    each active player, valid ownership/footprints, consistent occupancy and
    supported rules dependencies. [Invariants](reverse-engineering/invariants.md)
    defines the detailed requirements.
-5. Export to a separate destination, then copy both output files to an original
-   game save slot, such as `save/0.dat` and `save/0.fac`. Load it through **Load
-   Game**. A `.clashproj` is an editor container and cannot be loaded by the game.
+5. Choose a separate export location. Copy both output files to an **unused**
+   numbered slot in the game’s save folder, for example `save/0.dat` and
+   `save/0.fac` if slot 0 is empty. Choose **Load Game** in Clash. A
+   `.clashproj` can only be opened in the editor.
+
+### Reading map coordinates
+
+Columns run from left to right and rows from top to bottom, starting at zero.
+Use `row,column` in **Find on map** to search for a formation by its position.
+For example, `6,17` matches a formation at row 6, column 17. That tile has
+index 1706 because Clash stores a full column of 100 tiles before starting
+the next one.
+
+Older editor builds displayed the two axes in reverse. Existing saves and
+projects may look transposed in the corrected view. Opening a file keeps its
+tile order, object positions and original data intact.
+
+### Common shortcuts
 
 | Action | Shortcut |
 | --- | --- |
 | New / Open | `Ctrl+N` / `Ctrl+O` |
 | Save project / Export save | `Ctrl+S` / `Ctrl+Shift+S` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` |
+| Find on map | `Ctrl+F` |
+| Next or previous result | `F3` / `Shift+F3` |
+| Copy or paste a selection | `Ctrl+C` / `Ctrl+V` |
+
+See the [workspace guide](studio-ui.md) for all map controls.
 
 Name interpretation defaults to Windows-1250. Choose the document encoding on
 the Scenario page; this undoable change does not transcode existing bytes.
@@ -127,12 +166,19 @@ Build on Windows with JDK 21:
 
 ```powershell
 .\gradlew.bat test :desktop:portableZip :mcp:fatJar --stacktrace --console=plain
+python tools/check-public-boundary.py --package desktop/build/distributions/ClashSaveEditor-windows-x64.zip
+python tools/test-public-boundary.py
 .\tools\test-package.ps1 -Destination artifacts/package-smoke-new
 ```
 
-Choose a fresh smoke-test destination for each run; the script refuses an
-existing directory. It extracts the actual archive and verifies the bundled
-runtime and seven-tool MCP contract.
+The Python 3 checks scan the tracked source files, portable ZIP and packaged JARs
+for accidental game content. CI runs them before uploading the Windows archive.
+The checks also verify the approved synthetic screenshot and application
+resources. Keep your installer and any local game screenshots outside public
+build outputs.
+
+Choose a new smoke-test destination for each run. The script extracts the ZIP
+and verifies the bundled runtime and seven-tool MCP contract.
 
 The archive is `desktop/build/distributions/ClashSaveEditor-windows-x64.zip`.
 Extract it, then launch `ClashSaveEditor/ClashSaveEditor.exe`. The archive includes

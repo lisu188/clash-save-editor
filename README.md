@@ -11,10 +11,10 @@ The repository retains the name `clash-save-editor`.
 `setup_clash_1.0_(32003).exe`. The editor checks the file and reads its graphics
 in memory on each launch. It never runs the installer or installs the game.
 
-![Unofficial Clash Save Editor showing the world map, player filters, and selected army inspector](docs/images/studio-workspace.png)
+![Clash Save Editor with a minimap and object list on the left, a numbered map in the center and terrain and road brushes on the right](docs/images/studio-workspace.png)
 
-*Actual Compose render with a generated scenario. This is the editor workspace,
-not an original-game capture.*
+*The preview uses editor-drawn markers and a generated scenario. The desktop
+loads original graphics only from your verified installer.*
 
 ## Start here
 
@@ -25,19 +25,21 @@ not an original-game capture.*
 
 ## What you can do
 
-- **Start with a choice:** create a scenario from scratch, open a DAT or editor
-  project, or return to a recent file.
-- **Edit on the map:** pan, zoom, fit, toggle layers, place armies and buildings,
-  and paint supported terrain, roads, sites, and traps.
-- **View original terrain, buildings, units and menus** from the verified local
-  installer. See [graphics setup](docs/studio-ui.md#local-clash-artwork).
-- **Find and inspect:** search and filter entity tables, keep selection when
-  switching views, and use **Locate** to center a selected asset on the map.
-- **Make deliberate changes:** named player and unit choices, property dialogs
-  with Apply/Cancel and validation, and transaction-wide undo/redo.
-- **Keep the workspace readable:** light and dark themes, responsive navigation,
-  a collapsible inspector, and diagnostics, reports, and source bytes available
-  when needed. Advanced fields stay accessible without dominating everyday edits.
+- **Set up in English or Polish.** Browse for the offline installer or paste its
+  path, then choose a blank map, starting layout, existing save or local draft.
+- **Design a scenario.** Customize up to five starting sides, compare their
+  strengths and resources, and resize the playable rectangle. Use 100 × 100
+  for the best tested compatibility with the original game.
+- **Edit on the map.** Navigate with the minimap or object list. Choose terrain,
+  roads, sites, armies and buildings from the palette. Paint with round or
+  square brushes, fill regions, select groups and copy whole areas.
+- **See Clash graphics locally.** The [artwork setup guide](docs/studio-ui.md#local-clash-artwork)
+  explains how to change the installer, season or map scale.
+- **Find and inspect.** Search across formations, players, units and locations.
+  Edit individual units and use group actions for common changes.
+- **Review a save.** Compare two saves, locate a diagnostic on the map or
+  inspect pending changes before exporting. Use the history panel to revisit
+  an edit. Recovery drafts are kept locally for interrupted sessions.
 
 ## Get started
 
@@ -99,9 +101,9 @@ the **File** menu provides New, Open, and recent files.
 4. **Check playability.** Open **Diagnostics** from the status bar and use
    **Check playable save**. Structural checks and export requirements are shown
    separately; findings remain available until the document changes.
-5. **Export for Clash.** **Export save** validates and writes the DAT/FAC pair.
-   Export to a separate destination, then copy both files to a numbered
-   `save/N.dat` and `save/N.fac` slot for the game's **Load Game** menu.
+5. **Export for Clash.** **Export save** opens a review of pending changes and
+   validation results. Export to a separate destination. Copy both files to an
+   unused numbered slot (`save/N.dat` and `save/N.fac`) and choose **Load Game**.
 
 Playable export requires at least two active players, at least one human,
 a valid army or qualifying building for every active player, valid ownership
@@ -124,6 +126,9 @@ complete interface workflow.
 | Export save | `Ctrl+Shift+S` |
 | Undo | `Ctrl+Z` |
 | Redo | `Ctrl+Y` or `Ctrl+Shift+Z` |
+| Find on map | `Ctrl+F` |
+| Next / previous match | `F3` / `Shift+F3` |
+| Copy / paste map region | `Ctrl+C` / `Ctrl+V` |
 | Apply / cancel a property edit | `Enter` / `Escape` |
 
 ## Files and compatibility
@@ -282,8 +287,8 @@ file-existence combinations. The fixtures contain synthetic bytes only. This
 tests process interruption; it does not establish power-loss durability or expand
 the original game's campaign/combat acceptance scope.
 The [original-game acceptance record](docs/original-game-acceptance.md) covers
-one two-player free-game fixture through load, human movement, a full turn cycle
-and save/reload; it does not establish campaign, AI or combat coverage.
+a two-player free game with movement and a five-player game through three
+rounds, save and reload. Campaigns, AI and combat need separate testing.
 
 Further documentation:
 
