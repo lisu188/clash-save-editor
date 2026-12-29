@@ -62,8 +62,15 @@ internal class UnsavedChangesGuard {
 internal const val READY_NOTICE = "Ready · Open a save or build a new scenario"
 
 class EditorState(initial: SaveDocument? = null) {
-  private var currentDocument by mutableStateOf(initial)
-  private var currentSnapshot by mutableStateOf(initial?.snapshot())
+  // The first composition that sees a document must also see its own prepared snapshot.
+  private class OpenDocument(val document: SaveDocument, initialSnapshot: DocumentSnapshot) {
+    var snapshot by mutableStateOf(initialSnapshot)
+  }
+
+  private var active by mutableStateOf(initial?.let { OpenDocument(it, it.snapshot()) })
+  private val current: OpenDocument
+    get() = checkNotNull(active) { "No document is open" }
+
   internal var exportBaseline = initial?.detachedCopy()
     private set
 
@@ -114,13 +121,13 @@ class EditorState(initial: SaveDocument? = null) {
   }
 
   val hasDocument: Boolean
-    get() = currentDocument != null
+    get() = active != null
 
   val document: SaveDocument
-    get() = checkNotNull(currentDocument) { "No document is open" }
+    get() = current.document
 
   val snapshot: DocumentSnapshot
-    get() = checkNotNull(currentSnapshot) { "No document is open" }
+    get() = current.snapshot
 
   private var primary by mutableStateOf<RecordId?>(null)
   private var group by mutableStateOf(emptySet<RecordId>())
@@ -329,22 +336,23 @@ class EditorState(initial: SaveDocument? = null) {
     private set
 
   fun refresh(message: String? = null) {
-    val nextSnapshot = document.snapshot()
+    val opened = current
+    val previous = opened.snapshot
+    val nextSnapshot = opened.document.snapshot()
     // Saving a project or exporting a slot updates the status, not the validated content.
-    if (currentSnapshot?.revision != nextSnapshot.revision) {
+    if (previous.revision != nextSnapshot.revision) {
       exportIssues = null
       review = null
       report = null
     }
     if (
-      currentSnapshot?.mapWidth != nextSnapshot.mapWidth ||
-        currentSnapshot?.mapHeight != nextSnapshot.mapHeight
+      previous.mapWidth != nextSnapshot.mapWidth || previous.mapHeight != nextSnapshot.mapHeight
     ) {
       selection = null
       camera.fit.value = true
       tool = MapTool.SELECT
     }
-    currentSnapshot = nextSnapshot
+    opened.snapshot = nextSnapshot
     if (!nextSnapshot.dirty) releaseDraft(discard = true)
     if (message != null) notice = message
   }
@@ -356,11 +364,12 @@ class EditorState(initial: SaveDocument? = null) {
     preparedSnapshot: DocumentSnapshot? = null,
     rememberSource: Boolean = true,
   ) {
-    currentDocument = value
+    val opened = OpenDocument(value, preparedSnapshot ?: value.snapshot())
+    val baseline = value.detachedCopy()
     creatingScenario = false
     editingBounds = false
     report = null
-    exportBaseline = value.detachedCopy()
+    exportBaseline = baseline
     baselineLabel = source?.fileName?.toString() ?: "New scenario"
     review = null
     sourcePath = source
@@ -384,8 +393,7 @@ class EditorState(initial: SaveDocument? = null) {
     mapFocusSequence = 0
     bottomOpen = false
     exportIssues = null
-    currentSnapshot = preparedSnapshot ?: value.snapshot()
-    mapPanel = if (snapshot.players.any { it.active }) MapPanel.TOOLS else MapPanel.INSPECTOR
+    mapPanel = if (opened.snapshot.players.any { it.active }) MapPanel.TOOLS else MapPanel.INSPECTOR
     inspectorOpen = true
     error = null
     drafts = null
@@ -394,6 +402,7 @@ class EditorState(initial: SaveDocument? = null) {
     notice =
       if (source != null) "Opened ${source.fileName}"
       else "New scenario · Place armies and buildings to prepare your world"
+    active = opened
     if (source != null && rememberSource) rememberPath(source)
   }
 
