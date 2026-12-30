@@ -904,6 +904,10 @@ Clash HD · 200 × 200	Clash HD · 200 × 200
 Close generator	Zamknij generator
 Seed	Ziarno
 Copy seed	Kopiuj ziarno
+Copy settings	Kopiuj ustawienia
+Settings copied. Paste the code in the Seed field.	Skopiowano ustawienia. Wklej kod w polu Ziarno.
+Could not copy the settings	Nie udało się skopiować ustawień
+Invalid settings. Copy a new code from a Classic map.	Błędne ustawienia. Skopiuj nowy kod z mapy klasycznej.
 Previous seed	Poprzednie ziarno
 Roll again	Losuj
 Generating map…	Generowanie mapy…

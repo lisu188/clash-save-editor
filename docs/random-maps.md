@@ -45,8 +45,15 @@ region have more than home regions. Each unclaimed castle site has a complete 2 
 and a single FAC anchor. A flood fill checks access after excluding occupied structures.
 Crossroads and Ring have equal starting packages, but travel distances can differ.
 
-Reproduce a Classic map with the same seed **and settings**. The project saves the generated
-result, including any later edits. For a deterministic core example, call
+To recreate a Classic start, choose **Copy settings** and paste the code in the **Seed**
+field. The code includes the seed, layout, players, landscape, forces, rewards and switches.
+For example, `RMG1/42/RIVER_DUEL/2/1/TEMPERATE/NORMAL/REGULAR/NONE/RW-` creates the
+standard two-player duel with roads and watchtowers. The scenario name and later edits stay
+out of the code. A project and its recovery copy retain both the original settings and
+the edited world. Reopening loads the saved world directly. Open the generator again to
+preview the original start. Ordinary DAT/FAC exports carry only game data.
+
+For a deterministic core example, call
 `RandomMapPlan(seed = 42, layout = Layout.RIVER_DUEL).generate().create()` in
 `com.lis.clash.editor.rmg`. Run `./gradlew :core:test --tests '*ClassicMapTest'` to check save
 round trips, regions, road connectivity, players and reproducibility.

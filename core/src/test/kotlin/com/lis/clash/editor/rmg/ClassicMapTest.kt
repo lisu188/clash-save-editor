@@ -3,9 +3,77 @@ package com.lis.clash.editor.rmg
 import com.lis.clash.SaveFormat
 import com.lis.clash.editor.*
 import com.lis.clash.toIndex
+import java.nio.file.Path
 import kotlin.test.*
+import org.junit.jupiter.api.io.TempDir
 
 class ClassicMapTest {
+  @Test
+  fun originalSettingsSurviveEditsProjectsAndRecoveryWithoutChangingExports(@TempDir root: Path) {
+    val plan =
+      RandomMapPlan(
+        4294967295,
+        Layout.RING,
+        4,
+        3,
+        Climate.ARID,
+        Richness.RICH,
+        Forces.FANTASY,
+        Wardens.HEAVY,
+        roads = false,
+        towers = true,
+        traps = true,
+      )
+    val code = "RMG1/4294967295/RING/4/3/ARID/RICH/FANTASY/HEAVY/-WT"
+    assertEquals(code, plan.code())
+    assertEquals(plan, RandomMapPlan.fromCode(code))
+    for (bad in
+      listOf(
+        "",
+        "RMG1",
+        code + "/",
+        code.dropLast(1),
+        code.take(33),
+        "RMG1/" + "a".repeat(1000),
+        code.replace("RMG1", "RMG2"),
+        code.replace("4294967295", "4294967296"),
+        code.replace("-WT", "-XX"),
+        code.replace("ARID", "INVALID"),
+        code.replace("/4/", "/5/"),
+        code.replace("RING", "RIVER_DUEL"),
+        code.replace("/3/", "/6/"),
+      )) assertNull(RandomMapPlan.fromCode(bad), bad)
+
+    val document = plan.generate().create()
+    document.undo()
+    assertNull(document.randomMapPlan)
+    document.redo()
+    assertEquals(plan, document.randomMapPlan)
+    document.execute(
+      EditCommand.SetProperty(RecordId(RecordKind.BUILDING, 0), "storedMoney", "444"),
+    )
+    val dat = document.datBytes()
+    val fac = document.facBytes()
+    val file = root.resolve("map.clashproj")
+    ProjectIO.save(document.detachedCopy(), file)
+    val reopened = ProjectIO.load(file)
+    assertFalse(reopened.dirty)
+    assertEquals(plan, reopened.randomMapPlan)
+    assertContentEquals(dat, reopened.datBytes())
+    assertContentEquals(fac, reopened.facBytes())
+    assertNull(SaveDocument.fromDat(dat, fac).randomMapPlan)
+
+    val draft = ProjectDraft.newSession(root)
+    assertTrue(draft.prepareWrite(document)())
+    draft.close()
+    val restored = ProjectDraft.restore(root, draft.id)
+    restored.draft.use {
+      assertEquals(plan, restored.document.randomMapPlan)
+      assertContentEquals(dat, restored.document.datBytes())
+      assertContentEquals(fac, restored.document.facBytes())
+    }
+  }
+
   @Test
   fun presetsCreateEditableValidatedSavePairsWithOneHistoryStep() {
     val plans =
@@ -34,6 +102,7 @@ class ClassicMapTest {
         ),
       )
     for (plan in plans) {
+      assertEquals(plan, RandomMapPlan.fromCode(plan.code()))
       val scenario = plan.generate()
       val map = scenario.map
       val doc = scenario.create("Borderlands")

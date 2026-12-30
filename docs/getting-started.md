@@ -67,7 +67,8 @@ outside Classic save slots. See [Random maps](random-maps.md) for all settings.
    tables share physical record IDs; select an entity to edit it in the
    inspector. Map tools provide pan, zoom, fit, layer controls and batched brushes.
 3. Use **Save project** for unfinished work. The versioned `.clashproj` ZIP stores
-   a manifest, DAT image, optional FAC and document text encoding.
+   a manifest, DAT image, optional FAC and document text encoding. The manifest
+   also remembers the settings used to generate a Classic map.
 4. Use **Export save** to review the changes and check playability. The best
    tested free-game size is **100 × 100**. If your draft is smaller, you can
    expand it in review or explicitly keep that size. Playable export requires

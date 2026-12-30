@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.lis.clash.editor.rmg.RandomMapPlan
 import com.lis.clash.editor.rmg.export
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
@@ -104,14 +105,16 @@ internal fun RandomMapDialog(
     }
   }
 
-  fun copySeed() {
-    if (seed == null) return
+  fun copyValue(includeSettings: Boolean) {
+    val plan = request?.plan ?: return
     try {
-      copy(seed.toString())
+      copy(if (includeSettings) plan.code() else plan.seed.toString())
       failure = null
-      status = language.text("Seed copied") + " · " + seed
+      status =
+        if (includeSettings) language.text("Settings copied. Paste the code in the Seed field.")
+        else language.text("Seed copied") + " · " + plan.seed
     } catch (_: Exception) {
-      failure = "Could not copy the seed"
+      failure = if (includeSettings) "Could not copy the settings" else "Could not copy the seed"
     }
   }
 
@@ -180,7 +183,14 @@ internal fun RandomMapDialog(
               ) {
                 OutlinedTextField(
                   seedText,
-                  { seedText = it.trim() },
+                  { value ->
+                    val text = value.trim()
+                    val plan = RandomMapPlan.fromCode(text)
+                    if (plan != null) {
+                      settings = RandomSettings(plan)
+                      seedText = plan.seed.toString()
+                    } else seedText = text
+                  },
                   Modifier.weight(1f),
                   label = { Text(tr("Seed")) },
                   singleLine = true,
@@ -191,7 +201,7 @@ internal fun RandomMapDialog(
                       "Copy seed",
                       Icons.Outlined.ContentCopy,
                       enabled && seed != null,
-                      onClick = ::copySeed,
+                      onClick = { copyValue(false) },
                     )
                   },
                 )
@@ -269,6 +279,8 @@ internal fun RandomMapDialog(
         ) {
           val error =
             when {
+              seed == null && seedText.startsWith("RMG") ->
+                "Invalid settings. Copy a new code from a Classic map."
               seed == null -> "Enter a seed from 0 to 4294967295."
               !settings.hd && name.length > 15 -> "Use at most 15 characters."
               else -> failure
@@ -291,14 +303,13 @@ internal fun RandomMapDialog(
           TextButton(onClick = close, enabled = enabled) {
             Text(tr(if (settings.hd) "Close" else "Cancel"))
           }
-          if (settings.hd)
-            OutlinedButton(
-              onClick = ::copySeed,
-              enabled = enabled && preview != null,
-              shape = RoundedCornerShape(6.dp),
-            ) {
-              Text(tr("Copy seed"))
-            }
+          OutlinedButton(
+            onClick = { copyValue(!settings.hd) },
+            enabled = enabled && preview != null,
+            shape = RoundedCornerShape(6.dp),
+          ) {
+            Text(tr(if (settings.hd) "Copy seed" else "Copy settings"))
+          }
           Button(
             onClick = ::submit,
             enabled = enabled && preview != null && (settings.hd || name.length <= 15),

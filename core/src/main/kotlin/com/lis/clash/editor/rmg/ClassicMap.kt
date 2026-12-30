@@ -55,12 +55,52 @@ data class RandomMapPlan(
   val mirrored
     get() = layout == Layout.RIVER_DUEL
 
-  fun generate(): ClassicMap {
+  private fun validate() {
+    require(seed in 0..0xffffffffL) { "Seed must be between 0 and 4294967295" }
     require(players in 2..5 && humans in 1..players) { "Choose 2–5 players and at least one human" }
     require(!guarded || players < 5) { "The Wardens need one computer slot" }
     require(!mirrored || players == 2 && !guarded && roads) {
       "River duel needs two players, bridges and no extra faction"
     }
+  }
+
+  /** Stable ASCII settings for the clipboard and optional project metadata. */
+  fun code(): String {
+    validate()
+    val flags = (if (roads) "R" else "-") + (if (towers) "W" else "-") + (if (traps) "T" else "-")
+    return "RMG1/$seed/$layout/$players/$humans/$climate/$richness/$forces/$wardens/$flags"
+  }
+
+  companion object {
+    /** Parsing never generates a map or touches the embedded DAT and FAC. */
+    fun fromCode(code: String): RandomMapPlan? {
+      if (code.length > 128 || !code.startsWith("RMG1/")) return null
+      val fields = code.split('/')
+      if (fields.size != 10 || fields[9].length != 3) return null
+      return try {
+        val plan =
+          RandomMapPlan(
+            seed = fields[1].toLong(),
+            layout = Layout.valueOf(fields[2]),
+            players = fields[3].toInt(),
+            humans = fields[4].toInt(),
+            climate = Climate.valueOf(fields[5]),
+            richness = Richness.valueOf(fields[6]),
+            forces = Forces.valueOf(fields[7]),
+            wardens = Wardens.valueOf(fields[8]),
+            roads = fields[9][0] == 'R',
+            towers = fields[9][1] == 'W',
+            traps = fields[9][2] == 'T',
+          )
+        plan.takeIf { it.code() == code }
+      } catch (_: IllegalArgumentException) {
+        null
+      }
+    }
+  }
+
+  fun generate(): ClassicMap {
+    validate()
     val rng = SeedStream(seed)
     repeat(40) {
       try {

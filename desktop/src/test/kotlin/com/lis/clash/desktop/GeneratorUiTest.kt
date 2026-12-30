@@ -121,6 +121,47 @@ class GeneratorUiTest {
   }
 
   @Test
+  fun copySettingsAndPasteIntoSeedRecreatesTheOriginalStart() {
+    val plan =
+      RandomMapPlan(
+        13,
+        Layout.RING,
+        players = 4,
+        humans = 2,
+        climate = Climate.WOODED,
+        roads = false,
+      )
+    val state = EditorState().apply { install(plan.generate().create()) }
+    var copied = ""
+    runDesktopComposeUiTest(width = 980, height = 700) {
+      val actions = EditorActions({}, {}, {}, {}, {}, {})
+      setContent {
+        StudioTheme(false) { RandomMapDialog(state, actions, copy = { copied = it }) }
+      }
+      fun awaitMap(seed: Long) {
+        waitUntil(timeoutMillis = 30000) {
+          onAllNodesWithContentDescription("Map preview · 100 × 100 · Seed $seed")
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+        }
+      }
+      awaitMap(13)
+      onNodeWithText("Copy settings").performClick()
+      runOnIdle { assertEquals(plan.code(), copied) }
+      onNodeWithText("River duel").performClick()
+      onNodeWithText("Seed").performTextReplacement("RMG1/invalid")
+      onNodeWithText("Open in editor").assertIsNotEnabled()
+      onNodeWithText("Seed").performTextReplacement("24")
+      awaitMap(24)
+      onNodeWithText("Seed").performTextReplacement(copied)
+      awaitMap(13)
+      onNodeWithText("Ring").assertIsSelected()
+      onNodeWithText("Roads").assertIsOff()
+      runOnIdle { assertEquals(plan, state.lastRandomMap?.plan) }
+    }
+  }
+
+  @Test
   fun hdExportUsesTheShownSeedAndLeavesTheEditedSaveAlone() {
     val directory = folder.newFolder().toPath()
     val old = SaveDocument.newScenario("Keep this map")

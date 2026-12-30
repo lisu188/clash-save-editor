@@ -2,6 +2,7 @@ package com.lis.clash.editor
 
 import com.lis.clash.SaveFormat as F
 import com.lis.clash.editor.rmg.ClassicMap
+import com.lis.clash.editor.rmg.RandomMapPlan
 import com.lis.clash.editor.rmg.startCommands
 import com.lis.clash.getClassDescriptor
 import com.lis.clash.mapColumn
@@ -22,11 +23,16 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     val fac: ByteArray?,
     val encoding: String,
     val action: String = "Open document",
+    val origin: RandomMapPlan? = null,
   )
 
   private var state = State(dat.copyOf(), fac?.copyOf(), Charset.forName(encoding).name())
   val encoding: String
     get() = state.encoding
+
+  /** Original settings for recreating a starting position. Edits live only in the working bytes. */
+  val randomMapPlan: RandomMapPlan?
+    get() = state.origin
 
   private var saved: State? = state
   private val undoStates = ArrayDeque<State>()
@@ -65,7 +71,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
    * A detached document for comparison or asynchronous project recovery. Never shares mutable byte
    * arrays.
    */
-  fun detachedCopy() = SaveDocument(state.dat, state.fac, state.encoding)
+  fun detachedCopy() = fromProject(state.dat, state.fac, state.encoding, state.origin)
 
   /** A recovery file is a checkpoint, never the document's user-selected project. */
   internal fun asRecoveredDraft() =
@@ -115,7 +121,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     require(commands.isNotEmpty() && label.isNotBlank())
     val working = Transaction(state.dat.copyOf(), state.fac?.copyOf())
     val result = commands.map(working::apply)
-    commit(State(working.dat, working.fac, state.encoding, label))
+    commit(state.copy(dat = working.dat, fac = working.fac, action = label))
     return result
   }
 
@@ -232,11 +238,10 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     val draft = Transaction(state.dat.copyOf(), state.fac?.copyOf())
     val ids = draft.paste(part, row, column)
     commit(
-      State(
-        draft.dat,
-        draft.fac,
-        state.encoding,
-        "Paste ${part.columns} × ${part.rows} at $row,$column",
+      state.copy(
+        dat = draft.dat,
+        fac = draft.fac,
+        action = "Paste ${part.columns} × ${part.rows} at $row,$column",
       ),
     )
     return ids
@@ -1386,6 +1391,17 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       return SaveDocument(dat, fac, encoding)
     }
 
+    internal fun fromProject(
+      dat: ByteArray,
+      fac: ByteArray?,
+      encoding: String,
+      origin: RandomMapPlan?,
+    ) =
+      fromDat(dat, fac, encoding).apply {
+        state = state.copy(origin = origin)
+        saved = state
+      }
+
     /**
      * Only a fresh Classic scenario accepts the generator's fully assembled landscape. Keep manual
      * brush IDs restricted and never stamp generated terrain over an open save.
@@ -1420,7 +1436,9 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
         }
       }
       val label = "Random map · ${scenario.plan.layout} · ${map.seed}"
-      document.commit(State(work.dat, facts.sites(sites).toByteArray(), document.encoding, label))
+      document.commit(
+        State(work.dat, facts.sites(sites).toByteArray(), document.encoding, label, scenario.plan),
+      )
       val errors = document.validate(true).filter { it.severity == IssueSeverity.ERROR }
       require(errors.isEmpty()) { errors.joinToString("\n") { it.message } }
       return document
@@ -1467,7 +1485,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
     }
 
     private fun same(a: State, b: State) =
-      a.encoding == b.encoding &&
+      a.origin == b.origin &&
+        a.encoding == b.encoding &&
         a.dat.contentEquals(b.dat) &&
         (if (a.fac == null) b.fac == null else b.fac != null && a.fac.contentEquals(b.fac))
 

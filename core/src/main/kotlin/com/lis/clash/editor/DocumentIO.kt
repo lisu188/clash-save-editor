@@ -1,6 +1,7 @@
 package com.lis.clash.editor
 
 import com.lis.clash.SaveFormat
+import com.lis.clash.editor.rmg.RandomMapPlan
 import java.io.ByteArrayOutputStream
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -28,6 +29,7 @@ object ProjectIO {
             setProperty("version", "1")
             setProperty("encoding", document.encoding)
             setProperty("hasFac", (document.facBytes() != null).toString())
+            document.randomMapPlan?.let { setProperty("randomMap", it.code()) }
           }
         fun entry(name: String, bytes: ByteArray) {
           zip.putNextEntry(ZipEntry(name))
@@ -89,10 +91,12 @@ object ProjectIO {
     require((manifest.getProperty("hasFac") == "true") == (entries["game.fac"] != null)) {
       "Project FAC entry does not match its manifest"
     }
-    return SaveDocument.fromDat(
+    // Older readers ignore extra properties. Unsupported settings never prevent opening the data.
+    return SaveDocument.fromProject(
       dat,
       entries["game.fac"],
       requireNotNull(manifest.getProperty("encoding")),
+      manifest.getProperty("randomMap")?.let(RandomMapPlan::fromCode),
     )
   }
 }

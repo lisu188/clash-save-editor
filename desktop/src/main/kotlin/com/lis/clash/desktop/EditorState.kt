@@ -105,7 +105,7 @@ class EditorState(initial: SaveDocument? = null) {
   internal var review by mutableStateOf<ComparisonReview?>(null)
   internal var creatingScenario by mutableStateOf(false)
   internal var randomMapOpen by mutableStateOf(false)
-  internal var lastRandomMap by mutableStateOf<RandomSettings?>(null)
+  internal var lastRandomMap by mutableStateOf(initial?.randomMapPlan?.let { RandomSettings(it) })
   internal var editingBounds by mutableStateOf(false)
   internal var report by mutableStateOf<ScenarioReport?>(null)
   internal var reportIntegrity by mutableStateOf(false)
@@ -370,6 +370,7 @@ class EditorState(initial: SaveDocument? = null) {
     val baseline = value.detachedCopy()
     creatingScenario = false
     randomMapOpen = false
+    value.randomMapPlan?.let { lastRandomMap = RandomSettings(it) }
     editingBounds = false
     report = null
     exportBaseline = baseline
