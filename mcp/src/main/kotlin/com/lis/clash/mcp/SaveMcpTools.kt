@@ -63,6 +63,7 @@ internal class ToolExecutionException(message: String) : RuntimeException(messag
 internal class SaveMcpTools {
   private val tools =
     listOf(
+      RandomMapTool.definition,
       ToolDefinition(
         name = "save_get_schema",
         title = "Get Clash Save Schema",
@@ -211,6 +212,7 @@ internal class SaveMcpTools {
     return try {
       val structured =
         when (name) {
+          RandomMapTool.NAME -> RandomMapTool.generate(arguments)
           "save_get_schema" -> getSchema(arguments)
           "save_get_overview" -> getOverview(arguments)
           "save_list_entities" -> listEntities(arguments)

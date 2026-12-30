@@ -32,6 +32,7 @@ ranges, source evidence and fields that require a transaction.
 
 | Tool | Purpose |
 | --- | --- |
+| `map_generate` | Preview a seeded Classic or HD map and optionally write it to a new directory |
 | `save_get_schema` | Recovered layout, editable properties and evidence metadata |
 | `save_get_overview` | World state, counts and entity previews |
 | `save_list_entities` | Paginated tiles, players, armies, buildings, units and auxiliary layers |
@@ -40,13 +41,39 @@ ranges, source evidence and fields that require a transaction.
 | `save_set_property` | Validate and change one independently writable scalar property |
 | `save_write_bytes` | Apply explicit raw bytes without changing DAT size |
 
-The file-facing tools operate on exact-size DAT files. They do not open
-`.clashproj` archives or provide the desktop's structural scenario commands.
+The `save_*` tools operate on exact-size DAT files. They do not open `.clashproj`
+archives or provide the desktop's structural scenario commands.
 
-Integer arguments such as byte offsets must be exact and fit a signed 32-bit integer.
+Save tool integers such as byte offsets must be exact and fit a signed 32-bit integer.
 A request with a fractional offset fails before any backup or write. Entity pages use
 a zero-based offset and a limit of 1–500 (default 50). Map pages decode only the
 requested records and retain global indexes, even beyond the playable rectangle.
+
+## Generate a map
+
+Send a `map_generate` request with no output path to preview the [random map](random-maps.md)
+in memory. The response includes the seed, size, player starts, garrisons, armies,
+unit type IDs and counts of objects. Positions use zero-based row and column.
+Supply `outputDirectory` to create a **new folder** under an existing ordinary
+parent directory. The tool refuses overwrites and in-place changes.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"map_generate","arguments":{"size":100,"layout":"river_duel","seed":42,"humans":2,"richness":"rich","traps":true}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"map_generate","arguments":{"settingsCode":"RMG1/42/RIVER_DUEL/2/2/TEMPERATE/RICH/REGULAR/NONE/RWT","outputDirectory":"duel-42"}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"map_generate","arguments":{"size":200,"seed":20261230,"outputDirectory":"World200-20261230"}}}
+```
+
+- Omit `seed` for a random unsigned 32-bit value. Use 0 through 4294967295
+  for a repeatable result.
+- **Classic** defaults to size 100. Choose `layout` (`crossroads`, `ring` or
+  `river_duel`), `players`, `humans`, `climate`, `richness`, `forces`, `wardens`,
+  `roads`, `towers` and `traps`. See `tools/list` for choices. Alternatively
+  pass a `settingsCode` from the desktop or a previous response. Omit the
+  seed and individual options when using a code. Both forms accept an
+  optional scenario `name`. Export writes a validated `0.dat` and `0.fac` pair.
+- **Clash HD** takes only `size` 200, `seed` and `outputDirectory`. Export
+  writes `world.map`, `scenario.fac` and `scenario.json`. To play, use the
+  seed with the Clash HD launcher's World200 v4 generator.
 
 ## Map coordinates
 
@@ -88,11 +115,12 @@ edited through `save_set_property`; use a supported desktop transaction when a
 change needs occupancy, ownership, route or FAC updates. Advanced raw-byte writes
 can bypass these semantic invariants.
 
-Writes require `outputPath` unless `inPlace=true`. Replacing a separate existing
-output requires `overwrite=true`. In-place writes create non-clobbering `.bak`, `.bak.1`,
-… backups by default (`createBackup` controls that behavior). The server writes
-only DAT and leaves FAC untouched, including when writing a separate output
-file; keep the matching FAC when transferring an edited save.
+Editing existing saves requires `outputPath` unless `inPlace=true`. Replacing a
+separate existing output requires `overwrite=true`. In-place writes create
+non-clobbering `.bak`, `.bak.1`, … backups by default (`createBackup` controls
+that behavior). The two `save_*` editing tools write only DAT and leave FAC
+untouched. Keep the matching FAC when transferring an edited save.
+`map_generate` always writes to a new directory when export is requested.
 
 File operations wait for other editor or MCP processes using the same slot under
 the same OS account. A write holds both source and destination locks from the

@@ -21,7 +21,7 @@ loads original graphics only from your verified installer.*
 - [Documentation index](docs/README.md): maintained guides, binary contracts and dated validation records.
 - [Getting started](docs/getting-started.md): canonical build, test, packaging and create/open/export instructions.
 - [Workspace guide](docs/studio-ui.md): the redesigned editing flow and UI validation evidence.
-- [MCP interface](docs/mcp.md): server startup, physical record selectors and DAT write options.
+- [MCP interface](docs/mcp.md) covers map generation, physical record selectors and DAT writes.
 
 ## What you can do
 
@@ -198,10 +198,13 @@ On Linux or macOS, use `./gradlew :mcp:fatJar`. The server speaks JSON-RPC over
 stdio; configure an MCP client to launch the command and communicate through
 its standard input and output.
 
-The existing seven tools remain available:
+Use `map_generate` for a new [random map](docs/mcp.md#generate-a-map). Pass
+`{"size":200,"seed":42}` to preview a Clash HD start. Add `outputDirectory`
+to write the files to a new folder. The seven save tools work with existing DATs.
 
 | Tool | Purpose |
 | --- | --- |
+| `map_generate` | Seeded Classic or HD preview and optional fresh export |
 | `save_get_schema` | Field names, ranges, evidence, and transaction requirements |
 | `save_get_overview` | Save summary |
 | `save_list_entities` | Filtered entity listing |
@@ -221,7 +224,7 @@ reading physical army slot 499 are:
 Unit selectors use `army_unit` or `building_unit` and add `"unitSlot": 0`.
 Structured writes use shared core validation; fields needing paired updates
 cannot be changed independently. Raw-byte writes are explicitly advanced.
-Writes require `outputPath` unless `inPlace=true`; in-place writes default to
+Editing existing saves requires `outputPath` unless `inPlace=true`. In-place writes default to
 non-clobbering `.bak`, `.bak.1`, … backups. DAT-only MCP writes leave FAC
 untouched. See the [MCP write contract](docs/mcp.md#writes-and-recovery) for
 `createBackup`, output replacement and the distinction from DAT/FAC export.

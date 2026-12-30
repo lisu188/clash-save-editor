@@ -52,8 +52,9 @@ FAC remains a separate CLIPS sidecar. It is preserved losslessly; supported
 commands update typed dependencies. Unknown dependencies and unsupported
 campaign operations are blocked. DAT/FAC pair export stages both files, keeps
 unique backups, and provides journal-based recovery. The headless MCP server
-retains its seven tools, stdio protocol, filtered object paths, and DAT backup
-behavior, while adding physical selectors and schema evidence metadata.
+retains its seven save tools, stdio protocol, filtered object paths and DAT
+backups. It also exposes physical selectors, schema evidence and
+[Classic and HD map generation](../mcp.md#generate-a-map).
 
 Source compatibility retains the historical `Castle` name and production-licence
 aliases. Deprecated experience property names remain aliases for their corrected

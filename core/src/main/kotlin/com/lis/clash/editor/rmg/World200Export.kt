@@ -6,11 +6,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
 import java.nio.file.Files
-import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
-import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.HexFormat
 
@@ -153,36 +151,24 @@ private fun scenarioJson(value: Any?, indent: String = ""): String {
 
 /** Publish only to a new directory. No existing save, project or HD scenario can be replaced. */
 fun World200.export(directory: Path): Path {
-  val target = directory.toAbsolutePath().normalize()
-  val parent = requireNotNull(target.parent)
-  for (path in generateSequence(parent) { it.parent }) {
-    val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-    require(attrs.isDirectory && !attrs.isSymbolicLink && !attrs.isOther) {
-      "Choose an ordinary local folder"
-    }
-  }
   val files = scenarioFiles()
-  val store = Files.getFileStore(parent)
-  require(store.usableSpace - files.values.sumOf { it.size } - 65536L > store.totalSpace / 10) {
-    "The export would leave less than 10% free space"
-  }
-  Files.createDirectory(target)
-  val created = mutableListOf<Path>()
-  try {
-    for ((name, bytes) in files) {
-      val file = target.resolve(name)
-      FileChannel.open(file, CREATE_NEW, WRITE).use { channel ->
-        created.add(file)
-        val buffer = ByteBuffer.wrap(bytes)
-        while (buffer.hasRemaining()) channel.write(buffer)
-        channel.force(true)
+  return writeScenarioDirectory(directory, files.values.sumOf { it.size.toLong() }) { target ->
+    val created = mutableListOf<Path>()
+    try {
+      for ((name, bytes) in files) {
+        val file = target.resolve(name)
+        FileChannel.open(file, CREATE_NEW, WRITE).use { channel ->
+          created.add(file)
+          val buffer = ByteBuffer.wrap(bytes)
+          while (buffer.hasRemaining()) channel.write(buffer)
+          channel.force(true)
+        }
       }
+    } catch (failure: Exception) {
+      for (path in created.asReversed()) {
+        runCatching { Files.deleteIfExists(path) }.onFailure { failure.addSuppressed(it) }
+      }
+      throw failure
     }
-  } catch (failure: Exception) {
-    for (path in created.asReversed() + listOf(target)) {
-      runCatching { Files.deleteIfExists(path) }.onFailure { failure.addSuppressed(it) }
-    }
-    throw failure
   }
-  return target
 }

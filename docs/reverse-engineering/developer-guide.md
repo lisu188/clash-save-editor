@@ -6,7 +6,7 @@
 
 - `core` owns byte-backed record views, field descriptors, the transactional `SaveDocument`, lossless FAC framing, `.clashproj` storage, and DAT/FAC pair export.
 - `desktop` owns the Compose workspace and Canvas. Views consume immutable document snapshots and select entities by physical `RecordId` values.
-- `mcp` owns the existing seven tools and JSON-RPC stdio protocol. Legacy object paths retain their filtered-index meaning; the optional `record` selector addresses physical slots.
+- `mcp` owns seven save tools, `map_generate` and the JSON-RPC stdio protocol. The generator is shared with the desktop in `core`. Legacy object paths retain their filtered-index meaning. The optional `record` selector addresses physical slots.
 
 The public compatibility reference is the repository's
 [save-format specification](save-format.md) and

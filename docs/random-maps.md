@@ -13,6 +13,10 @@ The two targets share the seed. Neither writes to an existing game slot.
 Click to zoom to a position or use the mouse wheel. Drag to pan and double-click
 or select **Fit map** to restore the full view.
 
+For automation, the [map_generate MCP tool](mcp.md#generate-a-map) uses the same
+two generators. A preview returns the seed, counts, starting positions and armies
+without writing any files.
+
 ## Classic scenarios at 100 × 100
 
 Choose **Classic · 100 × 100** and a layout. Select the number of players and

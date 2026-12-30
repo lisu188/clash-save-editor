@@ -101,6 +101,28 @@ class World200Test {
   }
 
   @Test
+  fun exportFailuresReleaseEmptyFoldersAndPreservePartialWork(@TempDir parent: Path) {
+    val path = parent.resolve("try-again")
+    val problem = java.io.IOException("No save-slot lock available")
+    val reported =
+      assertFailsWith<java.io.IOException> { writeScenarioDirectory(path, 42) { throw problem } }
+    assertSame(problem, reported)
+    assertTrue(Files.notExists(path))
+    val marker = path.resolve("pending")
+    assertFailsWith<java.io.IOException> {
+      writeScenarioDirectory(path, 42) {
+        Files.writeString(marker, "keep")
+        throw java.io.IOException("Interrupted after writing")
+      }
+    }
+    assertEquals("keep", Files.readString(marker))
+    assertFailsWith<FileAlreadyExistsException> {
+      writeScenarioDirectory(path, 42) { error("must not reach the writer") }
+    }
+    assertEquals("keep", Files.readString(marker))
+  }
+
+  @Test
   fun exportsOnlyIntoANewDirectory(@TempDir parent: Path) {
     val world = World200.generate(42)
     val path = parent.resolve("world")

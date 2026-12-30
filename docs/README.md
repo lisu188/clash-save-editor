@@ -9,7 +9,7 @@
 | [Getting started](getting-started.md) | Toolchain, build/test/run commands, Windows distribution and the workspace workflow |
 | [Workspace guide](studio-ui.md) | Current navigation, map editing, property dialogs and UI validation evidence |
 | [Random maps](random-maps.md) | Classic templates, seed previews, editable scenarios and Clash HD World200 exports |
-| [MCP interface](mcp.md) | Headless startup, tool discovery, physical selectors and DAT write behavior |
+| [MCP interface](mcp.md) | Headless startup, map generation, physical selectors and DAT write behavior |
 | [Developer guide](reverse-engineering/developer-guide.md) | Module ownership and changes to fields, commands and evidence |
 | [Implemented scope and status](reverse-engineering/final-status.md) | Current capabilities, repository baseline and coverage limits |
 
