@@ -22,5 +22,11 @@ download any game files. Keep captures using these graphics private. CI checks
 both the source tree and the contents of the Windows archive and JARs before
 uploading the portable build.
 
+The World200-compatible landscape generator is adapted from Andrzej Lis's
+[Clash HD generator](https://github.com/lisu188/clash-hd/tree/3462096cb11c570896dbab5b9a8221ad109f9146/src/world200).
+Its [MIT notice](core/src/main/resources/META-INF/clash-hd-LICENSE.txt) ships
+inside the core JAR. The generator creates terrain from a seed without reading
+or distributing the game's maps.
+
 Third-party names and trademarks remain the property of their respective
 owners.

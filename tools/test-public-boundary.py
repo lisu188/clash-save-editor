@@ -62,6 +62,11 @@ with tempfile.TemporaryDirectory() as temp:
     scan(bundle(editor, bundle(resource, "Open\tOtwórz\n".encode())), True)
     scan(bundle(editor, bundle("com/lis/clash/desktop/unexpected.raw", b"fixture")), False)
     scan(bundle("mcp/lib/core-2.0.0.jar", bundle("data/level", b"fixture")), False)
+    notice = "META-INF/clash-hd-LICENSE.txt"
+    license_data = (checker.parent.parent / "core/src/main/resources" / notice).read_bytes()
+    scan(bundle("mcp/lib/core-2.0.0.jar", bundle(notice, license_data)), True)
+    scan(bundle("mcp/lib/core-2.0.0.jar", bundle(notice, b"fixture")), False)
+    scan(bundle(editor, bundle(notice, license_data)), False)
     scan(bundle("ClashSaveEditor/runtime/bin/extra.dll", b"llrs_archive"), False)
     scan(bundle("app/renamed", b"MZ" + bytes(62)), False)
     scan(bundle("app/portrait.raw", b"\x89PNG"), False)

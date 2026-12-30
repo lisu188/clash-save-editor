@@ -41,6 +41,15 @@ editor_resources = {
 preview_sha256 = "c0f8854b4658df3671156cac8ad2f905bd4dc145940a4888c71f7495ca4ca488"
 
 
+hd_license = "meta-inf/clash-hd-license.txt"
+
+
+def matches_hd_license(data):
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() == (
+        "5089a9f37b290a1bd4c357261d6ad4e6486c61fb683bde0e3670d5524c81d3bc"
+    )
+
+
 def prohibited(path):
     name = PurePosixPath(path).name
     return (name in blocked_exact or path.startswith(blocked_prefixes)
@@ -60,6 +69,10 @@ def package_files(archive, violations, parent=""):
         label = f"{parent}{entry.filename}"
         if path.startswith("/") or ".." in PurePosixPath(path).parts:
             violations.append(f"unexpected package path: {label}")
+            continue
+        if own_jar and path == hd_license and jar_name.startswith("core-"):
+            if entry.file_size > 2048 or not matches_hd_license(archive.read(entry)):
+                violations.append(f"blocked package file in place of generator license: {label}")
             continue
         if own_jar and not (path.endswith(".class") or path in editor_resources):
             violations.append(f"blocked package file in editor module: {label}")
@@ -103,6 +116,10 @@ def check_sources(violations):
                 violations.append("review the synthetic workspace screenshot before updating its SHA-256")
             continue
         if path == "gradle/wrapper/gradle-wrapper.jar":
+            continue
+        if lower == "core/src/main/resources/" + hd_license:
+            if Path(raw).stat().st_size > 2048 or not matches_hd_license(Path(raw).read_bytes()):
+                violations.append(f"unexpected generator license: {path}")
             continue
         if "/src/main/resources/" in lower and lower != "desktop/src/main/resources/com/lis/clash/desktop/pl.tsv":
             violations.append(f"unapproved application resource: {path}")
