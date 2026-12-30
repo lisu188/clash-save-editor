@@ -564,6 +564,72 @@ class WorkspaceLayoutTest(
       savePreview("draft-inspector", captureToImage())
     }
 
+  @Test
+  fun randomMapPreviewsUseTheSameSeedInBothTargets() {
+    val installer = System.getProperty("clash.gog.installer")
+    val prefix = if (installer != null) "clash-" else ""
+    val previewLanguage = if (dark) UiLanguage.POLISH else UiLanguage.ENGLISH
+    fun t(key: String) = previewLanguage.text(key)
+    runDesktopComposeUiTest(width = width, height = height) {
+      val state =
+        EditorState().apply {
+          darkMode = dark
+          language = previewLanguage
+          lastRandomMap =
+            RandomSettings(
+              com.lis.clash.editor.rmg.RandomMapPlan(
+                20261230,
+                players = 3,
+                climate = com.lis.clash.editor.rmg.Climate.WOODED,
+                wardens = com.lis.clash.editor.rmg.Wardens.MONSTERS,
+              ),
+            )
+          if (installer != null) artwork = ClashArtwork.load(Path.of(installer))
+        }
+      val actions = EditorActions({}, {}, {}, {}, {}, {})
+      setContent { EditorWindow(state, actions, false, {}, {}, {}) }
+      fun awaitMap(side: Int) {
+        val label = "${t("Map preview")} · $side × $side · ${t("Seed")} 20261230"
+        waitUntil(timeoutMillis = 45000) {
+          onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
+        }
+        onNodeWithContentDescription(label).assertIsDisplayed()
+      }
+      assertActionVisible(onNodeWithText(t("Random map")))
+      onNodeWithText(t("Random map")).performClick()
+      awaitMap(100)
+      assertActionVisible(onNodeWithText(t("Open in editor")))
+      assertActionVisible(onNodeWithText(t("Roll again")))
+      savePreview(prefix + "rmg-classic", captureToImage())
+      onNodeWithText(t("Zones")).performClick()
+      savePreview(prefix + "rmg-zones", captureToImage())
+      onNodeWithText(t("Clash HD · 200 × 200")).performClick()
+      awaitMap(200)
+      assertActionVisible(onNodeWithText(t("Copy seed")))
+      assertActionVisible(onNodeWithText(t("Export HD files…")))
+      onNodeWithText(t("Open in editor")).assertDoesNotExist()
+      savePreview(prefix + "rmg-hd", captureToImage())
+      onNodeWithText(t("Objects")).performClick()
+      onNodeWithContentDescription(t("Zoom in")).performClick()
+      savePreview(prefix + "rmg-hd-objects", captureToImage())
+      onNodeWithText(t("Classic · 100 × 100")).performClick()
+      awaitMap(100)
+      onNodeWithText(t("River duel")).performClick()
+      awaitMap(100)
+      assertActionVisible(onNodeWithText(t("Open in editor")))
+      savePreview(prefix + "rmg-duel", captureToImage())
+      onNodeWithText(t("Open in editor")).performClick()
+      waitUntil(timeoutMillis = 45000) { state.hasDocument && !state.busy }
+      runOnIdle {
+        assertTrue(state.document.validate(true).isEmpty())
+        assertEquals(2, state.snapshot.players.count { it.active })
+        assertEquals(6, state.snapshot.tiles.count { it.road in 877..882 })
+        assertTrue(state.document.dirty)
+      }
+      savePreview(prefix + "rmg-editor", captureToImage())
+    }
+  }
+
   private fun assertActionVisible(node: SemanticsNodeInteraction) {
     node.assertIsDisplayed().assertIsEnabled().assertHasClickAction()
     // assertIsDisplayed alone permits partial clipping. These un-clipped root bounds also

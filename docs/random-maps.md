@@ -1,8 +1,24 @@
 # Random maps
 
+After selecting the local GOG installer, choose **Random map** on the welcome
+screen or **File → Random map…** (`Ctrl+Shift+N`) in the editor. Enter a seed,
+choose **Roll again** for a new one, or use **Previous seed** to undo a roll.
+The two targets share the seed. Neither writes to an existing game slot.
+
+- **Terrain** shows the landscape, player starts and unclaimed castle sites.
+- **Objects** adds gold dots for treasures, blue for temples, red for traps and
+  player colors for armies. Zoom in for details and hover for a unit list.
+- **Zones** shows Classic regions. Hover over a cell to identify its role.
+
+Click to zoom to a position or use the mouse wheel. Drag to pan and double-click
+or select **Fit map** to restore the full view.
+
 ## Classic scenarios at 100 × 100
 
-A Classic map starts a new editable free game. Save a project to keep working on it or export
+Choose **Classic · 100 × 100** and a layout. Select the number of players and
+human seats, landscape, treasure density and starting forces. You can give the
+scenario a name of up to 15 characters. Select **Open in editor** to start a
+new editable free game. Save a project to keep working on it or export
 the DAT and FAC together. Generation is one undo step. The map uses the original 100 × 100
 storage grid and the editor's normal player, unit, visibility and building operations.
 
@@ -37,7 +53,8 @@ round trips, regions, road connectivity, players and reproducibility.
 
 ## HD skirmishes at 200 × 200
 
-Use a decimal seed from 0 to 4294967295. The same seed in **200 × 200 skirmish** in the
+Choose **Clash HD · 200 × 200**. Use a decimal seed from 0 to 4294967295 and
+select **Copy seed**. The same seed in **200 × 200 skirmish** in the
 [Clash HD launcher](https://github.com/lisu188/clash-hd/blob/3462096cb11c570896dbab5b9a8221ad109f9146/docs/hd/LAUNCHER.md)
 recreates the map on landscape revision 4. A new game uses one human and one computer player.
 The launcher controls the roster and layout. Each side starts with a castle, 250 gold, 100 peasants,
@@ -45,9 +62,10 @@ two garrison units and four armies. Both sides have a builder. Roads join the tw
 sites and four bridges. The generator checks connected land, equal movement costs under a half
 turn and wide routes to the sites even after removing the bridges.
 
-The launcher accepts the **seed**. The optional folder export is for inspecting scenario
-inputs or using the HD development tools. It contains no executable or ready-to-load save.
-Use a new folder. The editor will not replace an existing folder or write over a save slot.
+For the development tools, choose **Export HD files…** and select a parent folder.
+The editor creates `World200-<seed>` inside it and refuses to replace an existing
+folder. This optional export contains scenario inputs. The launcher takes the
+seed directly. The files are separate from Classic saves and HD saved games.
 
 | File | Contents |
 | --- | --- |

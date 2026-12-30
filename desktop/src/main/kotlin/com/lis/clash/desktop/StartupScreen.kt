@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Description
@@ -203,14 +204,27 @@ private fun WelcomeActions(state: EditorState, actions: EditorActions, modifier:
       enabled = !state.busy,
       onClick = actions.open,
     )
-    OutlinedButton(
-      { state.creatingScenario = true },
-      enabled = !state.busy,
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(6.dp),
-    ) {
-      Icon(Icons.Outlined.Dashboard, null, Modifier.size(17.dp))
-      Text(tr("New from template"), Modifier.padding(start = 7.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      OutlinedButton(
+        { state.creatingScenario = true },
+        enabled = !state.busy,
+        modifier = Modifier.weight(1f),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(6.dp),
+      ) {
+        Icon(Icons.Outlined.Dashboard, null, Modifier.size(17.dp))
+        Text(tr("New from template"), Modifier.padding(start = 7.dp))
+      }
+      FilledTonalButton(
+        { state.randomMapOpen = true },
+        enabled = !state.busy,
+        modifier = Modifier.weight(1f),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(6.dp),
+      ) {
+        Icon(Icons.Outlined.Casino, null, Modifier.size(17.dp))
+        Text(tr("Random map"), Modifier.padding(start = 7.dp))
+      }
     }
   }
 }

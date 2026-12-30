@@ -1,0 +1,305 @@
+package com.lis.clash.desktop
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.lis.clash.editor.rmg.*
+import kotlin.math.floor
+
+internal enum class PreviewLayer(val title: String) {
+  TERRAIN("Terrain"),
+  OBJECTS("Objects"),
+  ZONES("Zones"),
+}
+
+/** A square window on the map in normalized units. Works at either stride. */
+internal data class PreviewCamera(val zoom: Float = 1f, val left: Float = 0f, val top: Float = 0f) {
+  fun at(x: Float, y: Float) = Offset(left + x / zoom, top + y / zoom)
+
+  fun move(x: Float, y: Float, target: Float = zoom): PreviewCamera {
+    val end = 1f - 1f / target
+    return PreviewCamera(target, x.coerceIn(0f, end), y.coerceIn(0f, end))
+  }
+
+  fun scale(by: Float, x: Float = .5f, y: Float = .5f): PreviewCamera {
+    val newZoom = (zoom * by).coerceIn(1f, 16f)
+    val point = at(x, y)
+    return move(point.x - x / newZoom, point.y - y / newZoom, newZoom)
+  }
+
+  fun focus(x: Float, y: Float): PreviewCamera {
+    val point = at(x, y)
+    val newZoom = maxOf(zoom, 4f)
+    return move(point.x - .5f / newZoom, point.y - .5f / newZoom, newZoom)
+  }
+}
+
+private val ivory = Color(0xfff4e3ba)
+private val ink = Color(0xff231e17)
+private val gold = Color(0xffffd247)
+private val shrine = Color(0xffafdfff)
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun PreviewMap(preview: RandomPreview, modifier: Modifier = Modifier) {
+  val map = preview.map
+  val art = LocalArtwork.current
+  val language = LocalLanguage.current
+  var camera by remember(preview) { mutableStateOf(PreviewCamera()) }
+  var layer by remember(preview.hd != null) { mutableStateOf(PreviewLayer.TERRAIN) }
+  var cursor by remember(preview) { mutableStateOf<Offset?>(null) }
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      for (item in PreviewLayer.entries) {
+        if (item == PreviewLayer.ZONES && preview.classic == null) continue
+        val active = item == layer
+        Surface(
+          onClick = { layer = item },
+          color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+          contentColor =
+            if (active) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+          shape = RoundedCornerShape(5.dp),
+          modifier = Modifier.semantics { selected = active },
+        ) {
+          Text(
+            tr(item.title),
+            Modifier.padding(10.dp, 7.dp),
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
+      }
+      Spacer(Modifier.weight(1f))
+      StudioIconButton("Zoom out", Icons.Outlined.Remove, camera.zoom > 1f) {
+        camera = camera.scale(.5f)
+      }
+      StudioIconButton("Fit map", Icons.Outlined.FitScreen) { camera = PreviewCamera() }
+      StudioIconButton("Zoom in", Icons.Outlined.Add, camera.zoom < 16f) {
+        camera = camera.scale(2f)
+      }
+    }
+    val description = "${tr("Map preview")} · ${map.size} × ${map.size} · ${tr("Seed")} ${map.seed}"
+    BoxWithConstraints(
+      Modifier.fillMaxWidth()
+        .weight(1f)
+        .background(Color(0xff19251f), RoundedCornerShape(5.dp))
+        .artTexture(art, wood = true, opacity = .19f)
+        .padding(5.dp),
+      contentAlignment = Alignment.Center,
+    ) {
+      Canvas(
+        Modifier.size(minOf(maxWidth, maxHeight))
+          .clipToBounds()
+          .border(1.dp, ivory.copy(alpha = .6f))
+          .semantics { contentDescription = description }
+          .onPointerEvent(PointerEventType.Move) {
+            val p = it.changes.first().position
+            cursor = Offset(p.x / size.width, p.y / size.height)
+          }
+          .onPointerEvent(PointerEventType.Exit) { cursor = null }
+          .onPointerEvent(PointerEventType.Scroll) {
+            val change = it.changes.first()
+            val p = change.position
+            camera =
+              camera.scale(
+                if (change.scrollDelta.y > 0) .5f else 2f,
+                p.x / size.width,
+                p.y / size.height,
+              )
+            change.consume()
+          }
+          .pointerInput(preview) {
+            detectTapGestures(onDoubleTap = { camera = PreviewCamera() }) {
+              camera = camera.focus(it.x / size.width, it.y / size.height)
+            }
+          }
+          .pointerInput(preview) {
+            detectDragGestures { event, delta ->
+              event.consume()
+              camera =
+                camera.move(
+                  camera.left - delta.x / size.width / camera.zoom,
+                  camera.top - delta.y / size.height / camera.zoom,
+                )
+            }
+          },
+      ) {
+        drawPreview(preview, art, layer, camera)
+      }
+    }
+    val point = cursor?.let { camera.at(it.x, it.y) }
+    Text(
+      if (point == null) tr("Click to zoom · Drag to pan · Double-click to fit")
+      else preview.describe(point, language),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+      for ((label, count) in
+        listOf(
+          "Castles" to map.starts.size,
+          "Armies" to map.armies.size,
+          "Foundations" to map.sites.size,
+          "Temples" to map.temples.size,
+          "Treasures" to map.treasures.size,
+        )) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+          Text(count.toString(), style = MaterialTheme.typography.titleMedium)
+          Text(
+            tr(label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
+
+private fun RandomPreview.describe(point: Offset, language: UiLanguage): String {
+  val x = (point.x * map.size).toInt().coerceIn(0, map.size - 1)
+  val y = (point.y * map.size).toInt().coerceIn(0, map.size - 1)
+  val i = y * map.size + x
+  val at = Place(y, x)
+  val unit = map.armies.find { it.at == at }
+  val castle = map.starts.find { y - it.at.row in 0..1 && x - it.at.column in 0..1 }
+  val label =
+    when {
+      castle != null -> castle.player.name + " · " + language.text("Castle")
+      unit != null ->
+        map.starts[unit.owner].player.name + " · " + unit.units.joinToString { language.unit(it) }
+      map.towers.any { it.at == at } -> language.text("Watchtower")
+      map.traps.any { it.at == at } -> language.text("Trap")
+      map.terrain(i) in 707..714 -> language.text("Castle foundation")
+      at in map.treasures -> language.text("Treasure")
+      at in map.temples -> language.text("Temple")
+      map.road(i) in 877..882 -> language.text("Bridge")
+      map.road(i) != 65535 -> language.text("Road")
+      else -> language.text("Terrain") + " " + map.terrain(i)
+    }
+  val zone = classic?.let { it.zones[it.zoneAt(i)] }
+  val region =
+    when (zone?.kind) {
+      ZoneKind.HOME -> " · " + language.text("Home")
+      ZoneKind.EXPANSION -> " · " + language.text("Expansion")
+      ZoneKind.FRONTIER -> " · " + language.text("Frontier")
+      ZoneKind.CENTER -> " · " + language.text("Center")
+      null -> ""
+    }
+  return "X $x   Y $y · $label$region"
+}
+
+private fun DrawScope.drawPreview(
+  preview: RandomPreview,
+  art: ClashArtwork?,
+  layer: PreviewLayer,
+  camera: PreviewCamera,
+) {
+  val map = preview.map
+  val width = size.width * camera.zoom
+  val cell = width / map.size
+  val dx = -camera.left * width
+  val dy = -camera.top * width
+  val details = cell >= 13.dp.toPx()
+  val objects = layer == PreviewLayer.OBJECTS
+  val regions = preview.classic.takeIf { layer == PreviewLayer.ZONES }
+  fun point(at: Place, shift: Float = .5f) =
+    Offset(dx + (at.column + shift) * cell, dy + (at.row + shift) * cell)
+
+  sprite(preview.overview, dx, dy, width)
+  if (regions != null || details && art != null) {
+    val rows =
+      floor(-dy / cell).toInt().coerceAtLeast(0)..((size.height - dy) / cell)
+          .toInt()
+          .coerceAtMost(map.size - 1)
+    val columns =
+      floor(-dx / cell).toInt().coerceAtLeast(0)..((size.width - dx) / cell)
+          .toInt()
+          .coerceAtMost(map.size - 1)
+    for (row in rows) for (column in columns) {
+      val i = row * map.size + column
+      val x = dx + column * cell
+      val y = dy + row * cell
+      if (details && art != null) {
+        art.tiles[map.terrain(i)]?.let { sprite(it, x, y, cell) }
+        art.tiles[map.overlay(i)]?.let { sprite(it, x, y, cell) }
+        art.tiles[map.road(i)]?.let { sprite(it, x, y, cell) }
+      }
+      if (regions != null) {
+        val id = regions.zoneAt(i)
+        val zone = regions.zones[id]
+        val tint =
+          zone.player?.let { playerColors[it] } ?: if (zone.kind == ZoneKind.CENTER) gold else ivory
+        drawRect(
+          tint.copy(alpha = if (zone.kind == ZoneKind.EXPANSION) .27f else .49f),
+          Offset(x, y),
+          Size(cell + .3f, cell + .3f),
+        )
+        if (column > 0 && regions.zoneAt(i - 1) != id)
+          drawLine(ink, Offset(x, y), Offset(x, y + cell), 1.25.dp.toPx())
+        if (row > 0 && regions.zoneAt(i - map.size) != id)
+          drawLine(ink, Offset(x, y), Offset(x + cell, y), 1.25.dp.toPx())
+      }
+    }
+  }
+  fun dot(at: Place, color: Color, radius: Float) {
+    val p = point(at)
+    drawCircle(ink, radius + 1.dp.toPx(), p)
+    drawCircle(color, radius, p)
+  }
+  if (objects || details && art == null) {
+    for (at in map.treasures) dot(at, gold, if (details) 3.dp.toPx() else 1.65.dp.toPx())
+    for (at in map.temples) dot(at, shrine, 3.dp.toPx())
+    for (trap in map.traps) dot(trap.at, Color(0xfffa674d), 2.5.dp.toPx())
+  }
+  for (site in map.sites) {
+    if (details && !objects && art != null) continue
+    val p = point(site, 1f)
+    val half = if (details) 6.dp.toPx() else 3.5.dp.toPx()
+    rotate(45f, p) {
+      val origin = p - Offset(half, half)
+      val extent = Size(2 * half, 2 * half)
+      drawRect(ink, origin, extent)
+      drawRect(ivory, origin, extent, style = Stroke(1.6.dp.toPx()))
+    }
+  }
+  fun entity(at: Place, owner: Int, army: Boolean, type: Int) {
+    val p = point(at, 0f)
+    val stamp = PlacementStamp(owner, army, type)
+    if (details && art != null && drawStamp(art, stamp, p.x, p.y, cell)) return
+    if (army || type == 0) {
+      if (objects || details) dot(at, playerColors[owner], 3.dp.toPx())
+      return
+    }
+    val center = point(at, 1f)
+    drawCircle(ink, 10.dp.toPx(), center)
+    drawCircle(playerColors[owner], 8.dp.toPx(), center)
+    drawCircle(ink, 3.8.dp.toPx(), center)
+    drawCircle(ivory, 2.4.dp.toPx(), center)
+  }
+  for (army in map.armies) entity(army.at, army.owner, true, army.units.first())
+  for (tower in map.towers) entity(tower.at, tower.owner, false, 0)
+  map.starts.forEachIndexed { id, castle -> entity(castle.at, id, false, castle.player.castleType) }
+}

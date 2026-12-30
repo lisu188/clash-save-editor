@@ -46,6 +46,18 @@ From an extracted Windows ZIP, you can also use a one-session path.
 .\ClashSaveEditor\ClashSaveEditor.exe --gog-installer $setup
 ```
 
+## Generate a map
+
+After setup, choose **Random map**. Use **Roll again** to try another seed or enter
+`42` for a repeatable example. Select **Classic · 100 × 100**, choose **River duel**
+and click **Open in editor**. This creates a draft with castles, armies and two
+bridges. Continue with step 2 below.
+
+For **Clash HD · 200 × 200**, use **Copy seed** and play the same seed in the
+HD launcher's 200 × 200 skirmish mode with landscape v4. **Export HD files…**
+creates a new `World200-<seed>` directory for the HD tools. Keep these files
+outside Classic save slots. See [Random maps](random-maps.md) for all settings.
+
 ## Create, inspect and export
 
 1. Choose **New from template** for a configured starting layout. For a blank

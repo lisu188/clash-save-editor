@@ -172,6 +172,7 @@ fun EditorWindow(
         },
       )
     if (state.creatingScenario) TemplateDialog(state)
+    if (state.randomMapOpen) RandomMapDialog(state, actions)
     if (state.editingBounds && state.hasDocument) MapSettingsDialog(state)
     state.report?.let { report -> ScenarioReportDialog(state, report) }
     state.review?.let { review -> ReviewDialog(state, review, actions) }
@@ -224,6 +225,15 @@ private fun AppToolbar(
           onClick = {
             fileMenu = false
             actions.newDocument()
+          },
+        )
+        DropdownMenuItem(
+          text = { Text(tr("Random map…")) },
+          leadingIcon = { Icon(Icons.Outlined.Casino, null) },
+          trailingIcon = { Text("Ctrl+Shift+N", style = MaterialTheme.typography.labelSmall) },
+          onClick = {
+            fileMenu = false
+            state.randomMapOpen = true
           },
         )
         DropdownMenuItem(

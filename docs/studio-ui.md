@@ -79,7 +79,7 @@ local-only checks. Keep installer-backed screenshots out of public artifacts.
 
 ## Start and navigate
 
-After setup, choose a scenario template, a blank draft or an existing file. Recent files
+After setup, choose a random map, template, blank draft or existing file. Recent files
 provide a direct way back to a document, and opening or cancelling a chooser
 does not create an unfinished scenario. The File menu keeps New, Open, and
 recent documents together once a workspace is open.
@@ -88,6 +88,19 @@ The sidebar switches between the map, armies, buildings, players, and scenario
 settings. It becomes a labeled compact rail on smaller windows. The map and
 entity tables retain visible player-filter controls at every supported width.
 Clearing filters preserves physical record selection and does not edit the save.
+
+## Generate a map
+
+Open **Random map** on the welcome screen or **File → Random map…** in the
+workspace. A seed updates the preview as you type. Use the wheel to zoom around
+a point, drag to move and double-click to fit. **Objects** highlights rewards and
+forces. **Zones** shows how Classic maps divide the land between starting sides
+and contested objectives. Hover over the map for coordinates and unit details.
+
+Classic opens a new document after the usual unsaved changes check. Saving a
+project retains the generated world and later edits. Copying an HD seed or
+exporting the World200 files keeps the current document open. See
+[Random maps](random-maps.md) for generation settings and compatibility.
 
 ## Build a starting layout
 
@@ -247,7 +260,8 @@ Diagnostics are initially collapsed and can be opened from the status bar. Check
 until the document changes; structural checks are labeled separately. Reports
 and read-only source bytes can be selected and copied.
 
-Keyboard shortcuts remain Ctrl+N (new), Ctrl+O (open), Ctrl+S (save project),
+Keyboard shortcuts include Ctrl+N (new), Ctrl+Shift+N (random map),
+Ctrl+O (open), Ctrl+S (save project),
 Ctrl+Shift+S (export), Ctrl+Z (undo), and Ctrl+Y / Ctrl+Shift+Z (redo).
 Editable property dialogs also accept Enter to apply and Escape to cancel.
 

@@ -43,6 +43,7 @@ data class EditorActions(
   val pending: () -> Unit = {},
   val confirmExport: () -> Unit = {},
   val newFromTemplate: () -> Unit = {},
+  val replaceWithGenerated: (() -> Unit) -> Unit = { it() },
 )
 
 internal fun installerPreference(
@@ -269,6 +270,7 @@ fun main(args: Array<String>) = application {
         preferences.putBoolean("artworkVisible", state.artworkVisible)
       },
       newFromTemplate = { if (!state.busy) requestGuarded { state.creatingScenario = true } },
+      replaceWithGenerated = requestGuarded,
       newDocument = {
         if (!state.busy) requestGuarded { state.install(SaveDocument.newScenario()) }
       },
@@ -402,6 +404,8 @@ fun main(args: Array<String>) = application {
           state.review == null &&
           state.report == null &&
           !state.creatingScenario &&
+          !state.randomMapOpen &&
+          !unsavedChanges.confirmationRequired &&
           !state.editingBounds &&
           state.request == null &&
           state.error == null
@@ -412,7 +416,7 @@ fun main(args: Array<String>) = application {
             true
           }
           Key.N -> {
-            actions.newDocument()
+            if (event.isShiftPressed) state.randomMapOpen = true else actions.newDocument()
             true
           }
           Key.S ->

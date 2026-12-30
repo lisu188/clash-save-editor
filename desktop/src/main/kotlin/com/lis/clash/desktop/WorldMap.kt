@@ -53,7 +53,16 @@ fun terrainColor(id: Int): Color =
     id == 711 -> Color(0xFFBB9260)
     id == 752 -> Color(0xFF8BAB68)
     id == 755 -> Color(0xFFD6A444)
-    id in 603..610 -> Color(0xFF477E9B)
+    id in 1..3 || id in 751..753 -> Color(0xFF719269)
+    id in 5..6 || id in 754..756 -> Color(0xFFDDC27F)
+    id == 7 -> Color(0xFF485D50)
+    id in 8..19 || id in 59..66 -> Color(0xFFB8B379)
+    id in 20..31 -> Color(0xFF607B61)
+    id in 45..57 -> Color(0xFF274F35)
+    id in 58..96 -> Color(0xFF437048)
+    id in 161..185 -> Color(0xFFA8A173)
+    id in 186..219 || id in 746..749 -> Color(0xFF696964)
+    id in 595..635 -> Color(0xFF397599)
     id in 707..714 -> Color(0xFFB3986A)
     else -> {
       val shades =

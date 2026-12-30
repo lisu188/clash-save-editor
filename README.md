@@ -1,8 +1,8 @@
 # Unofficial Clash Save Editor
 
 An independent, unofficial desktop editor for **Clash save files and free-game
-scenarios**, built with Kotlin and Compose Desktop. Create a world from an empty
-map, edit an existing save, or inspect binary records through the desktop app
+scenarios**, built with Kotlin and Compose Desktop. Generate a map, design one
+from scratch, edit an existing save, or inspect records through the desktop app
 and headless MCP server. The project does not include the original game
 executable, artwork, audio, manual, campaign data, or other retail game assets.
 The repository retains the name `clash-save-editor`.
@@ -26,7 +26,11 @@ loads original graphics only from your verified installer.*
 ## What you can do
 
 - **Set up in English or Polish.** Browse for the offline installer or paste its
-  path, then choose a blank map, starting layout, existing save or local draft.
+  path, then choose a random map, blank map, starting layout, save or local draft.
+- **[Generate a random map](docs/random-maps.md).** Preview a seed and explore
+  terrain, treasure and armies before committing to a start. Create an editable
+  Classic 100 × 100 scenario or a Clash HD 200 × 200 skirmish. For HD, copy the
+  seed to the World200 launcher or export the three development files.
 - **Design a scenario.** Customize up to five starting sides, compare their
   strengths and resources, and resize the playable rectangle. Use 100 × 100
   for the best tested compatibility with the original game.
@@ -85,12 +89,11 @@ publish the portable archive as the `ClashSaveEditor-windows-x64` artifact.
 
 ## Create or edit a scenario
 
-After verifying the GOG installer, choose **Create scenario from scratch**, a
-scenario template, or **Open existing save**.
-Cancelling Open leaves the welcome screen in place. Once a document is open,
-the **File** menu provides New, Open, and recent files.
+After verifying the GOG installer, choose **Random map**, **Create scenario from
+scratch**, a scenario template or **Open existing save**. The **File** menu has
+these options once a document is open. Cancelling leaves your work as it was.
 
-1. **Set up the world.** A new scenario starts as an empty 100×100 grass map
+1. **Set up the world.** A blank scenario starts as an empty 100×100 grass map
    with documented player and option defaults. Use **Players** to configure
    active slots, human/AI control, intelligence, religion, and names.
 2. **Add starting forces.** Use **Place** on the world map to create armies and
@@ -121,6 +124,7 @@ complete interface workflow.
 | Action | Shortcut |
 | --- | --- |
 | New scenario | `Ctrl+N` |
+| Random map generator | `Ctrl+Shift+N` |
 | Open save or project | `Ctrl+O` |
 | Save project | `Ctrl+S` |
 | Export save | `Ctrl+Shift+S` |

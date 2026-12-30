@@ -895,3 +895,85 @@ objects	obiektów
 tiles	pól
 {1} waypoint(s) to {2},{3} · cost {4}	Punkty trasy · {1}, cel · {2},{3}, koszt · {4}
 {1} × {2} tiles · {3} formations selected	Zaznaczono obszar {1} × {2} · Formacje {3}
+Random map	Mapa losowa
+Random map…	Mapa losowa…
+Random map generator	Generator map losowych
+Random map · Seed {1}	Mapa losowa · Ziarno {1}
+Classic · 100 × 100	Klasyczna · 100 × 100
+Clash HD · 200 × 200	Clash HD · 200 × 200
+Close generator	Zamknij generator
+Seed	Ziarno
+Copy seed	Kopiuj ziarno
+Previous seed	Poprzednie ziarno
+Roll again	Losuj
+Generating map…	Generowanie mapy…
+Enter a seed from 0 to 4294967295.	Podaj ziarno od 0 do 4294967295.
+Use at most 15 characters.	Wpisz maksymalnie 15 znaków.
+Choose a parent folder for the World200 files.	Wybierz folder nadrzędny dla plików World200.
+Opens a new, editable scenario. Your saves stay untouched.	Nowy scenariusz otworzy się w edytorze. Zapisy gry pozostaną bez zmian.
+Export HD files…	Eksportuj pliki HD…
+Open in editor	Otwórz w edytorze
+Ring	Pierścień
+River duel	Nad rzeką
+Expand inward to compete for the central treasury.	Rozbuduj włości w stronę środka mapy i walcz o skarby.
+Follow the circuit to either neighboring frontier.	Ruszaj drogą w lewo lub w prawo do sąsiedniego pogranicza.
+Equal starts on opposite banks. Cross a bridge or go around the river.	Równe siły na obu brzegach. Skorzystaj z mostu lub obejdź rzekę.
+Human players	Gracze przy komputerze
+Landscape	Krajobraz
+Temperate	Umiarkowany
+Wooded	Leśny
+Arid	Pustynny
+Lakeland	Pojezierze
+Treasure density	Liczba skarbów
+Sparse	Mało
+Normal	Średnio
+Rich	Dużo
+Starting forces	Siły początkowe
+Militia	Pospolite ruszenie
+Regulars	Wojsko regularne
+Fantasy	Istoty magiczne
+Wardens	Strażnicy
+Light infantry	Lekka piechota
+Heavy patrols	Ciężkie patrole
+Monsters	Potwory
+The duel keeps its two bridges and has no extra faction.	W pojedynku są dwa mosty i tylko dwie strony.
+Five players occupy all slots. Reduce the count to add Wardens.	Pięciu graczy zajmuje wszystkie miejsca. Zmniejsz ich liczbę, by dodać Strażników.
+One extra computer player guards the central castle and frontier sites.	Dodatkowy gracz komputerowy broni zamku w centrum i pogranicza.
+Wardens add a computer player to guard the frontier sites.	Strażnicy zajmują jedno dodatkowe miejsce. Komputer broni ich pograniczy.
+Roads	Drogi
+Watchtowers	Wieże strażnicze
+Mirrored skirmish	Potyczka na lustrzanej mapie
+One human and one computer start with equal forces on opposite sides of the river.	Ty i komputer zaczynacie z równymi siłami na przeciwnych brzegach rzeki.
+8 armies	8 armii
+12 foundations	12 fundamentów
+4 bridges	4 mosty
+Play in Clash HD	Gra w Clash HD
+Copy the seed. In the HD launcher, open 200 × 200 skirmish, paste the seed and choose Play. Use landscape v4.	Skopiuj ziarno. W programie startowym Clash HD wybierz potyczkę 200 × 200, wklej ziarno i kliknij Play. Użyj krajobrazu w wersji 4.
+Scenario files	Pliki scenariusza
+Export creates a new folder for the HD tools. The launcher uses the seed. Classic save slots only hold 100 × 100 maps.	Eksport tworzy nowy folder dla narzędzi HD. Do uruchomienia gry wystarczy ziarno. Klasyczne zapisy mieszczą tylko mapy 100 × 100.
+Zones	Strefy
+Fit map	Dopasuj mapę
+Map preview	Podgląd mapy
+Click to zoom · Drag to pan · Double-click to fit	Kliknij, by powiększyć · Przeciągnij, by przesunąć · Kliknij dwa razy, by dopasować
+Foundations	Fundamenty
+Temples	Świątynie
+Treasures	Skarby
+Watchtower	Wieża strażnicza
+Castle foundation	Fundament zamku
+Treasure	Skarb
+Temple	Świątynia
+Bridge	Most
+Home	Siedziba
+Expansion	Rozbudowa
+Frontier	Pogranicze
+Center	Centrum
+Could not generate the map	Nie udało się wygenerować mapy
+Exported folder	Folder eksportu
+A folder with this seed already exists. Choose a different parent folder.	Folder o tym ziarnie już istnieje. Wybierz inny folder nadrzędny.
+Use a name that fits the game's character set.	Podaj nazwę ze znakami dostępnymi w grze.
+Could not create the scenario	Nie udało się utworzyć scenariusza
+Seed copied	Skopiowano ziarno
+Could not copy the seed	Nie udało się skopiować ziarna
+No balanced landscape fits this seed	Nie udało się rozmieścić stref dla tego ziarna
+Choose an ordinary local folder	Wybierz zwykły folder lokalny
+The export would leave less than 10% free space	Po eksporcie pozostałoby mniej niż 10% wolnego miejsca
