@@ -246,6 +246,13 @@ internal fun ClassicOptions(
     SwitchOption("Watchtowers", p.towers, enabled) { change(p.copy(towers = it)) }
     SwitchOption("Traps", p.traps, enabled) { change(p.copy(traps = it)) }
   }
+  if (p.towers && p.humans < p.players) {
+    Text(
+      tr("Computer players may dismantle their watchtowers on turn one."),
+      style = MaterialTheme.typography.bodySmall,
+      color = colors.onSurfaceVariant,
+    )
+  }
 }
 
 @Composable

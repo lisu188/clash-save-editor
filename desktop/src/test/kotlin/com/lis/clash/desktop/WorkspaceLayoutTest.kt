@@ -612,12 +612,18 @@ class WorkspaceLayoutTest(
       onNodeWithText(t("Objects")).performClick()
       onNodeWithContentDescription(t("Zoom in")).performClick()
       savePreview(prefix + "rmg-hd-objects", captureToImage())
+      assertActionVisible(onNodeWithContentDescription(t("Next starting castle")))
+      onNodeWithContentDescription(t("Next starting castle")).performClick()
+      onNodeWithText(t("Terrain")).performClick()
+      savePreview(prefix + "rmg-hd-start", captureToImage())
       onNodeWithText(t("Classic · 100 × 100")).performClick()
       awaitMap(100)
       onNodeWithText(t("River duel")).performClick()
       awaitMap(100)
       assertActionVisible(onNodeWithText(t("Open in editor")))
       savePreview(prefix + "rmg-duel", captureToImage())
+      onNodeWithContentDescription(t("Next starting castle")).performClick()
+      savePreview(prefix + "rmg-duel-start", captureToImage())
       onNodeWithText(t("Open in editor")).performClick()
       waitUntil(timeoutMillis = 45000) { state.hasDocument && !state.busy }
       runOnIdle {

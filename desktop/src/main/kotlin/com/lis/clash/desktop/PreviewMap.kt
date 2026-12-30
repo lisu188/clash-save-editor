@@ -61,20 +61,30 @@ private val shrine = Color(0xffafdfff)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun PreviewMap(preview: RandomPreview, modifier: Modifier = Modifier) {
+internal fun PreviewMap(
+  preview: RandomPreview,
+  layer: PreviewLayer,
+  choose: (PreviewLayer) -> Unit,
+  modifier: Modifier = Modifier,
+) {
   val map = preview.map
   val art = LocalArtwork.current
   val language = LocalLanguage.current
   var camera by remember(preview) { mutableStateOf(PreviewCamera()) }
-  var layer by remember(preview.hd != null) { mutableStateOf(PreviewLayer.TERRAIN) }
+  var nextCastle by remember(preview) { mutableStateOf(0) }
   var cursor by remember(preview) { mutableStateOf<Offset?>(null) }
+  var focused by remember(preview) { mutableStateOf<Place?>(null) }
+  fun move(to: PreviewCamera) {
+    camera = to
+    focused = null
+  }
   Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
       for (item in PreviewLayer.entries) {
         if (item == PreviewLayer.ZONES && preview.classic == null) continue
         val active = item == layer
         Surface(
-          onClick = { layer = item },
+          onClick = { choose(item) },
           color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
           contentColor =
             if (active) MaterialTheme.colorScheme.onPrimaryContainer
@@ -90,12 +100,26 @@ internal fun PreviewMap(preview: RandomPreview, modifier: Modifier = Modifier) {
         }
       }
       Spacer(Modifier.weight(1f))
-      StudioIconButton("Zoom out", Icons.Outlined.Remove, camera.zoom > 1f) {
-        camera = camera.scale(.5f)
+      StudioIconButton("Next starting castle", Icons.Outlined.Flag) {
+        val at = map.starts[nextCastle].at
+        nextCastle = (nextCastle + 1) % map.starts.size
+        val scale = if (map.size == 200) 16f else 8f
+        val halfSpan = .5f / scale
+        camera =
+          camera.move(
+            (at.column + 1f) / map.size - halfSpan,
+            (at.row + 1f) / map.size - halfSpan,
+            scale,
+          )
+        cursor = null
+        focused = at
       }
-      StudioIconButton("Fit map", Icons.Outlined.FitScreen) { camera = PreviewCamera() }
+      StudioIconButton("Zoom out", Icons.Outlined.Remove, camera.zoom > 1f) {
+        move(camera.scale(.5f))
+      }
+      StudioIconButton("Fit map", Icons.Outlined.FitScreen) { move(PreviewCamera()) }
       StudioIconButton("Zoom in", Icons.Outlined.Add, camera.zoom < 16f) {
-        camera = camera.scale(2f)
+        move(camera.scale(2f))
       }
     }
     val description = "${tr("Map preview")} · ${map.size} × ${map.size} · ${tr("Seed")} ${map.seed}"
@@ -120,34 +144,38 @@ internal fun PreviewMap(preview: RandomPreview, modifier: Modifier = Modifier) {
           .onPointerEvent(PointerEventType.Scroll) {
             val change = it.changes.first()
             val p = change.position
-            camera =
+            move(
               camera.scale(
                 if (change.scrollDelta.y > 0) .5f else 2f,
                 p.x / size.width,
                 p.y / size.height,
-              )
+              ),
+            )
             change.consume()
           }
           .pointerInput(preview) {
-            detectTapGestures(onDoubleTap = { camera = PreviewCamera() }) {
-              camera = camera.focus(it.x / size.width, it.y / size.height)
+            detectTapGestures(onDoubleTap = { move(PreviewCamera()) }) {
+              move(camera.focus(it.x / size.width, it.y / size.height))
             }
           }
           .pointerInput(preview) {
             detectDragGestures { event, delta ->
               event.consume()
-              camera =
+              move(
                 camera.move(
                   camera.left - delta.x / size.width / camera.zoom,
                   camera.top - delta.y / size.height / camera.zoom,
-                )
+                ),
+              )
             }
           },
       ) {
         drawPreview(preview, art, layer, camera)
       }
     }
-    val point = cursor?.let { camera.at(it.x, it.y) }
+    val point =
+      cursor?.let { camera.at(it.x, it.y) }
+        ?: focused?.let { Offset((it.column + .5f) / map.size, (it.row + .5f) / map.size) }
     Text(
       if (point == null) tr("Click to zoom · Drag to pan · Double-click to fit")
       else preview.describe(point, language),

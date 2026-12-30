@@ -946,6 +946,7 @@ One extra computer player guards the central castle and frontier sites.	Dodatkow
 Wardens add a computer player to guard the frontier sites.	Strażnicy zajmują jedno dodatkowe miejsce. Komputer broni ich pograniczy.
 Roads	Drogi
 Watchtowers	Wieże strażnicze
+Computer players may dismantle their watchtowers on turn one.	Komputer może rozebrać swoje wieże strażnicze w pierwszej turze.
 Mirrored skirmish	Potyczka na lustrzanej mapie
 One human and one computer start with equal forces on opposite sides of the river.	Ty i komputer zaczynacie z równymi siłami na przeciwnych brzegach rzeki.
 8 armies	8 armii
@@ -957,6 +958,7 @@ Scenario files	Pliki scenariusza
 Export creates a new folder for the HD tools. The launcher uses the seed. Classic save slots only hold 100 × 100 maps.	Eksport tworzy nowy folder dla narzędzi HD. Do uruchomienia gry wystarczy ziarno. Klasyczne zapisy mieszczą tylko mapy 100 × 100.
 Zones	Strefy
 Fit map	Dopasuj mapę
+Next starting castle	Następny zamek startowy
 Map preview	Podgląd mapy
 Click to zoom · Drag to pan · Double-click to fit	Kliknij, by powiększyć · Przeciągnij, by przesunąć · Kliknij dwa razy, by dopasować
 Foundations	Fundamenty

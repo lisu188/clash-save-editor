@@ -23,6 +23,8 @@ class GeneratorUiTest {
   fun seedsZoomAndSlotCapacityStayInRange() {
     assertEquals(4294967295L, parseSeed("4294967295"))
     assertEquals(0L, parseSeed("0"))
+    assertEquals(0L, parseSeed("0000000000"))
+    assertEquals(null, parseSeed("00000000000"))
     for (value in
       listOf("4294967296", "+1", "-1", "1.5", "", " ", "1234567890123456789012")) assertEquals(
       null,
@@ -77,14 +79,22 @@ class GeneratorUiTest {
       }
       open()
       loaded("7")
+      val towerHint = "Computer players may dismantle their watchtowers on turn one."
+      onNodeWithText(towerHint).assertExists()
+      onNodeWithText("Watchtowers").performClick()
+      onNodeWithText(towerHint).assertDoesNotExist()
+      onNodeWithText("Watchtowers").performClick()
+      loaded("7")
       onNodeWithText("Seed").performTextReplacement("4294967296")
       onNodeWithText("Open in editor").assertIsNotEnabled()
       onNodeWithText("Enter a seed from 0 to 4294967295.").assertIsDisplayed()
       onNodeWithText("Seed").performTextReplacement("42")
       loaded("42")
+      onNodeWithText("Zones").performClick()
       onNodeWithText("Roll again").performClick()
       onNodeWithContentDescription("Previous seed").performClick()
       loaded("42")
+      onNodeWithText("Zones").assertIsSelected()
       onNode(hasContentDescription("Players") and hasText("2")).performClick()
       onNode(hasText("5") and hasClickAction()).performClick()
       onNodeWithContentDescription("Wardens").assertIsNotEnabled()
@@ -198,6 +208,19 @@ class GeneratorUiTest {
           .fetchSemanticsNodes()
           .isNotEmpty()
       }
+      val starts = World200.generate(42).map.starts
+      repeat(3) { start ->
+        onNodeWithContentDescription("Next starting castle").performClick()
+        onNodeWithContentDescription("Zoom in").assertIsNotEnabled()
+        val castle = starts[start % 2]
+        onNodeWithText(
+            "X ${castle.at.column}   Y ${castle.at.row} · ${castle.player.name} · Castle",
+            substring = true,
+          )
+          .assertIsDisplayed()
+      }
+      onNodeWithContentDescription("Fit map").performClick()
+      onNodeWithContentDescription("Zoom in").assertIsEnabled()
       onNodeWithText("Copy seed").performClick()
       runOnIdle { assertEquals("42", copied) }
       val output = directory.resolve("World200-42")

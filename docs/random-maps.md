@@ -1,7 +1,7 @@
 # Random maps
 
 After selecting the local GOG installer, choose **Random map** on the welcome
-screen or **File → Random map…** (`Ctrl+Shift+N`) in the editor. Enter a seed,
+screen or **File → Random map…** (`Ctrl+Shift+N`) in the editor. Enter up to ten decimal digits,
 choose **Roll again** for a new one, or use **Previous seed** to undo a roll.
 The two targets share the seed. Neither writes to an existing game slot.
 
@@ -11,7 +11,9 @@ The two targets share the seed. Neither writes to an existing game slot.
 - **Zones** shows Classic regions. Hover over a cell to identify its role.
 
 Click to zoom to a position or use the mouse wheel. Drag to pan and double-click
-or select **Fit map** to restore the full view.
+or select **Fit map** to restore the full view. Use the flag (**Next starting castle**)
+to inspect each side's starting position up close. Changing the seed keeps the selected
+preview layer so you can compare zones or object placement across maps.
 
 For automation, the [map_generate MCP tool](mcp.md#generate-a-map) uses the same
 two generators. A preview returns the seed, counts, starting positions and armies
@@ -40,6 +42,28 @@ Optional **Wardens** use another computer slot, bringing the total to at most fi
 castle is in the center and their patrols start beside frontier foundations. Like other armies,
 they can move during the game. The two-player River duel keeps the bridges and excludes Wardens.
 
+### Starting armies and map objects
+
+Each regular player gets the same preset. The builder and archer travel together as
+a third army. The numbers in parentheses are unit type IDs used by the save and MCP.
+
+| Preset | Vanguard | Scouts | Garrison |
+| --- | --- | --- | --- |
+| Militia | Two light infantry (1), archer (9) | Forester (15) | Peasant (0), pikeman (3) |
+| Regulars | Heavy infantry (2), pikeman (3), light infantry (1), archer (9), forester (15) | Two light cavalry (5) | Light infantry (1), archer (9), peasant (0) |
+| Fantasy | Highlander (16), troll (21), skeleton (23), wizard (24) | Elephant (19), forester (15) | Pikeman (3), crossbowman (10), highlander (16) |
+
+Wardens use light infantry and an archer, a heavy patrol of halberdiers, a crossbowman
+and a knight, or a monster patrol with a cyclops, troll, scorpion, skeleton and wizard.
+The generator uses land units only. A map with lakes still has land routes between starts.
+
+The generated castle foundations use four consecutive terrain tiles (707–710 or
+711–714). Buried treasures use terrain 752 or 755. Unvisited temples use overlays
+728, 730, 732, 734, 736 or 738. The FAC lists one location per site. Roads join
+their neighbors, and each bridge uses three matched road tiles (877–879 or 880–882).
+
+### How the regions work
+
 The generator builds a graph of home, expansion, frontier and central regions inspired by
 [HotA templates](https://h3hota.com/en/template-format) and
 [VCMI's map generation design](https://github.com/vcmi/vcmi/blob/c31613e50885340fad77fe459b0c6bebd2bd72c2/docs/developers/RMG_Description.md).
@@ -47,7 +71,10 @@ It uses Clash objects and rules. Each region has an unvisited religious site and
 nearby buried treasure. Richness controls the number of caches. Frontiers and the central
 region have more than home regions. Each unclaimed castle site has a complete 2 × 2 footprint
 and a single FAC anchor. A flood fill checks access after excluding occupied structures.
-Crossroads and Ring have equal starting packages, but travel distances can differ.
+Players on Crossroads and Ring receive equal starting packages. Travel distances can vary.
+The original game can move patrols, collect treasure and dismantle a computer player's
+watchtower as early as turn one. See the [original-game trial](original-game-acceptance.md#random-map-trial-on-2026-12-30)
+for three reproducible examples.
 
 To recreate a Classic start, choose **Copy settings** and paste the code in the **Seed**
 field. The code includes the seed, layout, players, landscape, forces, rewards and switches.

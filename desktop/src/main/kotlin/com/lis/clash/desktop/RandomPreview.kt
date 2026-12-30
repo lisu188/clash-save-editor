@@ -13,7 +13,7 @@ internal fun randomSeed(): Long = Random.nextLong(1L shl 32)
 
 internal fun parseSeed(text: String): Long? =
   text
-    .takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
+    .takeIf { it.length in 1..10 && it.all { c -> c in '0'..'9' } }
     ?.toLongOrNull()
     ?.takeIf { it <= 0xffffffffL }
 

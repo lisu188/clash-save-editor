@@ -37,6 +37,7 @@ internal fun RandomMapDialog(
   val language = LocalLanguage.current
   var settings by remember { mutableStateOf(state.lastRandomMap ?: RandomSettings()) }
   val previousSeeds = remember { mutableStateListOf<Long>() }
+  var layer by remember(settings.hd) { mutableStateOf(PreviewLayer.TERRAIN) }
   var seedText by remember { mutableStateOf(settings.plan.seed.toString()) }
   var name by remember { mutableStateOf("") }
   val seed = parseSeed(seedText)
@@ -259,7 +260,7 @@ internal fun RandomMapDialog(
           VerticalDivider(color = scheme.outlineVariant)
           Box(Modifier.weight(1.13f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             val result = preview
-            if (result != null) PreviewMap(result, Modifier.fillMaxSize())
+            if (result != null) PreviewMap(result, layer, { layer = it }, Modifier.fillMaxSize())
             else if (seed != null && failure == null) {
               Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

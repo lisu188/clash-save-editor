@@ -175,6 +175,41 @@ saves before and after a reload.
 The fixture test verifies repeatable exports and project round trips. Running
 the original is a separate, local acceptance step.
 
+## Random map trial on 2026-12-30
+
+The isolated original game loaded all three [Classic layouts](random-maps.md) under
+Wine using the same unmodified executable identified above. To recreate an input, paste
+its settings in the generator's Seed field and use the exact slot label as the scenario
+name. Use a separate test folder for the exports and leave existing saves untouched.
+
+| Label | Classic settings |
+| --- | --- |
+| River 42 | `RMG1/42/RIVER_DUEL/2/2/TEMPERATE/RICH/REGULAR/NONE/RWT` |
+| Ring 5 | `RMG1/4294967295/RING/5/5/LAKELAND/NORMAL/MILITIA/NONE/RWT` |
+| Wardens | `RMG1/20261230/CROSSROADS/3/1/WOODED/NORMAL/FANTASY/MONSTERS/RW-` |
+
+- **River 42** went through both human turns and back to Red. The game saved turn
+  two, loaded that slot and saved again. The two 1,412-byte FAC files matched.
+  Of 586,414 DAT bytes, 29 differed, all within the transient fact handles of six
+  armies and four buildings. The terrain, object and road layers matched the initial
+  export in both saves across all 10,000 cells.
+- **Ring 5** showed the three-unit militia and a forester. A forward move changed
+  the forester's coordinates from (74, 77) to (74, 76). The game-authored save
+  recorded the new occupied cell and all 15 armies belonging to five human players.
+  The other 14 armies kept their positions and unit types.
+- **Wardens** showed the four-unit fantasy vanguard and the computer-controlled
+  Wardens taking a turn. The turn-two save confirmed all ten computer armies moved.
+  All 13 army rosters and their destination records agreed. The builder group at
+  (47, 19) collected a buried treasure. Its tile became plain and the corresponding
+  FAC entry disappeared. The two regular computer players removed their empty
+  watchtowers. The human tower and all four castles remained active.
+
+The game-authored pairs and automated screenshots remain local under
+`artifacts/random-maps-20261230/original-v1/`. The checks cover these starts
+and early turns. They do not measure difficulty or prove full matches.
+The separate [HD compatibility test](random-maps.md#reproduce-a-compatibility-check)
+compares generated files with the World200 tools.
+
 ## Reproduction
 
 The fixture task writes `artifacts/acceptance/0.dat`, `0.fac` and
