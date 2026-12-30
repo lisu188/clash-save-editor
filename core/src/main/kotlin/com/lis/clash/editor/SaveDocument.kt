@@ -171,7 +171,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       "Selection is outside the active map"
     }
     val facts = FacDocument.parse(requireNotNull(state.fac) { "Copy requires the companion FAC" })
-    require(facts.structuralProblem() == null) { facts.structuralProblem()!! }
+    facts.dependencyProblem(state.dat)?.let { throw IllegalArgumentException(it) }
     require(state.dat.int(F.ACTIVE_MISSION_FILE_OFFSET) == -1) {
       "Campaign regions cannot be copied"
     }
@@ -343,6 +343,35 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       }
   }
 
+  // After the computer dismantles an empty watchtower, Clash retains its occupied anchor
+  // and a loss event. Keep both reserved and out of the active building roster.
+  private fun FacDocument.dependencyProblem(dat: ByteArray, expected: IntArray? = null): String? {
+    val losses = mutableSetOf<Int>()
+    return structuralProblem { owner, slot ->
+      val p = buildingOffset(slot)
+      val x = dat.u8(p)
+      val y = dat.u8(p + 1)
+      if (
+        !losses.add(slot) ||
+          dat.int(F.ACTIVE_MISSION_FILE_OFFSET) != -1 ||
+          dat.int(playerOffset(owner)) == 0 ||
+          dat.u8(p + 2) != owner ||
+          dat.u8(p + 4) != 0 ||
+          dat.signed16(p + 16) != -1 ||
+          (0 until 12).any { dat.signed16(p + 18 + 31 * it) != -1 } ||
+          x >= minOf(100, dat.int(F.MAP_WIDTH_FILE_OFFSET)) ||
+          y >= minOf(100, dat.int(F.MAP_HEIGHT_FILE_OFFSET))
+      )
+        return@structuralProblem false
+      val cell = toIndex(y, x)
+      val marker = F.OCCUPANCY_BUILDING_INDEX_BASE + slot
+      if (dat.u16(F.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * cell) != marker)
+        return@structuralProblem false
+      expected?.set(cell, marker)
+      true
+    }
+  }
+
   fun validate(forExport: Boolean = false): List<ValidationIssue> {
     val b = state.dat
     val issues = mutableListOf<ValidationIssue>()
@@ -367,7 +396,8 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           if (forExport) IssueSeverity.ERROR else IssueSeverity.WARNING,
           "Companion FAC is missing; rules-dependent editing and playable export require it",
         )
-    fac?.structuralProblem()?.let {
+    val expected = IntArray(F.TILE_RECORD_COUNT) { F.EMPTY_OCCUPANCY }
+    fac?.dependencyProblem(b, expected)?.let {
       issues +=
         ValidationIssue(
           if (forExport && b.int(F.ACTIVE_MISSION_FILE_OFFSET) == -1) IssueSeverity.ERROR
@@ -375,7 +405,6 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
           it,
         )
     }
-    val expected = IntArray(10000) { 65535 }
     val assets = IntArray(5)
     for (kind in listOf(RecordKind.ARMY, RecordKind.BUILDING)) {
       for (slot in 0 until if (kind == RecordKind.ARMY) 500 else 100) {
@@ -630,7 +659,7 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       }
       val parsed =
         FacDocument.parse(requireNotNull(fac) { "This operation requires the companion FAC" })
-      require(parsed.structuralProblem() == null) { parsed.structuralProblem()!! }
+      parsed.dependencyProblem(dat)?.let { throw IllegalArgumentException(it) }
       return parsed
     }
 

@@ -204,6 +204,14 @@ name. Use a separate test folder for the exports and leave existing saves untouc
   FAC entry disappeared. The two regular computer players removed their empty
   watchtowers. The human tower and all four castles remained active.
 
+The editor opened, exported and reopened all three starting pairs and all four
+game-authored pairs, including the two dismantled towers in the Wardens save.
+All 14 files matched their inputs by length, SHA-256 and direct byte comparison.
+The [occupancy rules](reverse-engineering/save-format.md#occupancy-layer) describe
+how the editor preserves those tower cells. Run
+`./gradlew :core:test --tests '*ClassicMapTest.originalTurnAfterTheComputerDismantlesItsWatchtowers'`
+for the synthetic regression test.
+
 The game-authored pairs and automated screenshots remain local under
 `artifacts/random-maps-20261230/original-v1/`. The checks cover these starts
 and early turns. They do not measure difficulty or prove full matches.

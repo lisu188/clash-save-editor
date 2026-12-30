@@ -75,6 +75,56 @@ class ClassicMapTest {
   }
 
   @Test
+  fun originalTurnAfterTheComputerDismantlesItsWatchtowers(@TempDir root: Path) {
+    // Reproduce the two building losses from the original-game Wardens turn without a game file.
+    val code = "RMG1/20261230/CROSSROADS/3/1/WOODED/NORMAL/FANTASY/MONSTERS/RW-"
+    val generated = requireNotNull(RandomMapPlan.fromCode(code)).generate().create("Wardens")
+    val dat = generated.datBytes()
+    val base = requireNotNull(generated.facBytes())
+    val lost = "(zginal-zamek 1 5)\r\n(zginal-zamek 2 6)\r\n"
+    fun building(slot: Int) =
+      SaveFormat.BUILDING_RECORDS_FILE_OFFSET + slot * SaveFormat.BUILDING_RECORD_SIZE
+    for (slot in 5..6) dat.put(building(slot) + 16, 2, -1)
+    dat.put(SaveFormat.GAME_TURN_COUNTER_FILE_OFFSET, 2, 2)
+    val occupied = SaveFormat.OCCUPANCY_RECORDS_FILE_OFFSET + 2 * toIndex(67, 21)
+    assertEquals(0x8005, dat.u16(occupied))
+    val fac = base + lost.encodeToByteArray()
+    val doc = SaveDocument.fromDat(dat, fac)
+    assertEquals(emptyList(), doc.validate(true))
+    assertEquals(18, doc.snapshot().entities.size)
+    val path = root.resolve("0.dat")
+    SaveSlotIO.export(doc, path)
+    val copy = SaveSlotIO.load(path)
+    assertContentEquals(dat, copy.datBytes())
+    assertContentEquals(fac, copy.facBytes())
+
+    // The marker is preserved. Neither the cell nor the record is free for new entities.
+    assertFailsWith<IllegalArgumentException> { copy.execute(EditCommand.CreateArmy(67, 21, 0)) }
+    val created = copy.execute(EditCommand.CreateBuilding(70, 83, 0, 0, "Post"))
+    assertEquals(RecordId(RecordKind.BUILDING, 7), created)
+    assertEquals(emptyList(), copy.validate(true))
+    assertContentEquals(fac, copy.facBytes())
+    copy.undo()
+    assertContentEquals(dat, copy.datBytes())
+
+    fun rejected(bytes: ByteArray = dat, events: String = lost) {
+      val input = SaveDocument.fromDat(bytes, base + events.encodeToByteArray())
+      assertTrue(input.validate(true).any { it.severity == IssueSeverity.ERROR })
+      assertContentEquals(bytes, input.datBytes())
+    }
+    rejected(events = "")
+    for (bad in listOf("0 5", "1 05", "1 100", "1 4", "1 5 6", "1 (5)", "1 5) (zginal-zamek 1 5")) {
+      rejected(events = lost.replace("1 5", bad))
+    }
+    rejected(dat.copyOf().apply { put(occupied, 2, 65535) })
+    rejected(dat.copyOf().apply { put(occupied + 2, 2, 0x8005) })
+    rejected(dat.copyOf().apply { put(building(5) + 16, 2, 0) })
+    rejected(dat.copyOf().apply { put(building(5) + 4, 1, 2) })
+    rejected(dat.copyOf().apply { put(building(5), 1, 255) })
+    rejected(dat.copyOf().apply { put(building(5) + 18, 2, 1) })
+  }
+
+  @Test
   fun presetsCreateEditableValidatedSavePairsWithOneHistoryStep() {
     val plans =
       listOf(

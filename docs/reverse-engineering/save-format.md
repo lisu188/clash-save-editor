@@ -249,6 +249,15 @@ file_offset = 556390 + 200 * column + 2 * row
 | `0x0000..0x7FFF` | Army table index |
 | `0x8000..0xFFFE` | Building table index plus `0x8000` |
 
+The [Wardens turn-two save](../original-game-acceptance.md#random-map-trial-on-2026-12-30)
+retained two occupied cells after computer players dismantled their watchtowers.
+In a free game the editor recognizes a unique `(zginal-zamek owner slot)` event
+when that active owner matches the empty type-0 building at the given physical
+index, the building has −1 construction turns and its in-bounds anchor still
+contains `0x8000 + slot`. The cell and building slot stay reserved. The tower
+does not count as an active building. The editor preserves the event and both
+binary records on export. Other unmatched occupancy still fails validation.
+
 ## Trap owner-mask layer
 
 The layer begins at DAT offset `576390` and contains one byte per tile.

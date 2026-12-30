@@ -8,9 +8,11 @@ class FacDocument private constructor(private val text: String, val forms: List<
 
   fun toByteArray(): ByteArray = text.toByteArray(Charsets.ISO_8859_1)
 
-  fun structuralProblem(): String? =
+  fun structuralProblem(): String? = structuralProblem { _, _ -> false }
+
+  internal fun structuralProblem(lostTower: (Int, Int) -> Boolean): String? =
     forms
-      .firstOrNull { !supported(it) }
+      .firstOrNull { !supported(it, lostTower) }
       ?.let {
         "FAC dependency '${it.atoms.firstOrNull() ?: "nested form"}' is not supported for structural editing"
       }
@@ -128,7 +130,7 @@ class FacDocument private constructor(private val text: String, val forms: List<
   companion object {
     fun emptyScenario() = parse("(initial-fact)\n(misja -1)\n".toByteArray(Charsets.US_ASCII))
 
-    private fun supported(form: FactForm): Boolean {
+    private fun supported(form: FactForm, lostTower: (Int, Int) -> Boolean): Boolean {
       if (form.nested) return false
       val a = form.atoms
       // Noncanonical numeric spellings remain lossless, but cannot bypass exact typed dependency
@@ -156,6 +158,11 @@ class FacDocument private constructor(private val text: String, val forms: List<
         "pulapka" -> a.size == 3 && number(1, 0..99) && number(2, 0..99)
         "zamek" -> a.size == 4 && a[1] == "w" && a[2] == "budowie" && number(3, 0..99)
         "zbudowano" -> a.size == 3 && a[1] == "zamek" && number(2, 0..99)
+        "zginal-zamek" ->
+          a.size == 3 &&
+            number(1, 0..4) &&
+            number(2, 0..99) &&
+            lostTower(a[1].toInt(), a[2].toInt())
         "schemat" -> a.size == 4 && number(1, 0..4) && number(2, 0..99) && number(3, 1..3)
         else -> false
       }
