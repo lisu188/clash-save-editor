@@ -1,6 +1,8 @@
 package com.lis.clash.editor
 
 import com.lis.clash.SaveFormat as F
+import com.lis.clash.editor.rmg.ClassicMap
+import com.lis.clash.editor.rmg.startCommands
 import com.lis.clash.getClassDescriptor
 import com.lis.clash.mapColumn
 import com.lis.clash.mapRow
@@ -1382,6 +1384,46 @@ class SaveDocument private constructor(dat: ByteArray, fac: ByteArray?, encoding
       F.requireValidDatSize(dat.size)
       Charset.forName(encoding)
       return SaveDocument(dat, fac, encoding)
+    }
+
+    /**
+     * Only a fresh Classic scenario accepts the generator's fully assembled landscape. Keep manual
+     * brush IDs restricted and never stamp generated terrain over an open save.
+     */
+    internal fun newRandomScenario(name: String, scenario: ClassicMap): SaveDocument {
+      require(name.isNotBlank()) { "Enter a scenario name" }
+      val map = scenario.map
+      require(map.size == F.MAP_STORAGE_STRIDE)
+      val document = newScenario(name)
+      val work = document.Transaction(document.state.dat.copyOf(), document.facBytes())
+      for (i in map.cells) {
+        val slot = toIndex(i / map.size, i % map.size)
+        val p = F.TILE_RECORDS_FILE_OFFSET + slot * F.TILE_RECORD_SIZE
+        work.dat.put(p, 2, map.terrain(i))
+        work.dat.put(p + 2, 2, map.overlay(i))
+        work.dat.put(p + 4, 2, map.road(i))
+      }
+      scenario.startCommands().forEach { work.apply(it) }
+      var facts = FacDocument.parse(requireNotNull(work.fac))
+      for (id in map.starts.indices) {
+        val completed = listOf("zbudowano", "zamek", id.toString())
+        facts = facts.replace({ it == completed }, "(zbudowano zamek $id)")
+      }
+      val sites = buildList {
+        for ((kind, places) in
+          listOf(
+            "zamek_place" to map.sites,
+            "skarb" to map.treasures,
+            "swiatynia" to map.temples,
+          )) {
+          for (at in places) add(FacDocument.SiteEdit(kind, toIndex(at.row, at.column), true))
+        }
+      }
+      val label = "Random map · ${scenario.plan.layout} · ${map.seed}"
+      document.commit(State(work.dat, facts.sites(sites).toByteArray(), document.encoding, label))
+      val errors = document.validate(true).filter { it.severity == IssueSeverity.ERROR }
+      require(errors.isEmpty()) { errors.joinToString("\n") { it.message } }
+      return document
     }
 
     fun newScenario(name: String = "New scenario"): SaveDocument {

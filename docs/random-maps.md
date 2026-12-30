@@ -1,5 +1,40 @@
 # Random maps
 
+## Classic scenarios at 100 × 100
+
+A Classic map starts a new editable free game. Save a project to keep working on it or export
+the DAT and FAC together. Generation is one undo step. The map uses the original 100 × 100
+storage grid and the editor's normal player, unit, visibility and building operations.
+
+| Layout | First choices |
+| --- | --- |
+| Crossroads | Expand toward the middle and compete for the central treasury. The main roads converge there. |
+| Ring | Expand inland or follow the circuit to either neighboring frontier. |
+| River duel | Two players have equal forces and mirrored movement costs. Take a bridge or go around the river. |
+
+**Players** counts regular sides. The first is human. You can make more seats human for
+hotseat play. Each side has a castle with 250 gold and 100 peasants, a garrison, scouts,
+a vanguard and a builder with an archer. The force preset applies equally to those sides.
+A watchtower and a trap can be placed for each player. Every army has a valid active owner.
+Optional **Wardens** use another computer slot, bringing the total to at most five. Their
+castle is in the center and their patrols start beside frontier foundations. Like other armies,
+they can move during the game. The two-player River duel keeps the bridges and excludes Wardens.
+
+The generator builds a graph of home, expansion, frontier and central regions inspired by
+[HotA templates](https://h3hota.com/en/template-format) and
+[VCMI's map generation design](https://github.com/vcmi/vcmi/blob/c31613e50885340fad77fe459b0c6bebd2bd72c2/docs/developers/RMG_Description.md).
+It uses Clash objects and rules. Each region has an unvisited religious site and at least one
+nearby buried treasure. Richness controls the number of caches. Frontiers and the central
+region have more than home regions. Each unclaimed castle site has a complete 2 × 2 footprint
+and a single FAC anchor. A flood fill checks access after excluding occupied structures.
+Crossroads and Ring have equal starting packages, but travel distances can differ.
+
+Reproduce a Classic map with the same seed **and settings**. The project saves the generated
+result, including any later edits. For a deterministic core example, call
+`RandomMapPlan(seed = 42, layout = Layout.RIVER_DUEL).generate().create()` in
+`com.lis.clash.editor.rmg`. Run `./gradlew :core:test --tests '*ClassicMapTest'` to check save
+round trips, regions, road connectivity, players and reproducibility.
+
 ## HD skirmishes at 200 × 200
 
 Use a decimal seed from 0 to 4294967295. The same seed in **200 × 200 skirmish** in the

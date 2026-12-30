@@ -25,6 +25,8 @@ data class StartCastle(val at: Place, val player: StartingSide, val garrison: Li
 
 data class FieldGroup(val at: Place, val owner: Int, val units: List<Int>)
 
+data class OwnedSite(val at: Place, val owner: Int)
+
 /** A complete, checked map. Layer indices are row * size + column for both output targets. */
 class GeneratedMap
 internal constructor(
@@ -32,6 +34,8 @@ internal constructor(
   landscape: Landscape,
   val starts: List<StartCastle>,
   val armies: List<FieldGroup>,
+  val towers: List<OwnedSite> = emptyList(),
+  val traps: List<OwnedSite> = emptyList(),
 ) {
   val size = landscape.size
   private val tiles = landscape.terrain
@@ -72,6 +76,14 @@ internal constructor(
         land[k] = false
       }
     }
+    fun reserveSite(site: OwnedSite): Int {
+      val i = site.at.index(size)
+      check(site.owner in starts.indices && tiles[i] == 0)
+      reserve(i)
+      return i
+    }
+    towers.forEach { land[reserveSite(it)] = false }
+    traps.forEach { reserveSite(it) }
     armies.forEach { group ->
       check(group.owner in starts.indices && group.units.size in 1..10)
       val i = group.at.index(size)

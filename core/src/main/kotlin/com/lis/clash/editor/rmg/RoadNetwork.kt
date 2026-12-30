@@ -113,7 +113,15 @@ internal class RoadNetwork(private val map: Landscape) {
     return intArrayOf(i - 2 * size, i + 3, i + 3 * size, i - 2)
   }
 
-  fun connect(first: IntArray, second: IntArray) = join(route(first) { it in second })
+  /** Reuse one entrance per zone so a chain of roads never breaks at an occupied castle. */
+  fun connect(first: Place, second: Place) {
+    fun entrances(at: Place): IntArray {
+      val choices = doors(at)
+      return choices.firstOrNull { network[it] }?.let { intArrayOf(it) } ?: choices
+    }
+    val targets = entrances(second)
+    join(route(entrances(first)) { it in targets })
+  }
 
   fun attach(sources: IntArray) {
     if (sources.none { network[it] }) join(route(sources) { network[it] })
