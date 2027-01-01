@@ -123,6 +123,12 @@ internal fun PreviewMap(
       }
     }
     val description = "${tr("Map preview")} · ${map.size} × ${map.size} · ${tr("Seed")} ${map.seed}"
+    val at =
+      cursor?.let {
+        val point = camera.at(it.x, it.y)
+        fun index(position: Float) = (position * map.size).toInt().coerceIn(0, map.size - 1)
+        Place(index(point.y), index(point.x))
+      } ?: focused
     BoxWithConstraints(
       Modifier.fillMaxWidth()
         .weight(1f)
@@ -131,9 +137,9 @@ internal fun PreviewMap(
         .padding(5.dp),
       contentAlignment = Alignment.Center,
     ) {
+      val square = Modifier.size(minOf(maxWidth, maxHeight)).clipToBounds()
       Canvas(
-        Modifier.size(minOf(maxWidth, maxHeight))
-          .clipToBounds()
+        square
           .border(1.dp, ivory.copy(alpha = .6f))
           .semantics { contentDescription = description }
           .onPointerEvent(PointerEventType.Move) {
@@ -172,18 +178,27 @@ internal fun PreviewMap(
       ) {
         drawPreview(preview, art, layer, camera)
       }
+      if (at != null) Canvas(square) { drawInspection(map, at, camera) }
     }
-    val point =
-      cursor?.let { camera.at(it.x, it.y) }
-        ?: focused?.let { Offset((it.column + .5f) / map.size, (it.row + .5f) / map.size) }
-    Text(
-      if (point == null) tr("Click to zoom · Drag to pan · Double-click to fit")
-      else preview.describe(point, language),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
+    val info = remember(preview, at, layer, language) { preview.inspect(at, layer, language) }
+    Column(Modifier.fillMaxWidth()) {
+      Text(
+        info.title,
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        info.detail,
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
       for ((label, count) in
         listOf(
@@ -206,37 +221,29 @@ internal fun PreviewMap(
   }
 }
 
-private fun RandomPreview.describe(point: Offset, language: UiLanguage): String {
-  val x = (point.x * map.size).toInt().coerceIn(0, map.size - 1)
-  val y = (point.y * map.size).toInt().coerceIn(0, map.size - 1)
-  val i = y * map.size + x
-  val at = Place(y, x)
-  val unit = map.armies.find { it.at == at }
-  val castle = map.starts.find { y - it.at.row in 0..1 && x - it.at.column in 0..1 }
-  val label =
-    when {
-      castle != null -> castle.player.name + " · " + language.text("Castle")
-      unit != null ->
-        map.starts[unit.owner].player.name + " · " + unit.units.joinToString { language.unit(it) }
-      map.towers.any { it.at == at } -> language.text("Watchtower")
-      map.traps.any { it.at == at } -> language.text("Trap")
-      map.terrain(i) in 707..714 -> language.text("Castle foundation")
-      at in map.treasures -> language.text("Treasure")
-      at in map.temples -> language.text("Temple")
-      map.road(i) in 877..882 -> language.text("Bridge")
-      map.road(i) != 65535 -> language.text("Road")
-      else -> language.text("Terrain") + " " + map.terrain(i)
+/** Mark the same footprint the readout describes without covering its artwork. */
+private fun DrawScope.drawInspection(map: GeneratedMap, at: Place, camera: PreviewCamera) {
+  val castle = map.starts.find { it.at.covers(at) }
+  val anchor = castle?.at ?: map.sites.find { it.covers(at) }
+  val origin = anchor ?: at
+  val half = if (anchor == null) .5f else 1f
+  val cell = size.width * camera.zoom / map.size
+  val center =
+    Offset(
+      (origin.column + half - camera.left * map.size) * cell,
+      (origin.row + half - camera.top * map.size) * cell,
+    )
+  val radius = maxOf(half * cell, if (castle != null) 12.dp.toPx() else 8.dp.toPx())
+  val arm = minOf(radius * .6f, 8.dp.toPx())
+  fun corners(color: Color, width: Float) {
+    for (dx in -1..1 step 2) for (dy in -1..1 step 2) {
+      val corner = center + Offset(dx * radius, dy * radius)
+      drawLine(color, corner, corner - Offset(dx * arm, 0f), width)
+      drawLine(color, corner, corner - Offset(0f, dy * arm), width)
     }
-  val zone = classic?.let { it.zones[it.zoneAt(i)] }
-  val region =
-    when (zone?.kind) {
-      ZoneKind.HOME -> " · " + language.text("Home")
-      ZoneKind.EXPANSION -> " · " + language.text("Expansion")
-      ZoneKind.FRONTIER -> " · " + language.text("Frontier")
-      ZoneKind.CENTER -> " · " + language.text("Center")
-      null -> ""
-    }
-  return "X $x   Y $y · $label$region"
+  }
+  corners(ink, 3.5.dp.toPx())
+  corners(gold, 1.5.dp.toPx())
 }
 
 private fun DrawScope.drawPreview(

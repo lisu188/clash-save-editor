@@ -1,7 +1,10 @@
 package com.lis.clash.desktop
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
 import com.lis.clash.SaveFormat
 import com.lis.clash.editor.EditCommand
 import com.lis.clash.editor.IssueSeverity
@@ -602,7 +605,22 @@ class WorkspaceLayoutTest(
       assertActionVisible(onNodeWithText(t("Roll again")))
       savePreview(prefix + "rmg-classic", captureToImage())
       onNodeWithText(t("Zones")).performClick()
+      assertFullText(onNodeWithText(t("Point to a zone to count its treasures and sites.")))
       savePreview(prefix + "rmg-zones", captureToImage())
+      val classic = runOnIdle { checkNotNull(state.lastRandomMap).plan }.generate()
+      val site =
+        classic.map.sites.first { classic.zones[classic.zoneAt(it.index(100))].player == 0 }
+      val zones =
+        onNodeWithContentDescription("${t("Map preview")} · 100 × 100 · ${t("Seed")} 20261230")
+      val scale = zones.fetchSemanticsNode().boundsInRoot.width / 100f
+      zones.performMouseInput { moveTo(Offset(site.column + .5f, site.row + .5f) * scale) }
+      assertFullText(
+        onNodeWithText(
+          "Red · ${t("Treasures")} 3 / 47 · ${t("Temples")} 1 · ${t("Foundations")} 1",
+        ),
+      )
+      savePreview(prefix + "rmg-region", captureToImage())
+      zones.performMouseInput { exit() }
       onNodeWithText(t("Clash HD · 200 × 200")).performClick()
       awaitMap(200)
       assertActionVisible(onNodeWithText(t("Copy seed")))
@@ -616,6 +634,27 @@ class WorkspaceLayoutTest(
       onNodeWithContentDescription(t("Next starting castle")).performClick()
       onNodeWithText(t("Terrain")).performClick()
       savePreview(prefix + "rmg-hd-start", captureToImage())
+      val hd =
+        onNodeWithContentDescription("${t("Map preview")} · 200 × 200 · ${t("Seed")} 20261230")
+      val bounds = hd.fetchSemanticsNode().boundsInRoot
+      // The HD start has an eight-unit group to the north-east of its 2 × 2 castle.
+      val cell = bounds.width * 16f / 200f
+      hd.performMouseInput { moveTo(center + Offset(1.5f * cell, -1.5f * cell)) }
+      savePreview(prefix + "rmg-hd-army", captureToImage())
+      val highlander = previewLanguage.unit(16)
+      assertFullText(onNodeWithText(highlander, substring = true))
+      onNodeWithText("2 × $highlander, 6 × ${previewLanguage.unit(1)}", substring = true)
+        .assertIsDisplayed()
+      assertEquals(bounds, hd.fetchSemanticsNode().boundsInRoot)
+      hd.performMouseInput { moveTo(center) }
+      val garrison = "${t("Garrison")} · ${previewLanguage.unit(17)}, ${previewLanguage.unit(0)}"
+      assertFullText(onNodeWithText(garrison, substring = true))
+      hd.performMouseInput { exit() }
+      onNodeWithText(garrison, substring = true).assertIsDisplayed()
+      onNodeWithContentDescription(t("Fit map")).performClick()
+      assertFullText(
+        onNodeWithText(t("Click to zoom · Drag to pan · Double-click to fit"), substring = true),
+      )
       onNodeWithText(t("Classic · 100 × 100")).performClick()
       awaitMap(100)
       onNodeWithText(t("River duel")).performClick()
@@ -648,6 +687,20 @@ class WorkspaceLayoutTest(
     assertTrue(
       bounds.right.value <= width + 0.5f && bounds.bottom.value <= height + 0.5f,
       "Action extends outside $width x $height: $bounds",
+    )
+  }
+
+  private fun assertFullText(node: SemanticsNodeInteraction) {
+    val results = mutableListOf<TextLayoutResult>()
+    node.assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+      it(results)
+    }
+    val layout = results.single()
+    assertTrue(
+      !layout.hasVisualOverflow && (0 until layout.lineCount).none(layout::isLineEllipsized),
+      "Truncated at $width × $height: ${layout.layoutInput.text} " +
+        "(bounds ${layout.size}, right ${layout.getLineRight(0)}, bottom ${layout.getLineBottom(0)}, " +
+        "width ${layout.didOverflowWidth}, height ${layout.didOverflowHeight}, ellipsis ${layout.isLineEllipsized(0)})",
     )
   }
 

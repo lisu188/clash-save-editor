@@ -960,7 +960,10 @@ Zones	Strefy
 Fit map	Dopasuj mapę
 Next starting castle	Następny zamek startowy
 Map preview	Podgląd mapy
-Click to zoom · Drag to pan · Double-click to fit	Kliknij, by powiększyć · Przeciągnij, by przesunąć · Kliknij dwa razy, by dopasować
+Click to zoom · Drag to pan · Double-click to fit	Kliknij, by powiększyć · Przeciągnij mapę · Dopasuj dwuklikiem
+Use the flag to visit each starting castle.	Klikaj flagę, by obejrzeć kolejne zamki startowe.
+Point to a marker to identify the object or army.	Wskaż znacznik, by rozpoznać obiekt lub armię.
+Point to a zone to count its treasures and sites.	Wskaż strefę, by sprawdzić liczbę skarbów, świątyń i fundamentów.
 Foundations	Fundamenty
 Temples	Świątynie
 Treasures	Skarby

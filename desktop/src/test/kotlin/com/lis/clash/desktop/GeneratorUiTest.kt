@@ -48,6 +48,25 @@ class GeneratorUiTest {
   }
 
   @Test
+  fun inspectClassicOwnersAndGarrisonsAcrossTheWholeFootprint() {
+    val plan = RandomMapPlan(42, wardens = Wardens.HEAVY, traps = true)
+    val preview = RandomPreview(RandomSettings(plan), null)
+    val map = preview.map
+    fun inspect(at: Place) = preview.inspect(at, PreviewLayer.OBJECTS, UiLanguage.POLISH)
+    val castle = map.starts.last()
+    for (dy in 0..1) for (dx in 0..1) {
+      val info = inspect(Place(castle.at.row + dy, castle.at.column + dx))
+      assertTrue("Wardens · Zamek · Centrum" in info.title)
+      assertEquals("Garnizon · 2 × Halabardnik, Kusznik, Rycerstwo", info.detail)
+    }
+    val scouts = map.armies.first { it.owner == 1 && it.units == listOf(5, 5) }
+    assertEquals("2 × Lekka jazda", inspect(scouts.at).detail)
+    assertTrue("Blue · Pułapka" in inspect(map.traps.single { it.owner == 1 }.at).title)
+    assertTrue("Red · Wieża strażnicza" in inspect(map.towers.single { it.owner == 0 }.at).title)
+    assertEquals(Wardens.HEAVY.patrol, castle.garrison)
+  }
+
+  @Test
   fun aNewSeedInvalidatesThePreviewAndOnlyOpeningClassicRequestsDiscard() {
     runDesktopComposeUiTest(width = 1180, height = 820) {
       val old = SaveDocument.newScenario("Keep this map")

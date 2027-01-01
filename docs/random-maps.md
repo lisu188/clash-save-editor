@@ -7,12 +7,16 @@ The two targets share the seed. Neither writes to an existing game slot.
 
 - **Terrain** shows the landscape, player starts and unclaimed castle sites.
 - **Objects** adds gold dots for treasures, blue for temples, red for traps and
-  player colors for armies. Zoom in for details and hover for a unit list.
-- **Zones** shows Classic regions. Hover over a cell to identify its role.
+  player colors for armies. Hover over an army or castle to see its owner and
+  troops. Repeated units appear together, such as **2 × Highlander, 6 × Light infantry**.
+  The order of units in the scenario stays the same.
+- **Zones** shows Classic regions. Point to open ground or a site to see how
+  many of the map's treasures lie in that region, plus its temple and foundation
+  counts. Each 2 × 2 foundation counts once, at its anchor.
 
 Click to zoom to a position or use the mouse wheel. Drag to pan and double-click
 or select **Fit map** to restore the full view. Use the flag (**Next starting castle**)
-to inspect each side's starting position up close. Changing the seed keeps the selected
+to inspect each side's starting position and garrison up close. Changing the seed keeps the selected
 preview layer so you can compare zones or object placement across maps.
 
 For automation, the [map_generate MCP tool](mcp.md#generate-a-map) uses the same
